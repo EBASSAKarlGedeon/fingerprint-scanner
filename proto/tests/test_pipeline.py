@@ -178,3 +178,21 @@ def test_extract_reports_the_pitch_it_was_given():
     assert stages["wavelength"] == 9.5
     assert stages["period"]["periodPx"] == 9.5
     assert stages["skeleton"].sum() > 0
+
+
+def test_adaptive_cut_keeps_a_faint_half_that_a_global_cut_drops():
+    from proto.gabor import apply_bank
+    from proto.thin import binarize_adaptive
+
+    image = synth.fingerprint(size=384, period=11.0)
+    image[:, 192:] *= 0.25  # one half of the pad barely catches the light
+    response, _ = apply_bank(image, wavelength=11.0, orientations=8)
+
+    def kept(cut):
+        skeleton = prune_spurs(zhang_suen(close_gaps(cut, size=3)), max_length=12)
+        return int(skeleton[:, 192:].sum())
+
+    global_kept = kept(binarize_hysteresis(response))
+    adaptive_kept = kept(binarize_adaptive(response))
+    assert adaptive_kept > global_kept * 1.5
+    assert adaptive_kept > 500

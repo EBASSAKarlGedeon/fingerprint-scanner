@@ -119,7 +119,13 @@ def run_extract(args: argparse.Namespace) -> int:
     else:
         x, y, w, h = auto_roi(raw)
     crop = raw[y : y + h, x : x + w]
-    roi = cv2.resize(crop, (args.width, args.height), interpolation=cv2.INTER_AREA)
+    # Upscaling with INTER_AREA smears the ridges into mush; INTER_CUBIC keeps them separable.
+    shrink = args.width <= w
+    roi = cv2.resize(
+        crop,
+        (args.width, args.height),
+        interpolation=cv2.INTER_AREA if shrink else cv2.INTER_CUBIC,
+    )
     g01 = to_gray01(roi)
 
     verdict = evaluate(g01, thresholds=PROFILES[args.profile], period_px=args.period)
@@ -133,7 +139,11 @@ def run_extract(args: argparse.Namespace) -> int:
         print(json.dumps(summary, indent=2))
         return 2
 
-    stages = extract(g01, period_px=verdict["metrics"]["periodPx"] or None)
+    stages = extract(
+        g01,
+        period_px=verdict["metrics"]["periodPx"] or None,
+        binarize=args.binarize,
+    )
     out_dir = Path(args.out)
     stem = source.stem.replace(" ", "_").lower()
     png_path = out_dir / (stem + ".png")
@@ -177,6 +187,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--force", action="store_true", help="extract even if the gate rejects")
     p.add_argument("--profile", choices=sorted(PROFILES), default="default", help="threshold set")
     p.add_argument("--period", type=float, help="ridge pitch in px, when it must be given by hand")
+    p.add_argument(
+        "--binarize",
+        choices=("global", "adaptive"),
+        default="global",
+        help="one cut for the frame, or one cut per 32 px block",
+    )
     p.add_argument("--no-sheet", action="store_true")
     p.set_defaults(func=run_extract)
     args = parser.parse_args(argv)

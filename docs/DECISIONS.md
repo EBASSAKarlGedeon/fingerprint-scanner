@@ -182,3 +182,16 @@ only acceptable if it still rejects them.
 
 *Why* — admitting a blurred impression is the exact defect the app exists to prevent, and a
 corpus that accepts everything stops being evidence.
+
+## D-019 — The binarisation cut follows the frame locally
+**2026-12-05 · proposed · owner to confirm**
+
+Proposal: replace the single global hysteresis cut with one cut per 32 px block, smoothed so the
+block seams vanish, the connectivity rule unchanged.
+
+*Why* — measured on the clean reference capture, with the skeleton length held at 16 000 px:
+a global cut leaves 43 segments with a mean length of 338 px, the block cut leaves 20 segments
+with a mean length of 798 px. Real captures always have a strong centre and faint edges, which a
+single cut cannot serve.
+*Cost* — one more tunable (block size), and a block cut is more willing to keep noise in a faint
+region, which is why it is proposed together with D-018 and not instead of it.
