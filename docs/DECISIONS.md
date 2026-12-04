@@ -183,6 +183,21 @@ only acceptable if it still rejects them.
 *Why* — admitting a blurred impression is the exact defect the app exists to prevent, and a
 corpus that accepts everything stops being evidence.
 
+## D-018 — The gate checks ridge structure, not only focus and exposure
+**2026-12-05 · settled · owner**
+
+A frame is rejected when the median coherence of its structure-tensor field is below **0.30**.
+The metric joins `lapVar`, `tenengrad`, `ocl`, `contrast` and the ridge-pitch band in the
+measured profile, and the refusal reads `structure: ridge coherence below 0.3`.
+
+*Why* — the owner looked at the accepted maps and said the danger was real: two of the six did
+not show a fingerprint at all. Measured on the same corpus, those two frames sit at 0.253
+(`Right Thumb with flash`) and 0.267 (`Right Hand Four fingers with Flash`), every frame whose
+map is readable sits at 0.31 or above, and a clean reference capture reaches 0.676. 0.30 is the
+empty gap between the two populations, not a taste.
+*Cost* — the corpus falls from 6 accepted frames to 4, and a faint but genuine capture could be
+refused. Provisional like every other measured threshold until CameraX frames exist (D-014).
+
 ## D-019 — The binarisation cut follows the frame locally
 **2026-12-05 · proposed · owner to confirm**
 

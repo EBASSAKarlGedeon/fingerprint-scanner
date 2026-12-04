@@ -21,6 +21,7 @@ DEFAULTS = {
     "minPeriodPx": 8.0,
     "maxPeriodPx": 14.0,
     "maxPeriodSpread": 0.30,
+    "minCoherence": 0.0,
 }
 
 
@@ -37,6 +38,10 @@ PROFILES = {
         "minPeriodPx": 8.0,
         "maxPeriodPx": 14.0,
         "maxPeriodSpread": 0.30,
+        # Measured on the same 13 samples plus a clean reference capture: the two frames whose
+        # ridge map is visibly noise sit at 0.25 and 0.27, every usable frame sits above 0.31 and
+        # the clean reference reaches 0.64. 0.30 is the gap, not a preference (D-018).
+        "minCoherence": 0.30,
     },
 }
 
@@ -50,7 +55,11 @@ def evaluate(
     limits = dict(DEFAULTS)
     if thresholds:
         limits.update(thresholds)
+    from .pipeline import enhance
+    from .orient import structure_tensor
+
     g = to_gray01(g01)
+    flow, coherence = structure_tensor(enhance(g))
     period = ridge_period(g)
     if period_px and period_px > 0:
         period = {"periodPx": float(period_px), "spread": 0.0, "blocks": 0}
@@ -61,6 +70,7 @@ def evaluate(
         "contrast": local_contrast(g),
         "periodPx": period["periodPx"],
         "periodSpread": period["spread"],
+        "coherence": float(np.median(coherence)),
     }
     reasons = []
     if metrics["lapVar"] < limits["lapVar"]:
@@ -85,4 +95,6 @@ def evaluate(
         )
     if metrics["periodSpread"] > limits["maxPeriodSpread"]:
         reasons.append("regularity: ridge pitch varies too much across the frame")
+    if limits["minCoherence"] > 0.0 and metrics["coherence"] < limits["minCoherence"]:
+        reasons.append("structure: ridge coherence below " + str(limits["minCoherence"]))
     return {"passed": not reasons, "reasons": reasons, "metrics": metrics, "thresholds": limits}

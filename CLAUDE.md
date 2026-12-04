@@ -93,9 +93,11 @@ The rule that makes tests cheap: `core` is JVM-pure. Nothing in `core` may impor
 
 ## Current state
 
-Phase 3 in progress. `proto/` closed with 22 tests green, the gate calibrated on real samples
-(D-014) and 6 of the owner's 13 photos accepted. In `core/` (pure Kotlin, JVM only): the quality
-gate, the 1-bit PNG writer, the structure-tensor orientation field, the Gabor bank, hysteresis
-binarisation, square closing, Zhang-Suen thinning and spur pruning — 26 JVM tests green.
+Phase 3 in progress. `proto/` carries 24 tests green and a gate calibrated on real samples: D-014
+for focus, exposure and scale, D-018 for ridge coherence, which leaves 4 of the owner's 13 photos
+accepted because the two frames whose map was visibly noise are refused. In `core/` (pure
+Kotlin, JVM only): the quality gate, the 1-bit PNG writer, the structure-tensor orientation field,
+the Gabor bank, hysteresis binarisation, square closing, Zhang-Suen thinning and spur pruning —
+26 JVM tests green.
 Remaining for the phase: CLAHE, the `extract()` orchestration, ridge pitch measurement and the
 JSON sidecar; then `Phase-3.md`.
