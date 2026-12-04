@@ -188,3 +188,29 @@ much of the frame happens to be ridge, valley or background.
 has the same meaning on every frame.
 **Verify** — the hysteresis unit test: a faint run touching a strong one is kept, a faint
 isolated speck is dropped.
+
+## P-21 — A Gabor "angle" can mean the flow or the gradient
+
+**Symptom** — porting the bank to Kotlin returned 135 degrees for ridges that run at 45 degrees;
+the prototype looked right only because nothing ever read its angle map.
+**Cause** — `proto/gabor.py` documents its argument as the flow direction, but its wave varies
+along `x cos(theta) + y sin(theta)`, which makes the stripes run *perpendicular* to `theta`.
+The response magnitude, which is all the pipeline used, cannot see the difference.
+**Countermeasure** — decide the convention once and state it: an angle always means the flow
+direction, the direction a ridge runs in, the same one `dominant_orientation` reports. The
+Kotlin kernel therefore builds its wave on `angleDeg - 90`.
+**Verify** — `GaborTest` asserts the bank picks 45 degrees on ridges at 45 degrees, and
+`RidgeFieldTest` asserts the flow field does the same.
+
+## P-22 — Spur pruning keeps the pixel that touches the junction
+
+**Symptom** — after pruning, one pixel of the deleted spur is still there, so a skeleton looks
+like it ends in a tiny hook.
+**Cause** — a pixel that sits diagonally next to a straight line already has three set
+neighbours, so the walk sees a junction *one pixel before* the geometric crossing and keeps the
+last pixel of the branch.
+**Countermeasure** — accept it and document it: one pixel is not a branch, and removing it would
+mean deleting a pixel that may itself be part of another line. Endpoint counts and segment
+lengths are unaffected at the scale that matters.
+**Verify** — `BinarizeAndThinningTest` asserts the spur is gone, the pixel adjacent to the
+junction stays, and the 50-pixel line is untouched.

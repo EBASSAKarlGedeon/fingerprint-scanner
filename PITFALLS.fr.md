@@ -166,3 +166,30 @@ de la proportion de crête, de vallée et de fond de l'image.
 le même sens sur toutes les images.
 **Vérification** — le test unitaire d'hystérésis : un segment faible qui touche un segment fort
 est gardé, une tache faible isolée est rejetée.
+
+## P-21 — Un « angle » de Gabor peut désigner le flux ou le gradient
+
+**Symptôme** — le portage de la banque en Kotlin renvoyait 135 degrés pour des crêtes orientées à
+45 degrés ; le prototype semblait juste seulement parce que personne ne lisait sa carte d'angles.
+**Cause** — `proto/gabor.py` documente son argument comme la direction du flux, mais son
+onde varie selon `x cos(theta) + y sin(theta)`, ce qui fait courir les bandes
+*perpendiculairement* à `theta`. Seule l'amplitude de la réponse était utilisée, or elle ne
+peut pas voir la différence.
+**Contremesure** — fixer la convention une fois pour toutes et l'écrire : un angle désigne
+toujours la direction du flux, celle dans laquelle court une crête, la même que celle rapportée
+par `dominant_orientation`. Le noyau Kotlin construit donc son onde sur `angleDeg - 90`.
+**Vérification** — `GaborTest` vérifie que la banque choisit 45 degrés pour des crêtes à
+45 degrés, et `RidgeFieldTest` que le champ de flux fait de même.
+
+## P-22 — L'élagage des éperons garde le pixel qui touche la jonction
+
+**Symptôme** — après élagage, un pixel de l'éperon supprimé subsiste, et le squelette semble finir
+par un petit crochet.
+**Cause** — un pixel placé en diagonale d'une ligne droite a déjà trois voisins actifs : la
+marche voit donc une jonction *un pixel avant* le croisement géométrique et conserve le dernier
+pixel de la branche.
+**Contremesure** — l'accepter et le documenter : un pixel n'est pas une branche, et le supprimer
+reviendrait à effacer un pixel qui peut appartenir à une autre ligne. Le comptage des extrémités
+et la longueur des segments n'y sont pas sensibles à l'échelle qui compte.
+**Vérification** — `BinarizeAndThinningTest` vérifie que l'éperon disparaît, que le pixel
+adjacent à la jonction reste et que la ligne de 50 pixels est intacte.
