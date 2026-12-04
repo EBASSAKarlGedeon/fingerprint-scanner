@@ -126,3 +126,37 @@ GitHub Actions (JDK 21 + `./gradlew test`) is added once `core/` has real tests,
 
 *Why* — a CI that runs nothing is theatre; it earns its keep when there is something to
 protect.
+## D-013 — The ROI is the fingertip pad, scaled to the canonical ridge pitch
+**2026-12-04 · settled · owner**
+
+The region of interest is the fingertip pad, and it is cropped so that one ridge lands near
+11 px once the patch is resampled to 384 x 512. The prototype finds that region by sharpness;
+the app will take it from the MediaPipe landmarks in Phase 4.
+
+*Why* — every threshold, the Gabor wavelength and the gate all assume that scale. On the
+owner's photos the native pitch is 10 – 28 px, so an unscaled full-frame crop lands at 24 px
+and the gate rightly rejects it (P-18).
+*Cost* — a capture that is too far from the finger cannot be rescued: the app must ask for a
+closer one instead of upsampling.
+
+## D-014 — Gate thresholds are calibrated, never guessed
+**2026-12-04 · settled · owner**
+
+Every gate threshold in `core/` traces to a measurement on real frames, recorded in the phase
+report that introduced it. The Phase 2 profile (contrast 6.0, OCL 0.15, tenengrad 15) replaces
+the Architecture § 5 guesses and stays provisional until a CameraX frame is measured.
+
+*Why* — the guessed local-contrast cut of 18 rejected all 13 of the owner's readable photos.
+A threshold nobody measured is a threshold that silently forbids the product.
+
+## D-015 — Continuity comes from hysteresis and closing
+**2026-12-04 · settled · owner**
+
+The ridge map is binarised by hysteresis (upper cut = a percentile of the positive response)
+and closed with a 3 x 3 square before thinning. No orientation-dependent smoothing is used.
+
+*Why* — on the sharpest owner sample this cut the skeleton from 345 segments to 48 (mean
+segment 54 px to 279 px), and it needs no guess about the rotation sign convention.
+*Alternative rejected* — anisotropic smoothing along the flow field: it needs the same
+orientation sign the rotation already gets wrong sometimes (P-20), and it costs more than it
+bought on these samples.

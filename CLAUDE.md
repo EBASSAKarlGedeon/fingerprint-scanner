@@ -93,6 +93,6 @@ The rule that makes tests cheap: `core` is JVM-pure. Nothing in `core` may impor
 
 ## Current state
 
-Phase 1 closed: workflow rules, documentation set, Android toolchain. Next: Phase 2 — build
-the ridge-extraction prototype in `proto/` and validate it on sample images before any
-Android UI work.
+Phase 2 closed: the ridge pipeline exists in `proto/` (21 tests green), the gate thresholds are
+calibrated on real samples (D-014), and 7 of the owner's 13 photos are accepted. Next: Phase 3 —
+port the pipeline to `core/` in pure Kotlin with JVM tests, before any Android UI work.
