@@ -116,3 +116,17 @@ vérifier que la contre-mesure marche. Ajoutez une entrée dès qu'une heure est
 **Cause** — les invitations de licence consomment les réponses passées par un tube, ou `--sdk_root` est omis et les paquets atterrissent ailleurs.
 **Contre-mesure** — lancer `--licenses` d'abord avec un tube de réponses long, toujours passer `--sdk_root`, puis vérifier que les binaires existent.
 **Vérification** — `tools/setup-android-sdk.ps1` se termine en affichant `adb version`.
+
+## P-17 — sdkmanager se bloque et ne signale rien
+
+**Symptôme** — `sdkmanager "build-tools;35.0.0"` affiche *Loading local repository…* et ne
+termine jamais ; son fichier temporaire cesse de grossir alors que la connexion TCP reste
+`Established`.
+**Cause** — le téléchargeur Java abandonne un flux TLS bloqué sans remonter d'erreur.
+**Contre-mesure** — l'arrêter, récupérer les trois archives listées dans
+`https://dl.google.com/android/repository/repository2-3.xml` avec `tools/download.mjs`,
+vérifier chaque SHA-1 contre ce manifeste, les extraire à la main, et continuer d'utiliser
+`tools/setup-android-sdk.ps1 -CmdToolsZip <zip>` pour les command-line tools.
+**Vérification** — `adb version` affiche `1.0.41`, `aapt2 version` affiche `2.19-…`, et
+`platforms/android-35/android.jar` existe.
+
