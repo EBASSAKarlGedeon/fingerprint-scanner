@@ -87,16 +87,16 @@ Lancé avec `--profile measured`, sans zone manuelle :
 | Right hand without flash | 279 x 372 | 13.5 | 0.26 | 15.5 | 0.18 | **accepté** |
 | Right Thumb with flash | 279 x 372 | 8.0 | 0.25 | 6.6 | 0.17 | **accepté** |
 
-**7 acceptés, 6 rejetés**, chaque rejet portant une raison écrite. C'est la porte qui fait son
+**6 acceptés, 7 rejetés**, chaque rejet portant une raison écrite. C'est la porte qui fait son
 travail, pas un échec de la phase : quatre des rejets ne contiennent aucune structure périodique
 (`periodPx = 0`), ce qui est exactement l'aspect d'une image floue pour l'estimateur.
 
 ```mermaid
 pie showData
     title Verdicts sur les 13 échantillons
-    "Acceptés" : 7
+    "Acceptés" : 6
     "Rejetés — aucune structure périodique" : 4
-    "Rejetés — exposition" : 2
+    "Rejetés — exposition, flou ou échelle" : 3
 ```
 
 ### 3.3 Rendre le squelette continu

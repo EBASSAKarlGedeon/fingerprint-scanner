@@ -85,16 +85,16 @@ Run with `--profile measured`, no manual ROI:
 | Right hand without flash | 279 x 372 | 13.5 | 0.26 | 15.5 | 0.18 | **accepted** |
 | Right Thumb with flash | 279 x 372 | 8.0 | 0.25 | 6.6 | 0.17 | **accepted** |
 
-**7 accepted, 6 rejected**, each rejection carrying a written reason. That is the gate doing its
+**6 accepted, 7 rejected**, each rejection carrying a written reason. That is the gate doing its
 job, not a failure of the phase: four of the rejects contain no periodic ridge structure at all
 (`periodPx = 0`), which is exactly what a blurred frame looks like to the estimator.
 
 ```mermaid
 pie showData
     title Verdicts on the 13 owner samples
-    "Accepted" : 7
+    "Accepted" : 6
     "Rejected — no periodic structure" : 4
-    "Rejected — exposure" : 2
+    "Rejected — exposure, blur or scale" : 3
 ```
 
 ### 3.3 Making the skeleton continuous
