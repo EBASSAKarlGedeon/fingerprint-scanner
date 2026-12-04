@@ -21,6 +21,7 @@ __pycache__/
 *.tflite
 *.onnx
 /local-only/
+/proto/out/
 
 # --- Never commit biometric captures or device dumps ---
 *.jpeg
