@@ -130,3 +130,39 @@ vérifier chaque SHA-1 contre ce manifeste, les extraire à la main, et continue
 **Vérification** — `adb version` affiche `1.0.41`, `aapt2 version` affiche `2.19-…`, et
 `platforms/android-35/android.jar` existe.
 
+## P-18 — Un estimateur spectral du pas des crêtes est biaisé par l'ombrage
+
+**Symptôme** — une FFT par blocs sur un bout de doigt réel annonce un pas de 17 – 18 px là où
+l'œil compte 10 – 13 px, et elle annonce la même valeur quelle que soit la taille du recadrage.
+**Cause** — sur un doigt réel, l'ombrage du coussinet et le bruit JPEG portent plus d'énergie
+que les crêtes. Le pic du profil radial tombe sur la plus basse fréquence de la bande de
+recherche : la valeur mesure le fond, pas les crêtes.
+**Contre-mesure** — filtrer passe-haut avant la FFT, tourner l'image pour aligner les crêtes
+sur un axe, puis compter l'écart pic à pic sur la ligne moyenne au lieu de lire un spectre.
+Balayer les deux axes et garder le plus régulier : l'axe qui traverse les crêtes dépend d'une
+convention de signe de la rotation.
+**Vérification** — `ridge_period` rend 11 px sur une image de synthèse de période 11, et rend
+0 sur les quatre photos floues du propriétaire au lieu d'un 17 plausible.
+
+## P-19 — Un trou d'un pixel survit à une fermeture elliptique
+
+**Symptôme** — `MORPH_CLOSE` avec une ellipse 3 x 3 laisse intacte une rupture d'un pixel.
+**Cause** — le noyau ellipse 3 x 3 est une croix. Sa dilatation ajoute les deux pixels qui
+comblent le trou, puis son érosion les retire parce que leurs voisins verticaux sont encore à
+zéro.
+**Contre-mesure** — fermer avec `MORPH_RECT` 3 x 3 : la dilatation carrée remplit tout un bloc,
+l'érosion garde donc le pixel de jonction.
+**Vérification** — `close_gaps` sur une ligne coupée entre les colonnes 17 et 19 doit remettre
+la colonne 18 à 1.
+
+## P-20 — Un centile calculé sur toute l'image suit le fond
+
+**Symptôme** — un seuil d'hystérésis bâti sur `np.percentile(response, 88)` garde toute
+l'image d'une frame presque vide, ou supprime une crête faible entière quand peu de peau est
+visible.
+**Cause** — une réponse de Gabor est à moitié négative ; un centile sur toute la carte dépend
+de la proportion de crête, de vallée et de fond de l'image.
+**Contre-mesure** — prendre le seuil haut sur la réponse *positive* seulement : le seuil garde
+le même sens sur toutes les images.
+**Vérification** — le test unitaire d'hystérésis : un segment faible qui touche un segment fort
+est gardé, une tache faible isolée est rejetée.

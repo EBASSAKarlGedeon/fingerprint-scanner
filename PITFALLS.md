@@ -154,3 +154,37 @@ each SHA-1 against that manifest, extract them by hand, and keep using
 **Verify** — `adb version` prints `1.0.41`, `aapt2 version` prints `2.19-…`, and
 `platforms/android-35/android.jar` exists.
 
+## P-18 — A spectral ridge-pitch estimator is biased by the shading
+
+**Symptom** — a block FFT over a real fingertip reports a pitch of 17 – 18 px where counting
+the ridges by eye gives 10 – 13 px, and it reports the same value whatever the crop size.
+**Cause** — on a real finger the pad shading and the JPEG ringing carry more energy than the
+ridges. The peak of the radial profile lands on the lowest frequency of the search band, so
+the value is a measure of the background, not of the ridges.
+**Countermeasure** — high-pass the frame before the FFT, rotate it so the ridges are axis
+aligned, and count peak-to-peak spacing on the averaged scan line instead of reading a
+spectrum. Scan both axes and keep the more regular one: which axis ends up across the ridges
+depends on a rotation sign convention.
+**Verify** — `ridge_period` returns 11 px on a synthetic image of period 11, and returns 0 on
+the four blurred owner photos instead of a plausible-looking 17.
+
+## P-19 — A one-pixel gap survives an elliptical closing
+
+**Symptom** — `MORPH_CLOSE` with a 3 x 3 ellipse leaves a one-pixel break in a ridge intact.
+**Cause** — the ellipse 3 x 3 kernel is a cross. Its dilation adds the two pixels that fill the
+gap, then its erosion removes them again because their vertical neighbours are still zero.
+**Countermeasure** — close with `MORPH_RECT` 3 x 3; the square dilation fills a full block, so
+the erosion keeps the bridging pixel.
+**Verify** — `close_gaps` on a line broken between columns 17 and 19 must put column 18 back
+to 1.
+
+## P-20 — A percentile taken over the whole frame follows the background
+
+**Symptom** — a hysteresis cut built on `np.percentile(response, 88)` keeps every pixel of a
+mostly-empty frame, or drops a whole faint ridge on a frame with little skin in view.
+**Cause** — a Gabor response is half negative; a percentile over the full map slides with how
+much of the frame happens to be ridge, valley or background.
+**Countermeasure** — take the upper cut from the *positive* response only, so the threshold
+has the same meaning on every frame.
+**Verify** — the hysteresis unit test: a faint run touching a strong one is kept, a faint
+isolated speck is dropped.

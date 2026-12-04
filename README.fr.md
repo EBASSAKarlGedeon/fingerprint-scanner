@@ -25,8 +25,8 @@ Le raisonnement complet est dans [Architecture.fr.md](Architecture.fr.md).
 | Phase | Périmètre | État |
 | --- | --- | --- |
 | 1 | Règles de travail, documentation, outillage Android | terminée — [Phase-1.fr.md](Phase-1.fr.md) |
-| 2 | Prototype d'extraction des crêtes en Python, validé sur images | suivante |
-| 3 | Portage en Kotlin avec tests JVM | planifiée |
+| 2 | Prototype d'extraction des crêtes en Python, validé sur images | terminée — [Phase-2.fr.md](Phase-2.fr.md) |
+| 3 | Portage en Kotlin avec tests JVM | suivante |
 | 4 | Application Android : capture guidée avec contrôle qualité | planifiée |
 | 5 | Validation bout en bout sur téléphone, packaging | planifiée |
 
@@ -68,7 +68,7 @@ local-only/       Jamais commité : captures brutes, modèles, sortie du SDK
 | Pièges connus | [PITFALLS.md](PITFALLS.md) | [PITFALLS.fr.md](PITFALLS.fr.md) |
 | Journal des décisions | [docs/DECISIONS.md](docs/DECISIONS.md) | — |
 | Consignes à l'agent | [CLAUDE.md](CLAUDE.md) | — |
-| Rapports de phase | [Phase-1.md](Phase-1.md) | [Phase-1.fr.md](Phase-1.fr.md) |
+| Rapports de phase | [Phase-1.md](Phase-1.md) · [Phase-2.md](Phase-2.md) | [Phase-1.fr.md](Phase-1.fr.md) · [Phase-2.fr.md](Phase-2.fr.md) |
 
 ## Données et vie privée
 
