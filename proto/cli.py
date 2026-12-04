@@ -133,7 +133,7 @@ def run_extract(args: argparse.Namespace) -> int:
         print(json.dumps(summary, indent=2))
         return 2
 
-    stages = extract(g01)
+    stages = extract(g01, period_px=verdict["metrics"]["periodPx"] or None)
     out_dir = Path(args.out)
     stem = source.stem.replace(" ", "_").lower()
     png_path = out_dir / (stem + ".png")
