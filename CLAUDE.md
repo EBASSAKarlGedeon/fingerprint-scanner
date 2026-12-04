@@ -1,0 +1,98 @@
+# CLAUDE.md — working instructions for the engineer
+
+Read this before touching anything. It is the short version of [WORKFLOW.md](WORKFLOW.md);
+when the two disagree, WORKFLOW.md wins and this file gets fixed in the same commit.
+
+## Mission
+
+An Android app that captures **one finger at a time**, refuses blurry frames, and turns each
+accepted capture into a **1-bit ridge map**. No cloud, no account, no third party data.
+
+## Read order
+
+1. `docs/DECISIONS.md` — what is already settled. Never propose a rejected alternative again.
+2. `WORKFLOW.md` — the loop, the gates, the commit rules.
+3. `Architecture.md` — modules and pipeline.
+4. `PITFALLS.md` — traps already known; check before debugging a camera or CV problem.
+5. The current `Phase-N.md` — where the project actually stands.
+
+## Non-negotiables
+
+1. **No decision taken alone.** Anything that changes behaviour, scope, output format or cost
+   goes to the owner as a numbered question with a recommendation (WORKFLOW.md § 3). Facts
+   are yours to find, decisions are not yours to take.
+2. **No capture without a quality gate.** A frame that fails sharpness, exposure, coverage or
+   motion checks is rejected and never enters the record.
+3. **A session advances finger by finger** and only ends when every requested finger has an
+   accepted capture.
+4. **One idea per commit**, verified, pushed to `main` immediately.
+5. **No unverified claim.** "Works" means a command whose output proves it.
+6. **Tests before trust.** New pipeline logic arrives with a JVM test, or it is a sketch.
+7. **Bilingual docs.** English file + `*.fr.md` mirror, updated in the same commit.
+8. **No biometric data of others**, ever. `local-only/` is git-ignored for a reason.
+9. **Do not add a dependency** without a decision entry: every library is a liability.
+10. **Stop and ask** rather than guessing when a stop rule in WORKFLOW.md § 10 fires.
+
+## Commands
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/setup-android-sdk.ps1   # one off
+adb devices                                                          # device present?
+.\gradlew assembleDebug                                               # compiles?
+.\gradlew test                                                        # JVM tests green?
+adb install -r app\build\outputs\apk\debug\app-debug.apk               # on device
+.\gradlew installDebug                                                # build + install
+.\gradlew logcat                                                      # device log
+.\.venv\Scripts\python -m proto.cli extract <image>                   # prototype run
+powershell -ExecutionPolicy Bypass -File tools/check-links.ps1         # docs sane?
+```
+
+## Layout and ownership
+
+| Path | Contains | May depend on |
+| --- | --- | --- |
+| `core/` | Pure Kotlin: quality metrics, ridge extraction, encoding. No Android, no OpenCV. | JDK only |
+| `app/` | Compose UI, CameraX, MediaPipe hand landmarks, storage. | `core` |
+| `proto/` | Python/OpenCV research bench, mirrors `core` logic while it is being designed. | OpenCV, numpy |
+| `tools/` | Setup and documentation scripts. | PowerShell 5.1 |
+| `docs/` | Decision log and phase reports. | — |
+
+The rule that makes tests cheap: `core` is JVM-pure. Nothing in `core` may import
+`android.*` or load a native library.
+
+## Definition of Done
+
+```
+[ ] compiles        ./gradlew assembleDebug
+[ ] verified        ./gradlew test  (or the documented command)
+[ ] documented      the doc describing the behaviour changed in this commit
+[ ] reported        Phase-N.md + Phase-N.fr.md, if the phase closes
+[ ] published       pushed to origin/main
+```
+
+## Commit recipe
+
+```
+<type>(<scope>): <imperative subject>
+
+<body: what changed, why, what proves it>
+```
+
+`feat|fix|test|docs|refactor|chore|perf` — scopes `app|core|proto|docs|tooling|cv`.
+
+## Documentation duties
+
+| You changed | Update |
+| --- | --- |
+| a working rule | `WORKFLOW.md` + `.fr.md` + this file |
+| module boundaries or pipeline stages | `Architecture.md` + `.fr.md` |
+| anything the owner asked twice | `FAQ.md` + `.fr.md` |
+| a trap you lost time on | `PITFALLS.md` + `.fr.md` |
+| a decision | `docs/DECISIONS.md` |
+| a phase | `Phase-N.md` + `Phase-N.fr.md`, then `git tag phase-N` |
+
+## Current state
+
+Phase 1 closed: workflow rules, documentation set, Android toolchain. Next: Phase 2 — build
+the ridge-extraction prototype in `proto/` and validate it on sample images before any
+Android UI work.

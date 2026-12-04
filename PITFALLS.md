@@ -1,0 +1,143 @@
+# PITFALLS
+
+Traps already identified or hit. Each entry: symptom, cause, countermeasure, and how to verify
+the countermeasure works. Add an entry the moment an hour is lost to something.
+
+---
+
+## P-01 — Autofocus is still hunting when the frame looks sharp
+
+**Symptom** — the first capture of a session is systematically blurred, later ones are fine.
+**Cause** — CameraX triggers AF on subject change; the gate samples a frame from the middle of
+the hunt, and at mid-hunt the image is momentarily ordered enough to pass a naive metric.
+**Countermeasure** — read the AF state; accept only `FOCUSED`, and require *two* consecutive
+gate passes ~100 ms apart. Lock focus (`FOCUS_MODE_LOCKED`) once a finger has been accepted.
+**Verify** — 20 consecutive captures from a cold camera: no blurred file in the output folder.
+
+## P-02 — Defocus and motion blur are indistinguishable in one frame
+
+**Symptom** — a capture passes the sharpness gate yet the ridges are smeared.
+**Cause** — Laplacian variance measures *blur*, not its direction. Motion blur along the ridge
+direction can even raise local contrast.
+**Countermeasure** — add the inter-frame displacement check (Architecture.md § 5) and require a
+still period of ≥ 200 ms before accepting; keep exposure short (cap `SENSOR_EXPOSURE`, raise ISO
+instead).
+**Verify** — capture while deliberately sliding the hand: the gate must reject 100 %.
+
+## P-03 — Specular highlight cuts the ridge field in half
+
+**Symptom** — a bright saturated patch, ridges vanish inside it, the skeleton has a hole.
+**Cause** — the phone's LED or a room light reflects off the skin at the incident angle.
+**Countermeasure** — reject frames whose ROI contains clipped pixels (> 1 % at 250/255); ask the
+operator to tilt the hand slightly. Diffuse light beats direct light.
+**Verify** — capture under direct light on purpose: the gate must reject and the hint must show.
+
+## P-04 — Wet or dry skin changes the ridge appearance completely
+
+**Symptom** — the pipeline works on the owner's hand and fails on another person's.
+**Cause** — ridge *valleys* are what reflect light; wet skin fills them, so ridges merge into a
+smooth surface with no contrast.
+**Countermeasure** — make ridge contrast a gate, not an assumption; keep the CLAHE clip low
+enough not to amplify noise on dry skin.
+**Verify** — run the sample set with wet and dry hands; the contrast distributions must stay
+above the threshold, or the threshold moves.
+
+## P-05 — CLAHE amplifies noise where there are no ridges
+
+**Symptom** — a genuinely blank region produces convincing-looking ridges.
+**Cause** — adaptive equalisation has no notion of signal; it stretches noise to full contrast.
+**Countermeasure** — always score orientation certainty (OCL) *after* enhancement and reject
+incoherent structure; never accept on contrast alone.
+**Verify** — feed pure noise: the pipeline must reject, not produce a plausible ridge map.
+
+## P-06 — Binarisation before enhancement destroys low-contrast ridges
+
+**Symptom** — ridges appear broken into dashes; the skeleton is fragmented.
+**Cause** — a global threshold on the raw grey image cuts through the ridge modulation.
+**Countermeasure** — enhance first (Gabor), then threshold locally per block with a floor on
+block contrast; skip blocks that fail the floor instead of inventing ridges there.
+**Verify** — a synthetic image with 15 grey-level ridge contrast must survive to the skeleton.
+
+## P-07 — Thinning creates spurs and false minutiae
+
+**Symptom** — a skeleton with hair-like branches; every branch is a fake minutia.
+**Cause** — noise in the mask produces small protrusions that thinning preserves.
+**Countermeasure** — prune spurs shorter than N pixels, keep only the largest connected
+component, median-filter the mask before thinning.
+**Verify** — count skeleton endpoints on a synthetic ridge grid: bounded and stable across runs.
+
+## P-08 — Landmarks jitter and the ROI jumps
+
+**Symptom** — the guidance box vibrates; the crop is sometimes offset by a third of a finger.
+**Cause** — per-frame MediaPipe landmarks are noisy by a few pixels, amplified by projection.
+**Countermeasure** — smooth landmarks over time (One Euro filter, or exponential smoothing with
+α ≈ 0.3) and crop with a small margin; the coverage check then guards the result.
+**Verify** — log ROI corner displacement over 100 static frames: standard deviation < 2 px.
+
+## P-09 — YUV plane stride corrupts the image
+
+**Symptom** — slanted green/red bands, or the image looks shifted a few pixels per row.
+**Cause** — `ImageProxy` planes have a `rowStride` larger than the width; copying `width` bytes
+per row assumes otherwise.
+**Countermeasure** — copy row by row respecting `rowStride` and `pixelStride`, and unit-test the
+converter on a synthetic plane with a padded stride.
+**Verify** — conversion test with stride = width + 32 must produce a clean image.
+
+## P-10 — Front camera mirroring puts the ROI in the wrong place
+
+**Symptom** — the guidance box is on the right finger but appears mirrored.
+**Cause** — front-camera frames are mirrored and often rotated; landmarks live in the
+*unmirrored* buffer coordinate space.
+**Countermeasure** — pick one coordinate space (the sensor buffer), map to display at the last
+moment, and test the four rotation cases explicitly.
+**Verify** — instrumented test on both cameras with a known target position.
+
+## P-11 — Full-resolution Bitmap allocation kills the app
+
+**Symptom** — `OutOfMemoryError` on a 48 MP phone right after the first capture.
+**Cause** — a 4000×3000 ARGB `Bitmap` is 48 MB, and three copies in flight exceed the heap.
+**Countermeasure** — process the Y plane as a grey `ByteArray`, crop *before* any conversion, and
+never hold more than one downscaled `Bitmap` for display.
+**Verify** — capture 10 fingers in a row while watching `adb shell dumpsys meminfo`.
+
+## P-12 — Android and desktop OpenCV cannot coexist
+
+**Symptom** — `UnsatisfiedLinkError` when a JVM test touches code that pulled the Android AAR.
+**Cause** — one artifact, two native ABIs; the test JVM loads the desktop one.
+**Countermeasure** — this is why `core` is pure Kotlin (D-010). OpenCV stays in `proto/`.
+**Verify** — the `core` module declares no native dependency in `build.gradle.kts`.
+
+## P-13 — "It works on the emulator" is not a result
+
+**Symptom** — thresholds tuned on the emulator reject every real capture, or the reverse.
+**Cause** — the emulator's camera is a synthetic scene with different noise, focus and
+resolution.
+**Countermeasure** — calibrate thresholds on the target phone only; the emulator is for UI
+layout, never for quality metrics.
+**Verify** — thresholds recorded in the phase file, captured on the named device model.
+
+## P-14 — Storing a fingerprint image like any other photo
+
+**Symptom** — captures end up in the gallery, in a cloud backup, or in a git commit.
+**Cause** — default Android storage is shared and auto-backed-up.
+**Countermeasure** — write to app-private storage, opt that directory out of backup, keep
+`local-only/` git-ignored (WORKFLOW.md § 9).
+**Verify** — `adb shell run-as <pkg> ls files/` shows the captures; the gallery and Drive do not.
+
+## P-15 — Gradle and JDK version drift
+
+**Symptom** — `Unsupported class file major version`, or the build silently uses another JDK.
+**Cause** — Android Gradle Plugin pinned to a version that does not support JDK 21, or
+`JAVA_HOME` pointing at a stale install.
+**Countermeasure** — pin AGP and the Gradle wrapper together, document the required JDK (21) in
+`CLAUDE.md`, always use the wrapper (`.\\gradlew`), never a system Gradle.
+**Verify** — `./gradlew --version` prints the expected Gradle *and* JVM.
+
+## P-16 — SDK manager silently accepts nothing
+
+**Symptom** — `sdkmanager` exits 0 but `platform-tools` is missing.
+**Cause** — licence prompts consuming the piped answers, or `--sdk_root` omitted so packages land
+in a stray directory.
+**Countermeasure** — run `--licenses` first with a long answer pipe, always pass `--sdk_root`,
+then assert the binaries exist.
+**Verify** — `tools/setup-android-sdk.ps1` ends by printing `adb version`.
