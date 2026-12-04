@@ -7,7 +7,13 @@ import numpy as np
 
 
 def kernel(wavelength: float, angle_deg: float, size: int | None = None) -> np.ndarray:
-    """Even-symmetric Gabor tuned to one ridge pitch and one orientation (flow direction)."""
+    """Even-symmetric Gabor tuned to one ridge pitch and one orientation.
+
+    Careful: `angle_deg` is the *gradient* direction here, so the stripes run perpendicular to it.
+    The Kotlin port takes the flow direction instead and subtracts 90 degrees inside, which is the
+    convention every caller assumes (PITFALLS P-21). Only the response magnitude is used, so the
+    two agree on the ridge map.
+    """
     if size is None:
         size = int(np.ceil(4.0 * wavelength)) | 1
     half = size // 2

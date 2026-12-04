@@ -93,6 +93,9 @@ The rule that makes tests cheap: `core` is JVM-pure. Nothing in `core` may impor
 
 ## Current state
 
-Phase 2 closed: the ridge pipeline exists in `proto/` (21 tests green), the gate thresholds are
-calibrated on real samples (D-014), and 6 of the owner's 13 photos are accepted. Next: Phase 3 —
-port the pipeline to `core/` in pure Kotlin with JVM tests, before any Android UI work.
+Phase 3 in progress. `proto/` closed with 22 tests green, the gate calibrated on real samples
+(D-014) and 6 of the owner's 13 photos accepted. In `core/` (pure Kotlin, JVM only): the quality
+gate, the 1-bit PNG writer, the structure-tensor orientation field, the Gabor bank, hysteresis
+binarisation, square closing, Zhang-Suen thinning and spur pruning — 26 JVM tests green.
+Remaining for the phase: CLAHE, the `extract()` orchestration, ridge pitch measurement and the
+JSON sidecar; then `Phase-3.md`.
