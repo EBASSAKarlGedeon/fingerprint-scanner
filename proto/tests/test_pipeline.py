@@ -171,3 +171,10 @@ def test_hysteresis_fragments_the_skeleton_less_than_a_plain_cut():
     plain_segments = cv2.connectedComponents(plain, connectivity=8)[0]
     kept_segments = cv2.connectedComponents(kept, connectivity=8)[0]
     assert kept_segments < plain_segments
+
+def test_extract_reports_the_pitch_it_was_given():
+    image = synth.fingerprint(size=384, period=11.0)
+    stages = extract(image, period_px=9.5)
+    assert stages["wavelength"] == 9.5
+    assert stages["period"]["periodPx"] == 9.5
+    assert stages["skeleton"].sum() > 0

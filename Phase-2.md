@@ -128,11 +128,11 @@ The accepted sample `Right hand without flash` produces:
 {
   "schema": 1,
   "finger": "index",
-  "capturedAt": "2026-12-04T15:18:39Z",
+  "capturedAt": "2026-12-04T15:23:54Z",
   "size": { "width": 384, "height": 512 },
   "quality": { "lapVar": 1701.51, "tenengrad": 54.83, "ocl": 0.184, "contrast": 15.53, "motionPx": null },
-  "ridge": { "periodPx": 12.0, "orientationDeg": 111.0, "skeletonLengthPx": 11026 },
-  "sha256": "bbadff729d3b0bcf4a778054ff17f101a684e6021beb959cc5a726a2a29a84ae",
+  "ridge": { "periodPx": 13.5, "orientationDeg": 111.0, "skeletonLengthPx": 10381 },
+  "sha256": "119172bffd891bbf15950686849e3b4a521a648f691a11a8affd5e42c5cb6f9e",
   "appVersion": "0.1.0"
 }
 ```
@@ -142,10 +142,10 @@ The accepted sample `Right hand without flash` produces:
 ```text
 > .\.venv\Scripts\python -m pytest proto\tests -q
 .....................                                                    [100%]
-21 passed in 4.19s
+22 passed in 4.09s
 
 > .\.venv\Scripts\python -m proto.cli extract "local-only/images/Right hand without flash.jpg" --out local-only/out --profile measured
-{ "gate": { "passed": true, "reasons": [] }, "quality": { "lapVar": 1701.5, ... }, "pngBytes": 11979, ... }
+{ "gate": { "passed": true, "reasons": [] }, "quality": { "lapVar": 1701.5, ... }, "pngBytes": 7841, ... }
 ```
 
 The 1-bit PNG header carries bit depth 1 (byte 24 of the file), and the file stays far below the
