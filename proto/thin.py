@@ -54,6 +54,53 @@ def binarize_hysteresis(
     return keep[labels].astype(np.uint8)
 
 
+def _hysteresis_from_maps(values: np.ndarray, high: np.ndarray, low: np.ndarray) -> np.ndarray:
+    strong = values >= high
+    weak = (values >= low).astype(np.uint8)
+    count, labels = cv2.connectedComponents(weak, connectivity=8)
+    keep = np.zeros(count, dtype=bool)
+    keep[np.unique(labels[strong])] = True
+    keep[0] = False
+    return keep[labels].astype(np.uint8)
+
+
+def binarize_adaptive(
+    response: np.ndarray,
+    block: int = 32,
+    high_percentile: float = 88.0,
+    low_ratio: float = 0.45,
+) -> np.ndarray:
+    """Hysteresis whose cut follows the frame locally instead of once globally.
+
+    A single global cut assumes the whole patch has the same ridge contrast, which a real capture
+    never does: the centre of the pad is strong and the two edges are faint. Each block gets its
+    own upper cut, the map is smoothed so the block seams disappear, and the same connectivity
+    rule then decides what survives.
+    """
+    values = np.asarray(response, dtype=np.float32)
+    if values.size == 0:
+        return np.zeros_like(values, dtype=np.uint8)
+    positive = values[values > 0]
+    if positive.size == 0:
+        return np.zeros_like(values, dtype=np.uint8)
+    global_high = float(np.percentile(positive, high_percentile))
+
+    h, w = values.shape
+    high_map = np.full((h, w), global_high, dtype=np.float32)
+    for by in range(0, h, block):
+        for bx in range(0, w, block):
+            tile = values[by : by + block, bx : bx + block]
+            tile_positive = tile[tile > 0]
+            if tile_positive.size >= block * block // 4:
+                high_map[by : by + block, bx : bx + block] = float(
+                    np.percentile(tile_positive, high_percentile)
+                )
+    high_map = cv2.GaussianBlur(high_map, (0, 0), max(block * 0.75, 1.0))
+    high_map = np.maximum(high_map, global_high * 0.35)
+    low_map = np.maximum(high_map * float(low_ratio), 1e-6)
+    return _hysteresis_from_maps(values, high_map, low_map)
+
+
 def close_gaps(binary: np.ndarray, size: int = 3) -> np.ndarray:
     """Bridge one- or two-pixel breaks so the thinning does not end every ridge at a hole.
 

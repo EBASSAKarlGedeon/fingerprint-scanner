@@ -193,3 +193,18 @@ reviendrait à effacer un pixel qui peut appartenir à une autre ligne. Le compt
 et la longueur des segments n'y sont pas sensibles à l'échelle qui compte.
 **Vérification** — `BinarizeAndThinningTest` vérifie que l'éperon disparaît, que le pixel
 adjacent à la jonction reste et que la ligne de 50 pixels est intacte.
+
+## P-23 — Guider le filtre par un champ d'orientation lissé casse les crêtes
+
+**Symptôme** — remplacer la banque de Gabor par « on choisit le noyau qui correspond à
+l'orientation locale lissée » dégrade nettement la carte : 170 segments de 67 px en moyenne là où
+la banque en donne 41 de 244 px, sur la même image et avec le même seuil.
+**Cause** — la banque garde la réponse la plus forte de chaque pixel, et dans une zone faible le
+gagnant est au moins la direction de la texture locale. Un filtre guidé n'a pas cette liberté :
+partout où le champ lissé s'écarte de quelques degrés de la texture, la réponse s'effondre et la
+crête est coupée. Lisser le champ garantit la continuité de l'*estimation*, pas celle de la crête.
+**Contremesure** — garder la banque. La continuité s'améliore par le seuil (D-019) et par la
+porte, qui refuse les images dont le champ n'a aucune cohérence (D-018).
+**Vérification** — la mesure ci-dessus se reproduit en comparant `apply_bank` et un passage guidé
+sur la même imagette ; `test_hysteresis_fragments_the_skeleton_less_than_a_plain_cut` protège la
+banque.

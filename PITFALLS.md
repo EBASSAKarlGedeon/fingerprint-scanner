@@ -214,3 +214,18 @@ mean deleting a pixel that may itself be part of another line. Endpoint counts a
 lengths are unaffected at the scale that matters.
 **Verify** — `BinarizeAndThinningTest` asserts the spur is gone, the pixel adjacent to the
 junction stays, and the 50-pixel line is untouched.
+
+## P-23 — Guiding the filter with a smoothed orientation field breaks the ridges
+
+**Symptom** — replacing the Gabor bank by "pick the kernel that matches the local, smoothed
+orientation" made the ridge map noticeably worse: 170 skeleton segments with a 67 px mean length
+where the bank produced 41 segments at 244 px, on the same frame and the same cut.
+**Cause** — the bank keeps the strongest answer per pixel, and in a faint region the winner is at
+least the direction of the local texture. A guided filter has no such freedom: wherever the
+smoothed field disagrees with the texture by a few degrees the response collapses and the ridge
+is cut. Smoothing the field first guarantees continuity of the *estimate*, not of the ridge.
+**Countermeasure** — keep the bank. Improve continuity through the cut, which is what D-019
+proposes, and through the gate, which refuses frames where the field has no coherence at all
+(D-018).
+**Verify** — the measurement above is reproducible with `apply_bank` versus a guided pass on the
+same patch; `test_hysteresis_fragments_the_skeleton_less_than_a_plain_cut` keeps the bank honest.
