@@ -1,0 +1,118 @@
+# PITFALLS.fr.md
+
+Pièges déjà identifiés ou rencontrés. Chaque entrée : symptôme, cause, contre-mesure, et comment
+vérifier que la contre-mesure marche. Ajoutez une entrée dès qu'une heure est perdue.
+
+---
+
+## P-01 — L'autofocus cherche encore alors que l'image paraît nette
+
+**Symptôme** — la première capture d'une session est systématiquement floue, les suivantes sont nettes.
+**Cause** — CameraX relance l'AF au changement de sujet ; le contrôle échantillonne une image au milieu de la recherche, moment où l'image est brièvement assez ordonnée pour passer une mesure naïve.
+**Contre-mesure** — lire l'état AF, n'accepter que `FOCUSED`, et exiger *deux* validations consécutives à ~100 ms d'intervalle. Verrouiller la mise au point (`FOCUS_MODE_LOCKED`) après le premier doigt accepté.
+**Vérification** — 20 captures consécutives caméra froide : aucun fichier flou dans le dossier de sortie.
+
+## P-02 — Flou de défocalisation et flou de mouvement sont indiscernables sur une image
+
+**Symptôme** — une capture passe le contrôle de netteté et les crêtes sont pourtant étalées.
+**Cause** — la variance du laplacien mesure le *flou*, pas sa direction. Un flou de mouvement le long des crêtes peut même augmenter le contraste local.
+**Contre-mesure** — ajouter le contrôle de déplacement inter-images (Architecture.fr.md § 5) et exiger une période d'immobilité de 200 ms avant acceptation ; raccourcir l'exposition (plafonner `SENSOR_EXPOSURE`, monter l'ISO).
+**Vérification** — capturer en faisant glisser volontairement la main : le contrôle doit refuser 100 %.
+
+## P-03 — Un reflet spéculaire coupe le champ de crêtes en deux
+
+**Symptôme** — une tache saturée, les crêtes disparaissent dedans, le squelette a un trou.
+**Cause** — la LED du téléphone ou une lampe se réfléchit sur la peau à l'angle d'incidence.
+**Contre-mesure** — refuser les images dont la ROI contient des pixels écrêtés (> 1 % à 250/255) ; demander d'incliner légèrement la main. Une lumière diffuse vaut mieux qu'une lumière directe.
+**Vérification** — capturer volontairement en lumière directe : refus attendu, conseil affiché.
+
+## P-04 — Peau mouillée ou sèche : l'aspect des crêtes change complètement
+
+**Symptôme** — le pipeline marche sur la main du propriétaire et échoue sur celle d'un autre.
+**Cause** — ce sont les *vallées* qui réfléchissent la lumière ; une peau mouillée les remplit, les crêtes fusionnent en une surface lisse sans contraste.
+**Contre-mesure** — faire du contraste des crêtes un contrôle, pas une hypothèse ; garder le clip CLAHE assez bas pour ne pas amplifier le bruit sur peau sèche.
+**Vérification** — lancer le jeu d'échantillons mains mouillées / sèches ; les distributions de contraste doivent rester au-dessus du seuil, sinon le seuil bouge.
+
+## P-05 — CLAHE amplifie le bruit là où il n'y a pas de crêtes
+
+**Symptôme** — une zone réellement vide produit des crêtes convaincantes.
+**Cause** — l'égalisation adaptative n'a aucune notion de signal ; elle étire le bruit à pleine dynamique.
+**Contre-mesure** — toujours évaluer la certitude d'orientation (OCL) *après* rehaussement et refuser une structure incohérente ; ne jamais accepter sur le seul contraste.
+**Vérification** — injecter du bruit pur : le pipeline doit refuser, pas produire une carte plausible.
+
+## P-06 — Binariser avant de rehausser détruit les crêtes à faible contraste
+
+**Symptôme** — les crêtes apparaissent en tirets, le squelette est fragmenté.
+**Cause** — un seuil global sur l'image grise brute coupe la modulation des crêtes.
+**Contre-mesure** — rehausser d'abord (Gabor), puis seuiller localement par bloc avec un plancher de contraste ; ignorer les blocs sous le plancher au lieu d'y inventer des crêtes.
+**Vérification** — une image synthétique à 15 niveaux de contraste doit survivre jusqu'au squelette.
+
+## P-07 — L'amincissement crée des épines et de fausses minuties
+
+**Symptôme** — un squelette avec des ramifications en cheveux ; chaque ramification est une fausse minucie.
+**Cause** — le bruit du masque produit de petites protubérances que l'amincissement conserve.
+**Contre-mesure** — élaguer les épines plus courtes que N pixels, garder seulement la plus grande composante connexe, filtrer le masque (médiane) avant amincissement.
+**Vérification** — compter les extrémités du squelette sur une grille synthétique : nombre borné et stable d'une exécution à l'autre.
+
+## P-08 — Les points de la main vibrent et la ROI saute
+
+**Symptôme** — le cadre de guidage vibre ; le recadrage est parfois décalé d'un tiers de doigt.
+**Cause** — les points MediaPipe sont bruités de quelques pixels par image, amplifiés par la projection.
+**Contre-mesure** — lisser les points dans le temps (filtre One Euro, ou lissage exponentiel avec α ≈ 0,3) et recadrer avec une marge ; le contrôle de couverture garde le résultat.
+**Vérification** — journaliser le déplacement des coins de ROI sur 100 images statiques : écart-type < 2 px.
+
+## P-09 — Le pas de ligne des plans YUV corrompt l'image
+
+**Symptôme** — bandes vertes/rouges obliques, ou image décalée de quelques pixels par ligne.
+**Cause** — les plans d'`ImageProxy` ont un `rowStride` supérieur à la largeur ; copier `width` octets par ligne suppose le contraire.
+**Contre-mesure** — copier ligne par ligne en respectant `rowStride` et `pixelStride`, et tester le convertisseur sur un plan synthétique à pas élargi.
+**Vérification** — test de conversion avec stride = width + 32 : image propre attendue.
+
+## P-10 — Le miroir de la caméra frontale place la ROI au mauvais endroit
+
+**Symptôme** — le cadre est sur le bon doigt mais apparaît en miroir.
+**Cause** — les images frontales sont miroitées et souvent tournées ; les points vivent dans l'espace du tampon *non miroité*.
+**Contre-mesure** — choisir un seul espace de coordonnées (le tampon capteur), projeter vers l'affichage au dernier moment, et tester explicitement les quatre cas de rotation.
+**Vérification** — test instrumenté sur les deux caméras avec une cible de position connue.
+
+## P-11 — Allouer un Bitmap pleine résolution tue l'application
+
+**Symptôme** — `OutOfMemoryError` sur un téléphone 48 Mpx juste après la première capture.
+**Cause** — un `Bitmap` ARGB 4000×3000 fait 48 Mo, et trois copies en vol dépassent le tas.
+**Contre-mesure** — traiter le plan Y en `ByteArray` gris, recadrer *avant* toute conversion, ne jamais garder plus d'un `Bitmap` réduit pour l'affichage.
+**Vérification** — capturer 10 doigts d'affilée en surveillant `adb shell dumpsys meminfo`.
+
+## P-12 — OpenCV Android et OpenCV bureau ne cohabitent pas
+
+**Symptôme** — `UnsatisfiedLinkError` quand un test JVM touche du code ayant tiré l'AAR Android.
+**Cause** — un artefact, deux ABI natives ; la JVM de test charge celle du bureau.
+**Contre-mesure** — c'est pourquoi `core` est en Kotlin pur (D-010). OpenCV reste dans `proto/`.
+**Vérification** — le module `core` ne déclare aucune dépendance native dans `build.gradle.kts`.
+
+## P-13 — « Ça marche sur l'émulateur » n'est pas un résultat
+
+**Symptôme** — des seuils réglés sur l'émulateur refusent toutes les captures réelles, ou l'inverse.
+**Cause** — la caméra de l'émulateur est une scène synthétique avec un autre bruit, une autre mise au point, une autre résolution.
+**Contre-mesure** — calibrer les seuils uniquement sur le téléphone cible ; l'émulateur sert à la mise en page, jamais aux mesures de qualité.
+**Vérification** — seuils consignés dans le rapport de phase, relevés sur le modèle d'appareil nommé.
+
+## P-14 — Stocker une empreinte comme n'importe quelle photo
+
+**Symptôme** — les captures finissent dans la galerie, dans une sauvegarde cloud, ou dans un commit git.
+**Cause** — le stockage Android par défaut est partagé et sauvegardé automatiquement.
+**Contre-mesure** — écrire dans le stockage privé de l'application, exclure ce dossier de la sauvegarde, garder `local-only/` hors de git (WORKFLOW.fr.md § 9).
+**Vérification** — `adb shell run-as <pkg> ls files/` montre les captures ; la galerie et Drive non.
+
+## P-15 — Dérive des versions Gradle et JDK
+
+**Symptôme** — `Unsupported class file major version`, ou le build utilise silencieusement un autre JDK.
+**Cause** — Android Gradle Plugin figé à une version qui ne supporte pas le JDK 21, ou `JAVA_HOME` pointant vers une installation obsolète.
+**Contre-mesure** — figer AGP et le wrapper Gradle ensemble, documenter le JDK requis (21) dans `CLAUDE.md`, toujours passer par le wrapper (`.\gradlew`), jamais un Gradle système.
+**Vérification** — `./gradlew --version` affiche le Gradle *et* la JVM attendus.
+
+## P-16 — Le gestionnaire de SDK n'installe rien en silence
+
+**Symptôme** — `sdkmanager` sort avec le code 0 mais `platform-tools` est absent.
+**Cause** — les invitations de licence consomment les réponses passées par un tube, ou `--sdk_root` est omis et les paquets atterrissent ailleurs.
+**Contre-mesure** — lancer `--licenses` d'abord avec un tube de réponses long, toujours passer `--sdk_root`, puis vérifier que les binaires existent.
+**Vérification** — `tools/setup-android-sdk.ps1` se termine en affichant `adb version`.
