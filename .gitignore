@@ -21,6 +21,12 @@ __pycache__/
 *.tflite
 *.onnx
 /local-only/
+
+# --- Gradle ---
+.gradle/
+**/build/
+local.properties
+.kotlin/
 /proto/out/
 
 # --- Never commit biometric captures or device dumps ---
