@@ -196,3 +196,13 @@ def test_adaptive_cut_keeps_a_faint_half_that_a_global_cut_drops():
     adaptive_kept = kept(binarize_adaptive(response))
     assert adaptive_kept > global_kept * 1.5
     assert adaptive_kept > 500
+
+
+def test_gate_rejects_a_frame_with_no_ridge_structure():
+    from proto.gate import PROFILES
+
+    rng = np.random.default_rng(4)
+    noise = cv2.GaussianBlur(rng.random((384, 512)).astype(np.float32), (0, 0), 1.0)
+    verdict = evaluate(noise, thresholds=PROFILES["measured"])
+    assert not verdict["passed"]
+    assert any(reason.startswith("structure:") for reason in verdict["reasons"])
