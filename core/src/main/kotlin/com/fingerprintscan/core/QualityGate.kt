@@ -1,0 +1,82 @@
+package com.fingerprintscan.core
+
+/**
+ * The thresholds the gate decides on.
+ *
+ * Every value here traces to a measurement, never to a guess (D-014): [MEASURED] comes from the
+ * thirteen real samples of phase 2, [ARCHITECTURE] is kept only so a reader can see what it
+ * replaced and why the old numbers were wrong.
+ */
+data class GateThresholds(
+    val laplacianVariance: Double = 120.0,
+    val tenengrad: Double = 25.0,
+    val opticalContrast: Double = 0.35,
+    val localContrast: Double = 18.0,
+    val minPeriodPx: Double = 8.0,
+    val maxPeriodPx: Double = 14.0,
+    val maxPeriodSpread: Double = 0.30,
+) {
+    companion object {
+        /** Architecture 5, phase 1: guessed, and it rejected every readable frame. */
+        val ARCHITECTURE = GateThresholds()
+
+        /** Calibrated on the owner's samples, phase 2. Provisional until a device frame exists. */
+        val MEASURED = GateThresholds(
+            tenengrad = 15.0,
+            opticalContrast = 0.15,
+            localContrast = 6.0,
+        )
+    }
+}
+
+/** Ridge pitch measured on the frame: pixels between two ridges, and how much it varies. */
+data class RidgePitch(val periodPx: Double, val spread: Double)
+
+/** The gate's answer. [reasons] is empty exactly when [passed] is true. */
+data class GateVerdict(
+    val passed: Boolean,
+    val reasons: List<String>,
+    val quality: ImageQuality,
+)
+
+/**
+ * The gate: one written reason per failed check, in the same order and with the same wording as
+ * `proto/gate.py`, so the prototype and the app can be compared reason by reason.
+ */
+object QualityGate {
+
+    fun evaluate(
+        quality: ImageQuality,
+        pitch: RidgePitch?,
+        thresholds: GateThresholds = GateThresholds.MEASURED,
+    ): GateVerdict {
+        val reasons = mutableListOf<String>()
+
+        if (quality.laplacianVariance < thresholds.laplacianVariance) {
+            reasons += "blur: laplacian variance below " + thresholds.laplacianVariance
+        }
+        if (quality.tenengrad < thresholds.tenengrad) {
+            reasons += "blur: tenengrad below " + thresholds.tenengrad
+        }
+        if (quality.opticalContrast < thresholds.opticalContrast) {
+            reasons += "exposure: optical contrast below " + thresholds.opticalContrast
+        }
+        if (quality.localContrast < thresholds.localContrast) {
+            reasons += "exposure: local contrast below " + thresholds.localContrast
+        }
+
+        val period = pitch?.periodPx ?: 0.0
+        if (period <= 0.0) {
+            reasons += "ridges: no periodic structure found"
+        } else if (period < thresholds.minPeriodPx || period > thresholds.maxPeriodPx) {
+            reasons += "scale: ridge pitch " + period + " px outside " +
+                thresholds.minPeriodPx + ".." + thresholds.maxPeriodPx + " px"
+        }
+        val spread = pitch?.spread ?: 1.0
+        if (spread > thresholds.maxPeriodSpread) {
+            reasons += "regularity: ridge pitch varies too much across the frame"
+        }
+
+        return GateVerdict(passed = reasons.isEmpty(), reasons = reasons, quality = quality)
+    }
+}

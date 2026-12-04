@@ -140,7 +140,7 @@ and the gate rightly rejects it (P-18).
 closer one instead of upsampling.
 
 ## D-014 — Gate thresholds are calibrated, never guessed
-**2026-12-04 · settled · owner**
+**2026-12-04 · settled · owner, adopted at the Phase 2 review**
 
 Every gate threshold in `core/` traces to a measurement on real frames, recorded in the phase
 report that introduced it. The Phase 2 profile (contrast 6.0, OCL 0.15, tenengrad 15) replaces
@@ -160,3 +160,25 @@ segment 54 px to 279 px), and it needs no guess about the rotation sign conventi
 *Alternative rejected* — anisotropic smoothing along the flow field: it needs the same
 orientation sign the rotation already gets wrong sometimes (P-20), and it costs more than it
 bought on these samples.
+
+## D-016 — The core module is a plain Kotlin/JVM build
+**2026-12-04 · settled · agent, reversible**
+
+One root Gradle build, a `:core` module with the Kotlin JVM plugin only, a JDK 21 toolchain and
+JUnit 5. No Android plugin in `core`, ever; the `:app` module will add the Android plugin when
+it exists.
+
+*Why* — the whole point of `core` is that its tests run in two seconds on a laptop with no
+emulator, no device and no SDK. Pulling in the Android plugin would make every core test need
+the Android toolchain, and it would let an `android.*` import compile instead of failing.
+*Cost* — camera types cannot appear in `core`; the app converts a frame to `GrayImage` at the
+boundary, which is one small function and the right place for it.
+
+## D-017 — Rejected samples stay rejected
+**2026-12-04 · settled · owner**
+
+The frames the gate rejects are not admitted later by lowering a threshold. A new threshold is
+only acceptable if it still rejects them.
+
+*Why* — admitting a blurred impression is the exact defect the app exists to prevent, and a
+corpus that accepts everything stops being evidence.
