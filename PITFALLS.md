@@ -141,3 +141,16 @@ in a stray directory.
 **Countermeasure** — run `--licenses` first with a long answer pipe, always pass `--sdk_root`,
 then assert the binaries exist.
 **Verify** — `tools/setup-android-sdk.ps1` ends by printing `adb version`.
+
+## P-17 — sdkmanager stalls and reports nothing
+
+**Symptom** — `sdkmanager "build-tools;35.0.0"` prints *Loading local repository…* and never
+finishes; its temp file stops growing while the TCP connection stays `Established`.
+**Cause** — the Java downloader drops a stalled TLS stream without surfacing an error.
+**Countermeasure** — kill it, fetch the three archives listed in
+`https://dl.google.com/android/repository/repository2-3.xml` with `tools/download.mjs`, verify
+each SHA-1 against that manifest, extract them by hand, and keep using
+`tools/setup-android-sdk.ps1 -CmdToolsZip <zip>` for the command-line tools.
+**Verify** — `adb version` prints `1.0.41`, `aapt2 version` prints `2.19-…`, and
+`platforms/android-35/android.jar` exists.
+

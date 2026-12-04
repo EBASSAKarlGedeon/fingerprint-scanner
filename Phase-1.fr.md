@@ -93,35 +93,46 @@ modules et de pipeline (Architecture § 3–4), et la machine à états de captu
 | Node est disponible pour l'outillage | `node --version` | `v24.21.0` |
 | Python est disponible pour le prototype | `python --version` | `Python 3.12.0` |
 | Un JDK 21 est disponible pour Gradle | `java -version` | `jdk-21.0.12.101-hotspot` |
-| Le SDK Android est installé | `adb version` | **pas encore — voir § 5** |
+| Le SDK Android est installé | `adb version` | `Android Debug Bridge version 1.0.41` |
 
-## 5. Ce qui n'est pas fait
+## 5. L'outillage, et comment il a fallu l'installer
 
-**Le SDK Android n'est pas installé.** Le téléchargement automatique a échoué deux fois sur
-cette machine :
+**Le SDK est installé, mais `sdkmanager` n'a pas pu le faire seul.**
 
-```
-curl: (56) schannel: server closed abruptly (missing close_notify)
-```
+| Tentative | Résultat |
+| --- | --- |
+| `sdkmanager` téléchargeant ses propres paquets | bloqué à 56 Mo de l'archive build-tools, puis `fetch failed` à chaque reprise |
+| Téléchargement par `tools/download.mjs` | réussi, trois archives, tailles exactes |
+| Contrôle d'intégrité | SHA-1 de chaque archive comparé à `repository2-3.xml` : 3/3 conformes |
+| Extraction | `platform-tools`, `build-tools;35.0.0`, `platforms;android-35` décompressés à la main |
 
-L'archive de 143 Mo vient du CDN de Google et la poignée de main TLS est coupée en cours de
-transfert. Le script d'installation est écrit et idempotent : seul le téléchargement manque.
-**Décision prise avec vous : vous téléchargez l'archive vous-même.**
+| Composant | Version | Preuve |
+| --- | --- | --- |
+| command-line tools | 13114758 | `sdkmanager.bat` s'exécute |
+| platform-tools | 37.0.3 | `adb version` → `Android Debug Bridge version 1.0.41` |
+| build-tools | 35.0.0 | `aapt2 version` → `2.19-11948202` |
+| platform | android-35 | `android.jar` présent |
+| disque | 410 Mo | — |
 
-```
-https://dl.google.com/android/repository/commandlinetools-win-13114758_latest.zip
-```
+`ANDROID_HOME`, `ANDROID_SDK_ROOT` et `PATH` sont définis au niveau utilisateur : un nouveau
+shell connaît déjà `adb`.
 
-Enregistrez-la sous `%TEMP%\commandlinetools.zip`, puis lancez :
+**L'installeur accepte désormais une archive locale**, qui est le chemin qui a marché :
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/setup-android-sdk.ps1
+powershell -ExecutionPolicy Bypass -File tools/setup-android-sdk.ps1 -CmdToolsZip "$HOME\Downloads\commandlinetools-win-13114758_latest.zip"
 ```
 
-Le script détecte l'archive existante, saute le téléchargement, accepte les licences et installe
-`platform-tools`, `build-tools;35.0.0` et `platforms;android-35`, puis affiche `adb version`.
-Si vous préférez Android Studio, les mêmes paquets s'installent par son SDK Manager ; le reste
-du flux de travail ne change pas.
+Si une machine ne joint pas le CDN du tout, les mêmes trois archives reconstruisent le SDK :
+
+| Paquet | Archive | Octets | SHA-1 |
+| --- | --- | --- | --- |
+| platform-tools | `platform-tools_r37.0.3-win.zip` | 8 188 601 | `7fea85bc18d0480bc81d3603952d666f49496e5a` |
+| build-tools 35.0.0 | `build-tools_r35_windows.zip` | 59 878 107 | `af059bb67cf7786f45ee0db85e2d24985df1b4b6` |
+| platform 35 | `platform-35_r02.zip` | 64 273 788 | `0bb560a90a7a2cbd0dd8348224d518b638fe7949` |
+
+**Aucun téléphone n'était connecté au moment de la vérification.** `adb devices` n'en liste
+aucun : les phases applicatives demandent le téléphone branché avec le débogage USB activé.
 
 **Absents aussi, volontairement :** aucun code applicatif, aucun test, aucune CI. La phase 1
 était le contrat ; du code écrit avant validation de l'extraction des crêtes serait conçu autour
