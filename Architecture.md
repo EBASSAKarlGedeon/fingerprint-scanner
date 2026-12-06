@@ -66,28 +66,30 @@ on `ByteArray`/`IntArray`, so a JUnit test can assert on pixels in milliseconds.
 
 ```mermaid
 flowchart TD
-    A[Camera frame YUV 420] --> B{Hand detected?}
-    B -- no --> A
-    B -- yes --> C[Select target finger from landmarks]
-    C --> D[Project finger ROI into the frame]
-    D --> E[Frame quality checks § 5]
-    E -- reject --> F[Guidance hint move / hold still / more light]
-    F --> A
-    E -- accept --> G[Grab still capture, full-resolution crop]
-    G --> H[Preprocess grey, CLAHE, invert]
-    H --> I[Orientation field structure tensor]
-    I --> J[Gabor bank oriented ridge enhancement]
-    J --> K[Binarise local threshold]
-    K --> L[Thin to 1-pixel skeleton]
-    L --> M[Prune spurs, keep largest component]
-    M --> N[Score ridge clarity, reject if below floor]
-    N --> O[Encode 1-bit PNG + metadata JSON]
+    A[Preview stream 720 x 540] --> B{Pad present and exposure sane?}
+    B -- no --> C[Guidance: pose the pad, light the scene]
+    C --> A
+    B -- yes --> D[User presses Capturer]
+    D --> E[Still image, sensor resolution, 4:3]
+    E --> F[Decode JPEG, EXIF turn, one grey byte per pixel]
+    F --> G[Median coherence search: where is the pad]
+    G --> H[Crop width derived so one ridge lands near 11 px]
+    H --> I[Resample to 384 x 512]
+    I --> J[Quality gate § 5]
+    J -- reject --> K[Refusal, sample not kept]
+    J -- accept --> L[CLAHE, structure tensor, Gabor, block binarisation, closing, thinning, pruning]
+    L --> M[1-bit PNG + metadata JSON]
 ```
 
-Why this order: orientation must be estimated *before* enhancement, because a single fixed Gabor
-kernel blurs ridges that run across it. Binarisation after Gabor (not before) keeps low-contrast
-ridges alive; thinning comes last, because thinning a noisy mask invents ridges that were not
-there.
+The preview stream is guidance only, and that is a measurement rather than a preference: it is
+720 x 540, where a 0.5 mm ridge is about 1.6 px, while the still at 4000 x 3000 puts it at about
+9 px — inside the 8-14 px window the gate was calibrated on (P-27, D-025).
+
+Why this order: the pad must be found before the gate, because every threshold is defined at the
+canonical 384 x 512 scale and a full-frame crop has no meaningful pitch. Orientation must be
+estimated *before* enhancement, because a single fixed Gabor kernel blurs ridges that run across
+it. Binarisation after Gabor (not before) keeps low-contrast ridges alive; thinning comes last,
+because thinning a noisy mask invents ridges that were not there.
 
 ## 5. Quality gate
 

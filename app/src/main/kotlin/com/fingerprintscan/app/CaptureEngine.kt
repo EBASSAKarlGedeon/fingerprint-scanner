@@ -1,47 +1,49 @@
 package com.fingerprintscan.app
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.media.ExifInterface
 import android.util.Size
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
-import com.fingerprintscan.core.Clahe
+import com.fingerprintscan.core.AutoRoi
+import com.fingerprintscan.core.CaptureProcessor
+import com.fingerprintscan.core.CaptureSession
 import com.fingerprintscan.core.Finger
 import com.fingerprintscan.core.FloatPlane
-import com.fingerprintscan.core.GateThresholds
 import com.fingerprintscan.core.GrayImage
-import com.fingerprintscan.core.CaptureProcessor
 import com.fingerprintscan.core.Pgm
-import com.fingerprintscan.core.CaptureSession
-import com.fingerprintscan.core.QualityGate
 import com.fingerprintscan.core.QualityMetrics
 import com.fingerprintscan.core.Resample
-import com.fingerprintscan.core.RidgeField
-import com.fingerprintscan.core.RidgePitch
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** What the screen draws. [reasons] is the gate's written refusal, empty when the frame is usable. */
+/** What the screen draws. [reasons] is the gate's written refusal, empty when the frame was usable. */
 data class UiState(
     val choosing: Boolean = true,
     val finger: Finger? = null,
     val accepted: Int = 0,
     val total: Int = 5,
     val reasons: List<String> = emptyList(),
+    val guidance: String = "",
     val message: String? = null,
     val busy: Boolean = false,
     val lastSaved: String? = null,
@@ -51,11 +53,12 @@ data class UiState(
 )
 
 /**
- * Camera, live gate and capture, wired to the pure-Kotlin engine.
+ * Camera, live guidance and capture, wired to the pure-Kotlin engine.
  *
- * The live loop is deliberately cheap (a quarter-resolution frame, once a second) and the capture
- * loop is the full pipeline on the full-resolution frame: the screen is guidance, the captured
- * image is the decision (D-020).
+ * The preview stream is 720 x 540; a ridge of 0.5 mm does not survive it (P-27). So the preview
+ * only says whether something is in front of the lens and whether the exposure is sane, and the
+ * decision is taken on the still image at sensor resolution, where the pad is found by the median
+ * coherence of the structure tensor and cropped to the canonical 384 x 512 (D-025).
  */
 class CaptureEngine(private val context: Context) {
 
@@ -65,8 +68,14 @@ class CaptureEngine(private val context: Context) {
     val state: StateFlow<UiState> = _state
 
     private val analysisExecutor = Executors.newSingleThreadExecutor()
-    private val captureRequested = AtomicBoolean(false)
-    private val processor = CaptureProcessor(appVersion = "0.4.0")
+    private val processor = CaptureProcessor(appVersion = "0.5.0")
+
+    @Volatile private var lastPatch: GrayImage? = null
+    @Volatile private var lastMetrics: String = ""
+    @Volatile private var lastCheckAt = 0L
+    @Volatile private var camera: androidx.camera.core.Camera? = null
+    @Volatile private var imageCapture: ImageCapture? = null
+    @Volatile private var providersBound = false
 
     /** The hand is chosen by the owner before the first frame: five fingers of that hand (D-022). */
     fun start(leftHand: Boolean) {
@@ -85,11 +94,6 @@ class CaptureEngine(private val context: Context) {
         session = null
         _state.value = UiState(choosing = true)
     }
-    @Volatile private var lastPatch: GrayImage? = null
-    @Volatile private var lastMetrics: String = ""
-    @Volatile private var lastCheckAt = 0L
-    @Volatile private var camera: androidx.camera.core.Camera? = null
-    @Volatile private var providersBound = false
 
     fun bind(lifecycleOwner: LifecycleOwner, previewView: PreviewView) {
         if (providersBound) return
@@ -114,21 +118,63 @@ class CaptureEngine(private val context: Context) {
                 )
                 .build()
                 .also { it.setAnalyzer(analysisExecutor, FrameAnalyzer()) }
+            val still = ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                        .build(),
+                )
+                .build()
+            imageCapture = still
             provider.unbindAll()
             camera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
                 preview,
                 avatar,
+                still,
             )
             camera?.cameraControl?.enableTorch(_state.value.torch)
         }, ContextCompat.getMainExecutor(context))
     }
 
+    /**
+     * Take the still, not the preview frame: 4000 x 3000 keeps 0.5 mm ridges at about 9 px, the
+     * preview stream does not (P-27).
+     */
     fun capture() {
         if (_state.value.busy || session == null) return
-        captureRequested.set(true)
-        _state.value = _state.value.copy(busy = true, message = "Prise en cours…")
+        val still = imageCapture ?: return
+        if (session?.current == null) {
+            _state.value = _state.value.copy(message = "Tous les doigts sont capturés.")
+            return
+        }
+        _state.value = _state.value.copy(busy = true, message = "Prise en cours…", reasons = emptyList())
+        still.takePicture(
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    try {
+                        runCapture(image)
+                    } catch (failure: Exception) {
+                        _state.value = _state.value.copy(
+                            busy = false,
+                            message = "Prise impossible : " + (failure.message ?: "erreur inconnue"),
+                        )
+                    } finally {
+                        image.close()
+                    }
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    _state.value = _state.value.copy(
+                        busy = false,
+                        message = "Prise impossible : " + exception.message,
+                    )
+                }
+            },
+        )
     }
 
     /**
@@ -163,50 +209,46 @@ class CaptureEngine(private val context: Context) {
     private inner class FrameAnalyzer : ImageAnalysis.Analyzer {
         override fun analyze(image: ImageProxy) {
             try {
-                if (captureRequested.getAndSet(false)) {
-                    runCapture(image)
-                } else {
-                    runLiveCheck(image)
-                }
+                runLiveCheck(image)
             } catch (failure: Exception) {
-                _state.value = _state.value.copy(busy = false, message = failure.message)
+                _state.value = _state.value.copy(message = failure.message)
             } finally {
                 image.close()
             }
         }
     }
 
+    /**
+     * Guidance, not a verdict. The preview stream cannot resolve ridges (P-27), so it answers the
+     * only two questions it can answer honestly: is something in front of the lens, and is the
+     * exposure sane.
+     */
     private fun runLiveCheck(image: ImageProxy) {
         val now = System.currentTimeMillis()
         if (now - lastCheckAt < 900L) return
         lastCheckAt = now
         val current = session ?: return
         val small = toGray(image, step = 4).rotated(image.imageInfo.rotationDegrees)
-        val patch = Resample.resize(centreCrop(small), PATCH_WIDTH, PATCH_HEIGHT)
-        val plane = toPlane(patch)
+        val patch = Resample.resize(centreCrop(small), AutoRoi.OUT_WIDTH, AutoRoi.OUT_HEIGHT)
         val quality = QualityMetrics.measure(patch)
-        val pitch = RidgePitch.measure(plane)
-        val coherence = coherenceOf(patch)
-        val verdict = QualityGate.evaluate(
-            quality,
-            pitch,
-            GateThresholds.MEASURED,
-            coherence = coherence,
-        )
+        val guidance = when {
+            quality.localContrast < 3.0 -> "Posez la pulpe devant l'objectif"
+            quality.opticalContrast < 0.30 -> "Trop sombre : allumez la lampe"
+            quality.opticalContrast > 1.60 -> "Trop clair : éloignez la lampe"
+            else -> "Cadré — appuyez sur Capturer"
+        }
         val measured = String.format(
-            java.util.Locale.US,
-            "net %.0f · tén %.0f · ocl %.2f · contr %.1f · pas %.1f · coh %.2f",
+            Locale.US,
+            "aperçu : net %.0f · tén %.0f · ocl %.2f · contr %.1f",
             quality.laplacianVariance,
             quality.tenengrad,
             quality.opticalContrast,
             quality.localContrast,
-            pitch.periodPx,
-            coherence,
         )
         lastPatch = patch
         lastMetrics = measured
         _state.value = _state.value.copy(
-            reasons = verdict.reasons,
+            guidance = guidance,
             metrics = measured,
             finger = current.current,
             accepted = current.accepted.size,
@@ -221,15 +263,36 @@ class CaptureEngine(private val context: Context) {
             _state.value = _state.value.copy(busy = false, message = "Tous les doigts sont capturés.")
             return
         }
-        val full = toGray(image, step = 1).rotated(image.imageInfo.rotationDegrees)
-        val patch = Resample.resize(centreCrop(full), PATCH_WIDTH, PATCH_HEIGHT)
+        val still = decode(image)
+        val box = AutoRoi.find(still)
+        val patch = Resample.resize(
+            Resample.crop(still, box.left, box.top, box.width, box.height),
+            AutoRoi.OUT_WIDTH,
+            AutoRoi.OUT_HEIGHT,
+        )
         val outcome = processor.process(patch, finger, utcNow())
+        val where = "plein cadre " + still.width + "×" + still.height +
+            " · fenêtre " + box.width + "×" + box.height + " au (" + box.left + ", " + box.top + ")"
+        val numbers = String.format(
+            Locale.US,
+            "net %.0f · tén %.0f · ocl %.2f · contr %.1f · pas %.1f · coh %.2f",
+            outcome.quality.laplacianVariance,
+            outcome.quality.tenengrad,
+            outcome.quality.opticalContrast,
+            outcome.quality.localContrast,
+            outcome.pitch.periodPx,
+            outcome.coherence,
+        )
+        lastPatch = patch
+        lastMetrics = where + "\n" + numbers
         if (!outcome.passed) {
             current.reject(outcome.reasons.joinToString("; "))
             _state.value = _state.value.copy(
                 busy = false,
                 reasons = outcome.reasons,
-                message = "Refusée — " + outcome.reasons.firstOrNull().orEmpty(),
+                guidance = "",
+                metrics = lastMetrics,
+                message = "Refusée",
             )
             return
         }
@@ -244,6 +307,8 @@ class CaptureEngine(private val context: Context) {
         _state.value = _state.value.copy(
             busy = false,
             reasons = emptyList(),
+            guidance = "",
+            metrics = lastMetrics,
             message = "Acceptée",
             lastSaved = pngFile.absolutePath,
             finger = current.current,
@@ -251,17 +316,49 @@ class CaptureEngine(private val context: Context) {
         )
     }
 
-    private fun toPlane(image: GrayImage): FloatPlane =
-        FloatPlane.of(image.width, image.height) { x, y -> image.grey(x, y) / 255.0f }
+    /** Decode the JPEG, turn it upright from its EXIF tag, and keep one grey byte per pixel. */
+    private fun decode(image: ImageProxy): GrayImage {
+        val buffer = image.planes[0].buffer
+        val bytes = ByteArray(buffer.remaining())
+        buffer.get(bytes)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            ?: throw IllegalStateException("JPEG illisible")
+        val plane = FloatPlane.of(bitmap.width, bitmap.height) { _, _ -> 0f }
+        val row = IntArray(bitmap.width)
+        for (y in 0 until bitmap.height) {
+            bitmap.getPixels(row, 0, bitmap.width, 0, y, bitmap.width, 1)
+            for (x in 0 until bitmap.width) {
+                val pixel = row[x]
+                val r = (pixel shr 16) and 0xFF
+                val g = (pixel shr 8) and 0xFF
+                val b = pixel and 0xFF
+                plane[x, y] = ((r * 77 + g * 150 + b * 29) shr 8) / 255f
+            }
+        }
+        bitmap.recycle()
+        return asGray(plane).rotated(exifTurn(bytes))
+    }
 
-    /** Median coherence of the enhanced patch, the D-018 criterion. */
-    private fun coherenceOf(image: GrayImage): Double {
-        val enhanced = Clahe.apply(image)
-        val plane = toPlane(enhanced)
-        val tensor = RidgeField.structureTensor(plane)
-        val values = tensor.coherence.values.clone()
-        values.sort()
-        return values[values.size / 2].toDouble()
+    private fun asGray(plane: FloatPlane): GrayImage {
+        val bytes = ByteArray(plane.size)
+        for (y in 0 until plane.height) {
+            for (x in 0 until plane.width) {
+                bytes[y * plane.width + x] = (plane[x, y] * 255f).toInt().coerceIn(0, 255).toByte()
+            }
+        }
+        return GrayImage(plane.width, plane.height, bytes)
+    }
+
+    private fun exifTurn(bytes: ByteArray): Int = try {
+        val exif = ExifInterface(ByteArrayInputStream(bytes))
+        when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270
+            else -> 0
+        }
+    } catch (missing: Exception) {
+        0
     }
 
     /** Centre crop with the 3:4 aspect of the output contract, clamped to the frame. */
@@ -308,10 +405,5 @@ class CaptureEngine(private val context: Context) {
             y += step
         }
         return GrayImage(outWidth, outHeight, bytes)
-    }
-
-    companion object {
-        const val PATCH_WIDTH = 384
-        const val PATCH_HEIGHT = 512
     }
 }

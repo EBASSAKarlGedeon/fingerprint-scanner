@@ -70,28 +70,31 @@ des pixels en quelques millisecondes.
 
 ```mermaid
 flowchart TD
-    A[Image caméra YUV 420] --> B{Main détectée ?}
-    B -- non --> A
-    B -- oui --> C[Choisir le doigt cible d'après les points]
-    C --> D[Projeter la ROI du doigt dans l'image]
-    D --> E[Contrôles qualité § 5]
-    E -- refus --> F[Conseil rapprocher / bouger / éclairer]
-    F --> A
-    E -- accepté --> G[Capture fixe, recadrage pleine résolution]
-    G --> H[Prétraitement gris, CLAHE, inversion]
-    H --> I[Champ d'orientation tenseur de structure]
-    I --> J[Banque de Gabor rehaussement orienté]
-    J --> K[Binarisation seuil local]
-    K --> L[Amincissement à 1 pixel]
-    L --> M[Élagage des épines, plus grande composante]
-    M --> N[Score de clarté, refus sous le plancher]
-    N --> O[PNG 1 bit + JSON de métadonnées]
+    A[Flux d'aperçu 720 x 540] --> B{Pulpe présente et exposition saine ?}
+    B -- non --> C[Conseil : poser la pulpe, éclairer la scène]
+    C --> A
+    B -- oui --> D[L'utilisateur appuie sur Capturer]
+    D --> E[Photo, résolution du capteur, 4:3]
+    E --> F[Décodage JPEG, redressement EXIF, un octet gris par pixel]
+    F --> G[Recherche de cohérence médiane : où est la pulpe]
+    G --> H[Largeur de découpe dérivée pour qu'une crête tombe près de 11 px]
+    H --> I[Redimensionnement à 384 x 512]
+    I --> J[Porte qualité § 5]
+    J -- refus --> K[Refus, échantillon non conservé]
+    J -- accepté --> L[CLAHE, tenseur, Gabor, binarisation par blocs, fermeture, amincissement, élagage]
+    L --> M[PNG 1 bit + JSON de métadonnées]
 ```
 
-Pourquoi cet ordre : l'orientation doit être estimée *avant* le rehaussement, car un noyau de
-Gabor fixe brouille les crêtes qui le traversent. La binarisation vient après Gabor (et non
-avant) pour garder vivantes les crêtes à faible contraste ; l'amincissement vient en dernier,
-parce qu'amincir un masque bruité invente des crêtes absentes.
+Le flux d'aperçu ne sert que de guide, et c'est une mesure, pas une préférence : il fait
+720 x 540, où une crête de 0,5 mm vaut environ 1,6 px, alors que la photo en 4000 x 3000 la place
+à environ 9 px — dans la fenêtre 8-14 px sur laquelle la porte a été calibrée (P-27, D-025).
+
+Pourquoi cet ordre : la pulpe doit être trouvée avant la porte, car tous les seuils sont définis
+à l'échelle canonique 384 x 512 et une découpe plein cadre n'a pas de pas qui ait un sens.
+L'orientation doit être estimée *avant* le rehaussement, car un noyau de Gabor fixe brouille les
+crêtes qui le traversent. La binarisation vient après Gabor (et non avant) pour garder vivantes
+les crêtes à faible contraste ; l'amincissement vient en dernier, parce qu'amincir un masque
+bruité invente des crêtes absentes.
 
 ## 5. Contrôle qualité
 

@@ -257,3 +257,37 @@ one the session asks for. Landmarks arrive once a real CameraX frame has been me
 
 *Why* — without a device, landmark code would be unverified, and the model adds 7.7 MB that must be
 fetched rather than committed (D-011). The brief's hand detection is not dropped, only sequenced.
+
+## D-025 — The gate runs on the still image, not on the preview stream
+**2026-12-06 · settled · owner**
+
+A capture takes the sensor's still image (ImageCapture, 4:3, maximum quality), and the gate, the
+extractor and the sidecar are computed on a crop of that image. The preview stream keeps exactly
+two jobs: say whether something is in front of the lens, and say whether the exposure is sane.
+
+*Why* — measured on the device: the preview stream is 720 x 540, so a 0.5 mm ridge lands at about
+1.6 px there, while the 12 MP still puts it at about 9 px, inside the 8-14 px window the gate was
+calibrated on (P-27). No threshold can rescue a scale the sensor did not deliver.
+
+## D-026 — The pad is found by median coherence, landmarks come later
+**2026-12-06 · settled · owner**
+
+The still is searched for the window whose median structure-tensor coherence is highest, and the
+crop width is derived so that one ridge lands near 11 px once resampled to 384 x 512 (AutoRoi).
+MediaPipe hand landmarks are not wired in yet; when they arrive they refine the *location*, not the
+scale, which stays a measurement.
+
+*Why* — the crop has to be a measurement, not a guess: a centre crop of a 12 MP still is six times
+too wide to show ridges at the canonical pitch. Coherence search is testable on the JVM today and
+needs no model, so it can be believed before any landmark code exists.
+
+## D-027 — Low light is met with the torch, never with a looser gate
+**2026-12-06 · settled · owner**
+
+The back camera stares at the pad and the pad blocks its light, so the app offers the camera's own
+lamp and the owner's objective is a capture that works with the flash on. The gate thresholds do
+not move to admit a frame that got through on light alone.
+
+*Why* — the first device test happened at night under room light and the gate correctly refused
+what it saw. A threshold lowered to make a dark frame pass would admit exactly the samples D-017
+exists to refuse; lighting is a camera setting, not a quality criterion.
