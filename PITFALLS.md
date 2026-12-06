@@ -275,3 +275,20 @@ has no comparable pitch at all.
 **Verify** — `GrayImageTest` pins the quarter turn (a 2 x 3 sample turns into 3 x 2 with the
 top-left corner moved to the top-right); `CaptureEngine` resizes the live patch exactly like the
 captured one, so the on-screen numbers and the gate talk about the same image.
+
+## P-27 — The analysis stream is one fifth of the still: ridges do not survive it
+
+**Symptom** — with a real thumb in front of the phone at the recommended distance, the gate said
+*no periodic structure found* — and so did the Python bench, on the very same dumped patch
+(pitch 0.0 both sides, coherence 0.51). The frame was sharp (lapVar 1467) and the thumb occupied
+maybe a fifth of the width of the patch.
+**Cause** — arithmetic, not code. `ImageAnalysis` hands over 720 x 540 while the sensor can deliver
+4000 x 3000. A 0.5 mm ridge at 15 cm projects to about 9 px on the 12 MP still and therefore about
+1.6 px on the analysis stream. The 8-14 px window the gate looks for cannot exist there, whatever
+the thresholds say. Upscaling to 384 x 512 does not create detail; it only relabels the scale.
+**Countermeasure** — the gate and the extractor must run on the *still* capture (ImageCapture at
+sensor resolution), not on the preview stream. The preview stream keeps its uses: it is fine for
+"is anything in front of the lens" and exposure, and it is useless for ridge pitch.
+**Verify** — the framing rule follows from the same arithmetic: to land inside 8-14 px in a 384 px
+wide patch, the pad must be cropped from a window of about 430 px on the still, i.e. the pad fills
+roughly half the patch. A full-frame centre crop will always be too wide.

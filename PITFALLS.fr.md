@@ -260,3 +260,22 @@ vivaient autour de 2-4 px.
 **Vérification** — `GrayImageTest` fixe le quart de tour (un échantillon 2 x 3 devient 3 x 2, le
 coin haut-gauche passant en haut-droite) ; `CaptureEngine` redimensionne la découpe en direct
 exactement comme la découpe capturée, donc les chiffres affichés et la porte parlent de la même image.
+
+## P-27 — Le flux d'analyse fait un cinquième de la photo : les crêtes n'y survivent pas
+
+**Symptôme** — avec un vrai pouce devant le téléphone, à la distance recommandée, la porte
+annonçait *aucune crête détectée* — et le banc Python aussi, sur la découpe écrite depuis le
+téléphone (pas 0,0 des deux côtés, cohérence 0,51). L'image était nette (lapVar 1467) et le pouce
+occupait environ un cinquième de la largeur de la découpe.
+**Cause** — de l'arithmétique, pas du code. `ImageAnalysis` livre du 720 x 540 là où le capteur
+sait produire 4000 x 3000. Une crête de 0,5 mm à 15 cm se projette sur environ 9 px de la photo
+12 Mpx, donc environ 1,6 px du flux d'analyse. La fenêtre 8-14 px que cherche la porte ne peut pas
+exister là, quels que soient les seuils. Agrandir à 384 x 512 ne crée pas de détail : cela
+renomme l'échelle.
+**Contremesure** — la porte et l'extracteur doivent tourner sur la *photo* (ImageCapture à la
+résolution du capteur), pas sur le flux d'aperçu. Ce flux garde ses usages : dire si quelque chose
+est devant l'objectif et si l'exposition convient ; il ne peut pas mesurer un pas de crêtes.
+**Vérification** — la règle de cadrage découle de la même arithmétique : pour atterrir dans
+8-14 px sur une découpe de 384 px de large, la pulpe doit être découpée dans une fenêtre d'environ
+430 px de la photo, c'est-à-dire occuper à peu près la moitié de la découpe. Une découpe centrale
+de l'image entière sera toujours trop large.
