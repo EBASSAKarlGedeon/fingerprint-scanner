@@ -18,6 +18,7 @@ import com.fingerprintscan.core.FloatPlane
 import com.fingerprintscan.core.GateThresholds
 import com.fingerprintscan.core.GrayImage
 import com.fingerprintscan.core.CaptureProcessor
+import com.fingerprintscan.core.Pgm
 import com.fingerprintscan.core.CaptureSession
 import com.fingerprintscan.core.QualityGate
 import com.fingerprintscan.core.QualityMetrics
@@ -44,6 +45,9 @@ data class UiState(
     val message: String? = null,
     val busy: Boolean = false,
     val lastSaved: String? = null,
+    val torch: Boolean = false,
+    val metrics: String = "",
+    val debugPath: String? = null,
 )
 
 /**
@@ -81,7 +85,10 @@ class CaptureEngine(private val context: Context) {
         session = null
         _state.value = UiState(choosing = true)
     }
+    @Volatile private var lastPatch: GrayImage? = null
+    @Volatile private var lastMetrics: String = ""
     @Volatile private var lastCheckAt = 0L
+    @Volatile private var camera: androidx.camera.core.Camera? = null
     @Volatile private var providersBound = false
 
     fun bind(lifecycleOwner: LifecycleOwner, previewView: PreviewView) {
@@ -99,8 +106,8 @@ class CaptureEngine(private val context: Context) {
                     ResolutionSelector.Builder()
                         .setResolutionStrategy(
                             ResolutionStrategy(
-                                Size(1280, 960),
-                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
+                                Size(1920, 1440),
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
                             ),
                         )
                         .build(),
@@ -108,12 +115,13 @@ class CaptureEngine(private val context: Context) {
                 .build()
                 .also { it.setAnalyzer(analysisExecutor, FrameAnalyzer()) }
             provider.unbindAll()
-            provider.bindToLifecycle(
+            camera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
                 preview,
                 avatar,
             )
+            camera?.cameraControl?.enableTorch(_state.value.torch)
         }, ContextCompat.getMainExecutor(context))
     }
 
@@ -121,6 +129,31 @@ class CaptureEngine(private val context: Context) {
         if (_state.value.busy || session == null) return
         captureRequested.set(true)
         _state.value = _state.value.copy(busy = true, message = "Prise en cours…")
+    }
+
+    /**
+     * The back camera stares at the pad, which is what blocks its light. The torch is the camera's
+     * own lamp: without it the sensor sees a black disc and the gate says so.
+     */
+    fun toggleTorch() {
+        val on = !_state.value.torch
+        camera?.cameraControl?.enableTorch(on)
+        _state.value = _state.value.copy(torch = on)
+    }
+
+    /**
+     * Diagnostic only: write the last measured patch as a PGM so the Python bench can measure the
+     * very frame the phone saw. This is how a CameraX frame gets a second opinion.
+     */
+    fun saveDebugFrame() {
+        val patch = lastPatch ?: return
+        val directory = File(context.getExternalFilesDir(null), "debug")
+        directory.mkdirs()
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val file = File(directory, "frame-" + stamp + ".pgm")
+        file.writeBytes(Pgm.write(patch))
+        File(directory, "frame-" + stamp + ".txt").writeText(lastMetrics + "\n")
+        _state.value = _state.value.copy(debugPath = file.absolutePath)
     }
 
     fun stop() {
@@ -148,19 +181,33 @@ class CaptureEngine(private val context: Context) {
         if (now - lastCheckAt < 900L) return
         lastCheckAt = now
         val current = session ?: return
-        val small = toGray(image, step = 4)
-        val patch = centreCrop(small)
+        val small = toGray(image, step = 4).rotated(image.imageInfo.rotationDegrees)
+        val patch = Resample.resize(centreCrop(small), PATCH_WIDTH, PATCH_HEIGHT)
         val plane = toPlane(patch)
         val quality = QualityMetrics.measure(patch)
         val pitch = RidgePitch.measure(plane)
+        val coherence = coherenceOf(patch)
         val verdict = QualityGate.evaluate(
             quality,
             pitch,
             GateThresholds.MEASURED,
-            coherence = coherenceOf(patch),
+            coherence = coherence,
         )
+        val measured = String.format(
+            java.util.Locale.US,
+            "net %.0f · tén %.0f · ocl %.2f · contr %.1f · pas %.1f · coh %.2f",
+            quality.laplacianVariance,
+            quality.tenengrad,
+            quality.opticalContrast,
+            quality.localContrast,
+            pitch.periodPx,
+            coherence,
+        )
+        lastPatch = patch
+        lastMetrics = measured
         _state.value = _state.value.copy(
             reasons = verdict.reasons,
+            metrics = measured,
             finger = current.current,
             accepted = current.accepted.size,
             total = current.accepted.size + current.remaining.size,
@@ -174,7 +221,7 @@ class CaptureEngine(private val context: Context) {
             _state.value = _state.value.copy(busy = false, message = "Tous les doigts sont capturés.")
             return
         }
-        val full = toGray(image, step = 1)
+        val full = toGray(image, step = 1).rotated(image.imageInfo.rotationDegrees)
         val patch = Resample.resize(centreCrop(full), PATCH_WIDTH, PATCH_HEIGHT)
         val outcome = processor.process(patch, finger, utcNow())
         if (!outcome.passed) {

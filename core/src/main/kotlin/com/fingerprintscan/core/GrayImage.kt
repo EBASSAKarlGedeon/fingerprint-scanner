@@ -27,6 +27,23 @@ class GrayImage(
     fun greyClamped(x: Int, y: Int): Int =
         grey(x.coerceIn(0, width - 1), y.coerceIn(0, height - 1))
 
+    /**
+     * Rotate by a multiple of 90 degrees, clockwise for positive angles.
+     *
+     * A camera sensor hands back a landscape buffer while the phone is held in portrait; the pad
+     * the user frames on screen is only in the centre of that buffer once it has been turned.
+     */
+    fun rotated(degrees: Int): GrayImage {
+        val turn = ((degrees % 360) + 360) % 360
+        return when (turn) {
+            0 -> this
+            90 -> GrayImage.of(height, width) { x, y -> grey(y, height - 1 - x) }
+            180 -> GrayImage.of(width, height) { x, y -> grey(width - 1 - x, height - 1 - y) }
+            270 -> GrayImage.of(height, width) { x, y -> grey(width - 1 - y, x) }
+            else -> throw IllegalArgumentException("$degrees is not a right angle")
+        }
+    }
+
     /** The whole plane on the [0, 1] scale, which is what the ridge maths works in. */
     fun toUnit(): FloatArray = FloatArray(pixelCount) { (pixels[it].toInt() and 0xFF) / 255.0f }
 
