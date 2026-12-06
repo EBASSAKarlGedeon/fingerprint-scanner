@@ -243,3 +243,18 @@ size. Bilinear interpolation can only mix neighbouring blocks, so a seam disappe
 distant region's cut travelling anywhere.
 **Verify** — `AdaptiveBinarizeTest` on a frame whose right half is four times fainter asserts the
 faint half survives, and that the strong half keeps more than 85 % of its pixels.
+
+## P-25 — A pitch measured through the wrong rotation is too large, and a local prominence accepts noise
+
+**Symptom** — the Kotlin port measured a 13 px pitch where the prototype said 12, then 20 px on
+another patch, while both implementations agreed on synthetic stripes.
+**Cause** — two independent mistakes in the same function. The content has to turn by *minus* the
+flow angle to bring the ridges onto an axis; turning it by *plus* that angle leaves them at
+`2 × angle`, and the spacing then reads `pitch / cos(2 × angle)`. Separately, prominence measured
+inside a window of a few pixels around a minimum is not prominence at all: on a real pad the
+profile wiggles every couple of pixels, so noise passed the test and the median gap collapsed.
+**Countermeasure** — rotate by `-angle`, and measure prominence the way `scipy.signal.find_peaks`
+does: walk out of the valley while the profile stays above the minimum's own value, and take the
+lower of the two flanking maxima minus the minimum.
+**Verify** — synthetic stripes at 11 px are measured at 11 px for tilts of 0°, 15°, 30°, 45° and
+60°; on a real accepted patch the two implementations agree within one pixel.

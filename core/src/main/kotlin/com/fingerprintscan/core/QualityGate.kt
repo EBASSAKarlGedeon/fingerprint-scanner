@@ -29,9 +29,6 @@ data class GateThresholds(
     }
 }
 
-/** Ridge pitch measured on the frame: pixels between two ridges, and how much it varies. */
-data class RidgePitch(val periodPx: Double, val spread: Double)
-
 /** The gate's answer. [reasons] is empty exactly when [passed] is true. */
 data class GateVerdict(
     val passed: Boolean,

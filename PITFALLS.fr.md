@@ -224,3 +224,21 @@ disparaît sans qu'un seuil lointain se déplace.
 **Vérification** — `AdaptiveBinarizeTest`, sur une image dont la moitié droite est quatre fois
 plus faible, vérifie que la moitié faible survit et que la moitié forte garde plus de 85 % de ses
 pixels.
+
+## P-25 — Un pas mesuré à travers la mauvaise rotation est trop grand, et une proéminence locale accepte le bruit
+
+**Symptôme** — le portage Kotlin mesurait un pas de 13 px là où le prototype disait 12, puis 20 px
+sur une autre image, alors que les deux implémentations tombaient d'accord sur des rayures
+synthétiques.
+**Cause** — deux erreurs indépendantes dans la même fonction. Le contenu doit tourner de *moins*
+l'angle d'écoulement pour amener les crêtes sur un axe ; le faire tourner de *plus* cet angle les
+laisse à `2 × angle`, et l'espacement se lit alors `pas / cos(2 × angle)`. Par ailleurs, une
+proéminence mesurée dans une fenêtre de quelques pixels autour d'un minimum n'est pas une
+proéminence : sur une vraie pulpe, le profil ondule tous les deux pixels, le bruit passait le test
+et la médiane des écarts s'effondrait.
+**Contremesure** — tourner de `-angle`, et mesurer la proéminence comme `scipy.signal.find_peaks` :
+sortir de la vallée tant que le profil reste au-dessus de la valeur du minimum, puis prendre le
+plus bas des deux sommets encadrants moins le minimum.
+**Vérification** — des rayures synthétiques de 11 px sont mesurées à 11 px pour des inclinaisons de
+0°, 15°, 30°, 45° et 60° ; sur une vraie image acceptée, les deux implémentations s'accordent à un
+pixel près.
