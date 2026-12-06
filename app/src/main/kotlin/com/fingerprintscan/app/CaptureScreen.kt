@@ -96,7 +96,7 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = { engine.capture() },
-                    enabled = cameraGranted && !state.busy && !state.reasons.contains(NONE_SENTINEL),
+                    enabled = cameraGranted && !state.busy && state.finger != null,
                 ) {
                     Text(if (state.busy) "Prise…" else "Capturer")
                 }
@@ -118,8 +118,6 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
         }
     }
 }
-
-private const val NONE_SENTINEL = "\u0000"
 
 private fun fingerLabel(state: UiState): String {
     val finger = state.finger ?: return "Session terminée"
