@@ -5,7 +5,7 @@ raw photograph. No face, no background, no EXIF, no metadata that could identify
 
 | File | Subject | Consent | Derived from | Captured on | Notes |
 | --- | --- | --- | --- | --- | --- |
-| *(none yet)* | — | — | — | — | Samples arrive in Phase 2, from the owner's own hand |
+| `thumb-ridges-384x512.png` | owner | owner, written consent on file (Q2, phase 3) | derived ridge map, 1-bit PNG: thumb pad resampled to 384 x 512, no raw photo | 2026-12-06 | shows the output contract: black ridges on white, 384 x 512, 1-bit |
 
 Rules (WORKFLOW.md § 9):
 

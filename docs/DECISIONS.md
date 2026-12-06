@@ -210,3 +210,22 @@ cut leaves 40 segments of 233 px mean length, the block cut leaves 23 segments o
 capture always has a strong centre and faint edges, which one cut cannot serve.
 *Cost* — one more tunable (the block size), and a block cut is more willing to keep noise in a
 faint region, which is why it was adopted together with the coherence criterion (D-018).
+
+## D-020 — The quality verdict is shown live, while the finger is framed
+**2026-12-06 · settled · owner**
+
+The app displays the gate's verdict continuously during framing (`too bright`, `too dark`,
+`hold still`, `move closer`) instead of only after a capture is taken. A frame is still gated a
+second time on the exact captured image; the live view is guidance, never the decision.
+
+*Why* — the first defect of the brief is that capture begins without a sharpness check. Warning
+before the shutter is what prevents unusable frames from existing at all.
+
+## D-021 — One derived ridge map is published in assets/samples/
+**2026-12-06 · settled · owner**
+
+Exactly one 1-bit ridge map, derived from the owner's own thumb and named in `assets/samples/MANIFEST.md`,
+is committed so the repository shows the output contract. Raw captures stay in `local-only/`.
+
+*Why* — a reader must be able to see what the app produces without owning a hand scan. The
+provenance row is what keeps this inside D-009.
