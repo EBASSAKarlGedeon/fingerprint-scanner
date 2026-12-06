@@ -199,14 +199,14 @@ empty gap between the two populations, not a taste.
 refused. Provisional like every other measured threshold until CameraX frames exist (D-014).
 
 ## D-019 — The binarisation cut follows the frame locally
-**2026-12-05 · proposed · owner to confirm**
+**2026-12-05 · settled · owner**
 
-Proposal: replace the single global hysteresis cut with one cut per 32 px block, smoothed so the
-block seams vanish, the connectivity rule unchanged.
+The single global hysteresis cut is replaced by one cut per 32 px block. Each block's cut is a
+percentile of its own positive response, the small grid is interpolated bilinearly to full size,
+and the connectivity rule is unchanged.
 
-*Why* — measured on the clean reference capture, with the skeleton length held at 16 000 px:
-a global cut leaves 43 segments with a mean length of 338 px, the block cut leaves 20 segments
-with a mean length of 798 px. Real captures always have a strong centre and faint edges, which a
-single cut cannot serve.
-*Cost* — one more tunable (block size), and a block cut is more willing to keep noise in a faint
-region, which is why it is proposed together with D-018 and not instead of it.
+*Why* — measured on a clean reference capture: with the skeleton held near 14 000 px, a global
+cut leaves 40 segments of 233 px mean length, the block cut leaves 23 segments of 617 px. A real
+capture always has a strong centre and faint edges, which one cut cannot serve.
+*Cost* — one more tunable (the block size), and a block cut is more willing to keep noise in a
+faint region, which is why it was adopted together with the coherence criterion (D-018).

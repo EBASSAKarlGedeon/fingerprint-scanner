@@ -208,3 +208,19 @@ porte, qui refuse les images dont le champ n'a aucune cohérence (D-018).
 **Vérification** — la mesure ci-dessus se reproduit en comparant `apply_bank` et un passage guidé
 sur la même imagette ; `test_hysteresis_fragments_the_skeleton_less_than_a_plain_cut` protège la
 banque.
+
+## P-24 — Flouter la carte des seuils locaux diffuse le fort dans le faible
+
+**Symptôme** — le seuil par blocs se comportait exactement comme le seuil global sur une image à
+moitié gauche forte et moitié droite faible : rien ne survivait à droite, alors que chacun de ses
+blocs avait une réponse positive abondante.
+**Cause** — la carte des seuils était calculée par blocs puis floutée en pleine résolution avec un
+sigma de 24 px. Un flou de cette largeur transporte le seuil de la moitié forte (quatre fois plus
+haut) sur une centaine de pixels : la moitié faible était donc comparée à une valeur que ses
+pixels ne pouvaient jamais atteindre.
+**Contremesure** — traiter les seuils comme une grille grossière et l'*interpoler* (bilinéaire) en
+pleine résolution. L'interpolation bilinéaire ne mélange que les blocs voisins : la couture
+disparaît sans qu'un seuil lointain se déplace.
+**Vérification** — `AdaptiveBinarizeTest`, sur une image dont la moitié droite est quatre fois
+plus faible, vérifie que la moitié faible survit et que la moitié forte garde plus de 85 % de ses
+pixels.

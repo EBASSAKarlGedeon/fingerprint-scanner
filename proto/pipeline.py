@@ -29,7 +29,7 @@ def extract(
     clip: float = 2.0,
     orientations: int = 8,
     period_px: float | None = None,
-    binarize: str = "global",
+    binarize: str = "adaptive",
 ) -> dict:
     """Enhance, orient, filter, binarise, thin, prune. Returns every stage for inspection.
 
