@@ -99,15 +99,18 @@ coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1
 CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
 pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session,
 `CaptureProcessor` (one frame in, refusal or finished artefacts out) and bilinear resampling —
-**51 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+**60 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
 pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
-Phase 4 is open: `app/` exists and compiles (`gradlew :app:assembleDebug`, 11.5 MB APK,
-`compileSdk 35`, `minSdk 26`). It binds CameraX, checks every frame with the *same* Kotlin gate
-the engine uses, shows the verdict live in French (D-020) and writes `captures/<sessionId>/<finger>.png`
-plus its `.json` under the app's external files directory. `CaptureSession` (core, tested) is what
-makes "one finger at a time, advance until complete" true by construction.
-The app opens on a hand choice (D-022), speaks French (D-023) and defers MediaPipe landmarks
-until after the first device run (D-024).
-**Not yet in the app**: MediaPipe hand landmarks (the ROI is the centre 3:4 crop), and no frame has
-been measured straight from CameraX — no device is attached (`adb devices` is empty), so the
-runtime path is unverified and the thresholds are still the ones measured on still photos.
+Phase 4 is open: `app/` exists and runs on a Galaxy S21 Ultra (Android 15). It binds CameraX,
+opens on a hand choice (D-022), speaks French (D-023) and offers the torch, because the back
+camera stares at the pad and the pad blocks its light (D-027).
+The first device run measured a real frame and changed the design twice: the preview stream is
+720 x 540 and cannot carry the gate (P-27, hence D-025 — capture takes the still at sensor
+resolution), and the pad is now found by a median-coherence search whose crop width is derived so
+one ridge lands near 11 px (D-026, `AutoRoi`, tested). The preview stream is guidance only.
+`CaptureSession` (core, tested) is what makes "one finger at a time, advance until complete" true
+by construction, and MediaPipe landmarks are still deferred (D-024) until the still path has been
+exercised in daylight.
+**Not yet verified**: the still path itself — it compiles and its maths is tested, but no capture
+has gone through it on the device yet. That is tomorrow's daylight test, and the numbers to watch
+are the on-screen "fenêtre" line and the pitch the gate reports.

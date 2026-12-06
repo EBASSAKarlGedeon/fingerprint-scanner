@@ -88,7 +88,7 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 text = verdictTitle(state),
-                color = if (state.reasons.isEmpty()) Color(0xFF1B5E20) else Color(0xFFB71C1C),
+                color = if (state.reasons.isEmpty() || state.busy) Color(0xFF1B5E20) else Color(0xFFB71C1C),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
             )
@@ -149,15 +149,18 @@ private fun fingerLabel(state: UiState): String {
 }
 
 private fun verdictTitle(state: UiState): String = when {
-    !state.reasons.isEmpty() -> "Cadre refusé — corrigez avant de capturer"
     state.busy -> "Prise en cours…"
-    else -> "Cadre utilisable"
+    state.reasons.isNotEmpty() -> "Capture refusée — corrigez et réessayez"
+    state.accepted >= state.total -> "Session terminée"
+    state.guidance.isNotEmpty() -> state.guidance
+    else -> "Prêt"
 }
 
 private fun verdictLines(state: UiState): String = when {
-    !state.reasons.isEmpty() -> state.reasons.joinToString("\n") { frenchReason(it) }
+    state.reasons.isNotEmpty() -> state.reasons.joinToString("\n") { frenchReason(it) }
     state.accepted >= state.total -> "Les cinq doigts sont capturés. Vous pouvez fermer l'application."
-    else -> "Posez la pulpe du pouce au centre, à environ 15 cm, sans bouger."
+    else -> "La décision est prise sur la photo pleine résolution : la pulpe doit remplir " +
+        "environ la moitié de l'écran, à une quinzaine de centimètres."
 }
 
 /** The gate speaks the prototype's English so the two can be compared; the screen speaks French. */
