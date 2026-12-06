@@ -62,4 +62,28 @@ class QualityGateTest {
         assertFalse(QualityGate.evaluate(faint, RidgePitch(13.0, 0.19), GateThresholds.ARCHITECTURE).passed)
         assertTrue(QualityGate.evaluate(faint, RidgePitch(13.0, 0.19), GateThresholds.MEASURED).passed)
     }
+
+    @Test
+    fun `a frame with no ridge structure is refused on coherence alone`() {
+        val quality = ImageQuality(
+            laplacianVariance = 900.0,
+            tenengrad = 40.0,
+            opticalContrast = 0.5,
+            localContrast = 12.0,
+        )
+        val verdict = QualityGate.evaluate(
+            quality,
+            pitch = RidgePitch(11.0, 0.1),
+            coherence = 0.21,
+        )
+        assertFalse(verdict.passed)
+        assertEquals(listOf("structure: ridge coherence below 0.3"), verdict.reasons)
+    }
+
+    @Test
+    fun `a coherent frame passes`() {
+        val quality = ImageQuality(900.0, 40.0, 0.5, 12.0)
+        val verdict = QualityGate.evaluate(quality, RidgePitch(11.0, 0.1), coherence = 0.55)
+        assertTrue(verdict.passed) { verdict.reasons.joinToString() }
+    }
 }

@@ -15,6 +15,7 @@ data class GateThresholds(
     val minPeriodPx: Double = 8.0,
     val maxPeriodPx: Double = 14.0,
     val maxPeriodSpread: Double = 0.30,
+    val minCoherence: Double = 0.0,
 ) {
     companion object {
         /** Architecture 5, phase 1: guessed, and it rejected every readable frame. */
@@ -25,6 +26,7 @@ data class GateThresholds(
             tenengrad = 15.0,
             opticalContrast = 0.15,
             localContrast = 6.0,
+            minCoherence = 0.30,
         )
     }
 }
@@ -42,10 +44,15 @@ data class GateVerdict(
  */
 object QualityGate {
 
+    /**
+     * [coherence] is the median coherence of the ridge field (D-018). It is optional because a
+     * caller that has not computed a ridge field yet must not be told the frame has none.
+     */
     fun evaluate(
         quality: ImageQuality,
         pitch: RidgePitch?,
         thresholds: GateThresholds = GateThresholds.MEASURED,
+        coherence: Double? = null,
     ): GateVerdict {
         val reasons = mutableListOf<String>()
 
@@ -72,6 +79,9 @@ object QualityGate {
         val spread = pitch?.spread ?: 1.0
         if (spread > thresholds.maxPeriodSpread) {
             reasons += "regularity: ridge pitch varies too much across the frame"
+        }
+        if (thresholds.minCoherence > 0.0 && coherence != null && coherence < thresholds.minCoherence) {
+            reasons += "structure: ridge coherence below " + thresholds.minCoherence
         }
 
         return GateVerdict(passed = reasons.isEmpty(), reasons = reasons, quality = quality)
