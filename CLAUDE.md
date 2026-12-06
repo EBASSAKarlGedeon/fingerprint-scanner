@@ -93,11 +93,12 @@ The rule that makes tests cheap: `core` is JVM-pure. Nothing in `core` may impor
 
 ## Current state
 
-Phase 3 in progress. `proto/` carries 24 tests green and a gate calibrated on real samples: D-014
-for focus, exposure and scale, D-018 for ridge coherence, which leaves 4 of the owner's 13 photos
-accepted because the two frames whose map was visibly noise are refused. In `core/` (pure
-Kotlin, JVM only): the quality gate, the 1-bit PNG writer, the structure-tensor orientation field,
-the Gabor bank, hysteresis binarisation, square closing, Zhang-Suen thinning and spur pruning —
-26 JVM tests green.
-Remaining for the phase: CLAHE, the `extract()` orchestration, ridge pitch measurement and the
-JSON sidecar; then `Phase-3.md`.
+Phase 3 closes: the Python bench and the Kotlin core now run the same pipeline. `proto/` carries
+24 tests green and a gate calibrated on real samples (D-014 focus, exposure, scale; D-018 ridge
+coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1-bit PNG writer,
+CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
+pruning, pitch measurement, `RidgeExtractor` orchestration and the JSON sidecar — **36 JVM tests
+green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
+Next: Phase 4, the app — CameraX, MediaPipe hand landmarks, finger-by-finger session and the live
+quality feedback.
