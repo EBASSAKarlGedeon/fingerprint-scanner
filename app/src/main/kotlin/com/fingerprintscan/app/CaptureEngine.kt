@@ -17,15 +17,13 @@ import com.fingerprintscan.core.Finger
 import com.fingerprintscan.core.FloatPlane
 import com.fingerprintscan.core.GateThresholds
 import com.fingerprintscan.core.GrayImage
+import com.fingerprintscan.core.CaptureProcessor
 import com.fingerprintscan.core.CaptureSession
-import com.fingerprintscan.core.OneBitPng
 import com.fingerprintscan.core.QualityGate
 import com.fingerprintscan.core.QualityMetrics
 import com.fingerprintscan.core.Resample
-import com.fingerprintscan.core.RidgeExtractor
 import com.fingerprintscan.core.RidgeField
 import com.fingerprintscan.core.RidgePitch
-import com.fingerprintscan.core.Sidecar
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,6 +63,7 @@ class CaptureEngine(private val context: Context) {
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private val captureRequested = AtomicBoolean(false)
     private val sessionId = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+    private val processor = CaptureProcessor(appVersion = "0.4.0")
     @Volatile private var lastCheckAt = 0L
     @Volatile private var providersBound = false
 
@@ -151,53 +150,31 @@ class CaptureEngine(private val context: Context) {
     }
 
     private fun runCapture(image: ImageProxy) {
-        val full = toGray(image, step = 1)
-        val cropped = centreCrop(full)
-        val patch = Resample.resize(cropped, PATCH_WIDTH, PATCH_HEIGHT)
-        val plane = toPlane(patch)
-        val quality = QualityMetrics.measure(patch)
-        val pitch = RidgePitch.measure(plane)
-        val coherence = coherenceOf(patch)
-        val verdict = QualityGate.evaluate(quality, pitch, GateThresholds.MEASURED, coherence)
-
         val finger = session.current
         if (finger == null) {
             _state.value = _state.value.copy(busy = false, message = "Tous les doigts sont capturés.")
             return
         }
-        if (!verdict.passed) {
-            session.reject(verdict.reasons.joinToString("; "))
+        val full = toGray(image, step = 1)
+        val patch = Resample.resize(centreCrop(full), PATCH_WIDTH, PATCH_HEIGHT)
+        val outcome = processor.process(patch, finger, utcNow())
+        if (!outcome.passed) {
+            session.reject(outcome.reasons.joinToString("; "))
             _state.value = _state.value.copy(
                 busy = false,
-                reasons = verdict.reasons,
-                message = "Refusée — " + verdict.reasons.firstOrNull().orEmpty(),
+                reasons = outcome.reasons,
+                message = "Refusée — " + outcome.reasons.firstOrNull().orEmpty(),
             )
             return
         }
 
-        val stages = RidgeExtractor.extract(patch, periodPx = pitch.periodPx)
-        val png = OneBitPng.encode(PATCH_WIDTH, PATCH_HEIGHT, stages.skeleton.values)
-        val sha = Sidecar.sha256Hex(png)
-        val capturedAt = utcNow()
-        val json = Sidecar.json(
-            finger = finger.label,
-            width = PATCH_WIDTH,
-            height = PATCH_HEIGHT,
-            quality = quality,
-            periodPx = stages.period.periodPx,
-            orientationDeg = stages.orientationDeg,
-            skeletonLengthPx = stages.skeletonLengthPx,
-            capturedAt = capturedAt,
-            sha256 = sha,
-            appVersion = "0.4.0",
-        )
         val directory = File(context.getExternalFilesDir(null), "captures/" + sessionId)
         directory.mkdirs()
         val name = finger.label.replace(' ', '-')
         val pngFile = File(directory, name + ".png")
-        pngFile.writeBytes(png)
-        File(directory, name + ".json").writeText(json)
-        session.accept(finger, sha, stages.skeletonLengthPx)
+        pngFile.writeBytes(outcome.png!!)
+        File(directory, name + ".json").writeText(outcome.sidecar!!)
+        session.accept(finger, outcome.sha256!!, outcome.skeletonLengthPx)
         _state.value = _state.value.copy(
             busy = false,
             reasons = emptyList(),

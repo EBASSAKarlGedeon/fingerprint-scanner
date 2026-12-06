@@ -97,8 +97,9 @@ Phase 3 closes: the Python bench and the Kotlin core now run the same pipeline. 
 24 tests green and a gate calibrated on real samples (D-014 focus, exposure, scale; D-018 ridge
 coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1-bit PNG writer,
 CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
-pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session
-and bilinear resampling — **48 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session,
+`CaptureProcessor` (one frame in, refusal or finished artefacts out) and bilinear resampling —
+**51 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
 pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
 Phase 4 is open: `app/` exists and compiles (`gradlew :app:assembleDebug`, 11.5 MB APK,
 `compileSdk 35`, `minSdk 26`). It binds CameraX, checks every frame with the *same* Kotlin gate
