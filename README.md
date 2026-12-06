@@ -27,7 +27,7 @@ The full reasoning lives in [Architecture.md](Architecture.md).
 | 1 | Workflow rules, documentation set, Android toolchain | done — [Phase-1.md](Phase-1.md) |
 | 2 | Ridge-extraction prototype in Python, validated on sample images | done — [Phase-2.md](Phase-2.md) |
 | 3 | Kotlin core port with JVM tests | done — [Phase-3.md](Phase-3.md) |
-| 4 | Android app: guided per-finger capture with quality gate | next |
+| 4 | Android app: guided per-finger capture with quality gate | in progress |
 | 5 | End-to-end validation on device, packaging | planned |
 
 ## Quick start
