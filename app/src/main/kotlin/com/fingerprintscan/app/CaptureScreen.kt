@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -97,6 +98,12 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
             )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = state.metrics,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(modifier = Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
@@ -111,6 +118,14 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { engine.toggleTorch() }) {
+                    Text(if (state.torch) "Lampe allumée" else "Allumer la lampe")
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(onClick = { engine.saveDebugFrame() }) { Text("Témoin") }
             }
             if (state.finger == null) {
                 Spacer(modifier = Modifier.height(8.dp))

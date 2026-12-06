@@ -258,3 +258,20 @@ does: walk out of the valley while the profile stays above the minimum's own val
 lower of the two flanking maxima minus the minimum.
 **Verify** — synthetic stripes at 11 px are measured at 11 px for tilts of 0°, 15°, 30°, 45° and
 60°; on a real accepted patch the two implementations agree within one pixel.
+
+## P-26 — A camera frame is landscape, and a live patch that is not 384 x 512 measures nothing
+
+**Symptom** — on the phone, the live verdict said *no periodic structure found* (pitch 0.0) while
+coherence read 0.81, sharpness 1242 and contrast 15.9. The same numbers in the prototype usually
+mean a good pad.
+**Cause** — two scale mistakes stacked. `ImageProxy` hands back a landscape Y plane even when the
+phone is held in portrait, so the centre crop was a horizontal band rather than the pad on screen.
+And the live loop measured a quarter-resolution frame without resizing it to the canonical
+384 x 512, so the ridge period it was looking for (8-14 px) belonged to a scale that frame did not
+have. Dumped to disk, that patch was 180 x 135 — the pad's ridges sat around 2-4 px.
+**Countermeasure** — rotate the plane by `imageInfo.rotationDegrees` before cropping, and bring
+every patch that is measured to 384 x 512, live loop included. A patch measured at another scale
+has no comparable pitch at all.
+**Verify** — `GrayImageTest` pins the quarter turn (a 2 x 3 sample turns into 3 x 2 with the
+top-left corner moved to the top-right); `CaptureEngine` resizes the live patch exactly like the
+captured one, so the on-screen numbers and the gate talk about the same image.

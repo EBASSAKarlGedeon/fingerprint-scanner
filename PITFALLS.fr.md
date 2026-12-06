@@ -242,3 +242,21 @@ plus bas des deux sommets encadrants moins le minimum.
 **Vérification** — des rayures synthétiques de 11 px sont mesurées à 11 px pour des inclinaisons de
 0°, 15°, 30°, 45° et 60° ; sur une vraie image acceptée, les deux implémentations s'accordent à un
 pixel près.
+
+## P-26 — Une image de caméra est paysage, et une découpe vivante qui n'est pas 384 x 512 ne mesure rien
+
+**Symptôme** — sur le téléphone, le verdict en direct annonçait *aucune crête détectée* (pas 0,0)
+alors que la cohérence valait 0,81, la netteté 1242 et le contraste 15,9. Ces chiffres, dans le
+prototype, désignent une bonne pulpe.
+**Cause** — deux erreurs d'échelle cumulées. `ImageProxy` renvoie un plan Y en paysage même quand
+le téléphone est tenu en portrait : la découpe centrale était donc une bande horizontale et non la
+pulpe affichée à l'écran. Et la boucle en direct mesurait une image au quart de la résolution sans
+la ramener aux 384 x 512 canoniques : le pas recherché (8-14 px) appartenait à une échelle que
+cette image n'avait pas. Une fois écrite sur le disque, la découpe faisait 180 x 135 — les crêtes y
+vivaient autour de 2-4 px.
+**Contremesure** — tourner le plan de `imageInfo.rotationDegrees` avant de découper, et ramener
+à 384 x 512 toute découpe mesurée, boucle en direct comprise. Une découpe mesurée à une autre
+échelle n'a pas de pas comparable, tout court.
+**Vérification** — `GrayImageTest` fixe le quart de tour (un échantillon 2 x 3 devient 3 x 2, le
+coin haut-gauche passant en haut-droite) ; `CaptureEngine` redimensionne la découpe en direct
+exactement comme la découpe capturée, donc les chiffres affichés et la porte parlent de la même image.
