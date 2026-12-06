@@ -106,6 +106,8 @@ Phase 4 is open: `app/` exists and compiles (`gradlew :app:assembleDebug`, 11.5 
 the engine uses, shows the verdict live in French (D-020) and writes `captures/<sessionId>/<finger>.png`
 plus its `.json` under the app's external files directory. `CaptureSession` (core, tested) is what
 makes "one finger at a time, advance until complete" true by construction.
+The app opens on a hand choice (D-022), speaks French (D-023) and defers MediaPipe landmarks
+until after the first device run (D-024).
 **Not yet in the app**: MediaPipe hand landmarks (the ROI is the centre 3:4 crop), and no frame has
 been measured straight from CameraX — no device is attached (`adb devices` is empty), so the
 runtime path is unverified and the thresholds are still the ones measured on still photos.

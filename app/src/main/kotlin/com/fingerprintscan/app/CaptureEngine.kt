@@ -36,7 +36,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** What the screen draws. [reasons] is the gate's written refusal, empty when the frame is usable. */
 data class UiState(
-    val finger: Finger? = Finger.RIGHT_THUMB,
+    val choosing: Boolean = true,
+    val finger: Finger? = null,
     val accepted: Int = 0,
     val total: Int = 5,
     val reasons: List<String> = emptyList(),
@@ -54,16 +55,32 @@ data class UiState(
  */
 class CaptureEngine(private val context: Context) {
 
-    private val session = CaptureSession(Finger.ofHand(left = false))
-    private val _state = MutableStateFlow(
-        UiState(total = session.remaining.size),
-    )
+    @Volatile private var session: CaptureSession? = null
+    @Volatile private var sessionId = ""
+    private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state
 
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private val captureRequested = AtomicBoolean(false)
-    private val sessionId = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
     private val processor = CaptureProcessor(appVersion = "0.4.0")
+
+    /** The hand is chosen by the owner before the first frame: five fingers of that hand (D-022). */
+    fun start(leftHand: Boolean) {
+        val started = CaptureSession(Finger.ofHand(left = leftHand))
+        sessionId = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        session = started
+        _state.value = UiState(
+            choosing = false,
+            finger = started.current,
+            accepted = 0,
+            total = started.remaining.size,
+        )
+    }
+
+    fun restart() {
+        session = null
+        _state.value = UiState(choosing = true)
+    }
     @Volatile private var lastCheckAt = 0L
     @Volatile private var providersBound = false
 
@@ -101,7 +118,7 @@ class CaptureEngine(private val context: Context) {
     }
 
     fun capture() {
-        if (_state.value.busy) return
+        if (_state.value.busy || session == null) return
         captureRequested.set(true)
         _state.value = _state.value.copy(busy = true, message = "Prise en cours…")
     }
@@ -130,6 +147,7 @@ class CaptureEngine(private val context: Context) {
         val now = System.currentTimeMillis()
         if (now - lastCheckAt < 900L) return
         lastCheckAt = now
+        val current = session ?: return
         val small = toGray(image, step = 4)
         val patch = centreCrop(small)
         val plane = toPlane(patch)
@@ -143,14 +161,15 @@ class CaptureEngine(private val context: Context) {
         )
         _state.value = _state.value.copy(
             reasons = verdict.reasons,
-            finger = session.current,
-            accepted = session.accepted.size,
-            total = session.accepted.size + session.remaining.size,
+            finger = current.current,
+            accepted = current.accepted.size,
+            total = current.accepted.size + current.remaining.size,
         )
     }
 
     private fun runCapture(image: ImageProxy) {
-        val finger = session.current
+        val current = session ?: return
+        val finger = current.current
         if (finger == null) {
             _state.value = _state.value.copy(busy = false, message = "Tous les doigts sont capturés.")
             return
@@ -159,7 +178,7 @@ class CaptureEngine(private val context: Context) {
         val patch = Resample.resize(centreCrop(full), PATCH_WIDTH, PATCH_HEIGHT)
         val outcome = processor.process(patch, finger, utcNow())
         if (!outcome.passed) {
-            session.reject(outcome.reasons.joinToString("; "))
+            current.reject(outcome.reasons.joinToString("; "))
             _state.value = _state.value.copy(
                 busy = false,
                 reasons = outcome.reasons,
@@ -174,14 +193,14 @@ class CaptureEngine(private val context: Context) {
         val pngFile = File(directory, name + ".png")
         pngFile.writeBytes(outcome.png!!)
         File(directory, name + ".json").writeText(outcome.sidecar!!)
-        session.accept(finger, outcome.sha256!!, outcome.skeletonLengthPx)
+        current.accept(finger, outcome.sha256!!, outcome.skeletonLengthPx)
         _state.value = _state.value.copy(
             busy = false,
             reasons = emptyList(),
             message = "Acceptée",
             lastSaved = pngFile.absolutePath,
-            finger = session.current,
-            accepted = session.accepted.size,
+            finger = current.current,
+            accepted = current.accepted.size,
         )
     }
 

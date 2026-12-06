@@ -40,6 +40,11 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
     val state by engine.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    if (state.choosing) {
+        StartScreen(onPick = { left -> engine.start(left) })
+        return
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (cameraGranted) {
@@ -107,6 +112,10 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (state.finger == null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(onClick = { engine.restart() }) { Text("Nouvelle session") }
+            }
             state.lastSaved?.let { path ->
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -147,4 +156,54 @@ private fun frenchReason(reason: String): String = when {
     reason.startsWith("regularity:") -> "Crêtes irrégulières : ne bougez pas"
     reason.startsWith("structure:") -> "Texture sans crêtes : ce n'est pas une empreinte"
     else -> reason
+}
+
+/**
+ * The one question the app asks before it touches the camera: which hand.
+ *
+ * Five fingers of the chosen hand are then guided in order (D-022). Choosing here rather than
+ * inside the session is what keeps the session honest: one session, one hand, five fingers.
+ */
+@Composable
+private fun StartScreen(onPick: (leftHand: Boolean) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Empreintes digitales",
+            fontWeight = FontWeight.Bold,
+            fontSize = 24.sp,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Une main à la fois, cinq doigts, un par un. Chaque prise est vérifiée avant " +
+                "d'être gardée : si l'image est floue, trop claire ou sans crêtes, elle est refusée " +
+                "et vous recommencez.",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(28.dp))
+        Button(
+            onClick = { onPick(false) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Main droite")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(
+            onClick = { onPick(true) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Main gauche")
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = "Posez la pulpe du doigt au centre, à environ 15 cm, main à plat et paume vers " +
+                "le haut.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

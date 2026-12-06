@@ -59,6 +59,14 @@ class CaptureSessionTest {
     }
 
     @Test
+    fun `a left-hand session only ever asks for left fingers`() {
+        val session = CaptureSession(Finger.ofHand(left = true))
+        assertEquals(Finger.LEFT_THUMB, session.current)
+        assertTrue(session.remaining.all { it.label.startsWith("left") })
+        assertEquals(5, session.remaining.size)
+    }
+
+    @Test
     fun `one finger does not wait for the others`() {
         val session = CaptureSession(listOf(Finger.LEFT_INDEX))
         session.accept(Finger.LEFT_INDEX, "hash", 1000)
