@@ -229,3 +229,31 @@ is committed so the repository shows the output contract. Raw captures stay in `
 
 *Why* — a reader must be able to see what the app produces without owning a hand scan. The
 provenance row is what keeps this inside D-009.
+
+## D-022 — The hand is chosen before the session, then five fingers
+**2026-12-06 · settled · owner**
+
+The app opens on a start screen with `Main droite` and `Main gauche`; the session that follows is
+exactly the five fingers of the chosen hand, guided in order. One session never mixes two hands.
+
+*Why* — "five fingers first" was already settled; asking for ten fingers in one run would force the
+user to re-orient the hand halfway through and would make `captures/<sessionId>/` ambiguous.
+
+## D-023 — The on-screen language is French
+**2026-12-06 · settled · owner**
+
+All user-facing text is French. Repository artefacts (code, docs, commit messages) stay English,
+with `*.fr.md` mirrors. The gate's refusal strings stay English because they are the prototype's
+and the two are compared verbatim; the screen translates them for display.
+
+*Why* — the person holding the phone is French speaking. Translation at the edge, not in the engine,
+keeps the two implementations comparable.
+
+## D-024 — Hand landmarks come after the first run on the device
+**2026-12-06 · settled · owner**
+
+MediaPipe is not wired in yet. The region of interest is the centre 3:4 crop, and the finger is the
+one the session asks for. Landmarks arrive once a real CameraX frame has been measured.
+
+*Why* — without a device, landmark code would be unverified, and the model adds 7.7 MB that must be
+fetched rather than committed (D-011). The brief's hand detection is not dropped, only sequenced.
