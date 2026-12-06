@@ -27,8 +27,16 @@ OUT_W, OUT_H = 384, 512
 TARGET_PERIOD = 11.0
 
 
-def _sharpest_tile(gray: np.ndarray, tile: int = 256) -> tuple[float, int, int]:
-    """Coarse search for the sharpest window: that is where the ridge detail lives."""
+def _most_coherent_tile(gray: np.ndarray, tile: int = 256) -> tuple[float, int, int]:
+    """Coarse search for the window whose texture is most ridge-like.
+
+    Sharpness alone is the wrong question: a sharp picture of a table edge or of a wrist fold
+    is very sharp and has no ridges. The median coherence of the structure tensor answers the
+    question the ROI exists to answer - where is the pad - so the search maximises that.
+    """
+    from .orient import structure_tensor
+    from .pipeline import enhance
+
     h, w = gray.shape
     scale = min(1.0, 3000.0 / max(h, w))
     small = gray
@@ -39,8 +47,9 @@ def _sharpest_tile(gray: np.ndarray, tile: int = 256) -> tuple[float, int, int]:
     best = (-1.0, 0, 0)
     for y in range(0, small.shape[0] - size + 1, step):
         for x in range(0, small.shape[1] - size + 1, step):
-            patch = small[y : y + size, x : x + size].astype(np.float32) / 255.0
-            value = laplacian_variance(patch)
+            window = enhance(small[y : y + size, x : x + size].astype(np.float32) / 255.0)
+            _, coherence = structure_tensor(window)
+            value = float(np.median(coherence))
             if value > best[0]:
                 best = (value, x, y)
     _, bx, by = best
@@ -56,7 +65,7 @@ def auto_roi(gray: np.ndarray) -> tuple[int, int, int, int]:
     resampled pitch stops moving.
     """
     h, w = gray.shape
-    _, cx, cy = _sharpest_tile(gray)
+    _, cx, cy = _most_coherent_tile(gray)
     probe = 256
     px = max(0, min(cx - probe // 2, w - probe))
     py = max(0, min(cy - probe // 2, h - probe))
@@ -190,8 +199,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--binarize",
         choices=("global", "adaptive"),
-        default="global",
-        help="one cut for the frame, or one cut per 32 px block",
+        default="adaptive",
+        help="one cut per 32 px block (default), or one for the whole frame",
     )
     p.add_argument("--no-sheet", action="store_true")
     p.set_defaults(func=run_extract)

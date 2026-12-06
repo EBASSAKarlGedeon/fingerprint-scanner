@@ -86,17 +86,19 @@ def binarize_adaptive(
     global_high = float(np.percentile(positive, high_percentile))
 
     h, w = values.shape
-    high_map = np.full((h, w), global_high, dtype=np.float32)
-    for by in range(0, h, block):
-        for bx in range(0, w, block):
-            tile = values[by : by + block, bx : bx + block]
+    rows = (h + block - 1) // block
+    cols = (w + block - 1) // block
+    grid = np.full((rows, cols), global_high, dtype=np.float32)
+    for gy in range(rows):
+        for gx in range(cols):
+            tile = values[gy * block : (gy + 1) * block, gx * block : (gx + 1) * block]
             tile_positive = tile[tile > 0]
             if tile_positive.size >= block * block // 4:
-                high_map[by : by + block, bx : bx + block] = float(
-                    np.percentile(tile_positive, high_percentile)
-                )
-    high_map = cv2.GaussianBlur(high_map, (0, 0), max(block * 0.75, 1.0))
-    high_map = np.maximum(high_map, global_high * 0.35)
+                grid[gy, gx] = float(np.percentile(tile_positive, high_percentile))
+    # Interpolate the small grid, never blur the full-size map: a blur smears a strong region's
+    # cut into a faint one hundreds of pixels away, which is the very case this exists for (P-24).
+    high_map = cv2.resize(grid, (w, h), interpolation=cv2.INTER_LINEAR)
+    high_map = np.maximum(high_map, global_high * 0.10)
     low_map = np.maximum(high_map * float(low_ratio), 1e-6)
     return _hysteresis_from_maps(values, high_map, low_map)
 

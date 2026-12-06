@@ -229,3 +229,17 @@ proposes, and through the gate, which refuses frames where the field has no cohe
 (D-018).
 **Verify** — the measurement above is reproducible with `apply_bank` versus a guided pass on the
 same patch; `test_hysteresis_fragments_the_skeleton_less_than_a_plain_cut` keeps the bank honest.
+
+## P-24 — Blurring the local cut map bleeds the strong regions into the faint ones
+
+**Symptom** — the block cut behaved exactly like the global cut on a frame with a strong left
+half and a faint right half: nothing survived on the faint side, even though each of its blocks
+had plenty of positive response.
+**Cause** — the cut map was computed per block and then blurred at full size with a sigma of
+24 px. A Gaussian of that width carries the strong half's cut (four times higher) across a
+hundred pixels, so the faint half was thresholded against a value its pixels could never reach.
+**Countermeasure** — treat the cuts as a coarse grid and *interpolate* it (bilinear) to full
+size. Bilinear interpolation can only mix neighbouring blocks, so a seam disappears without a
+distant region's cut travelling anywhere.
+**Verify** — `AdaptiveBinarizeTest` on a frame whose right half is four times fainter asserts the
+faint half survives, and that the strong half keeps more than 85 % of its pixels.
