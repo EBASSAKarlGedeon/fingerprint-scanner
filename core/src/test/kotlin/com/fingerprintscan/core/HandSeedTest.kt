@@ -13,52 +13,65 @@ class HandSeedTest {
     }
 
     @Test
-    fun `a vertical finger steps straight back from the tip`() {
-        // Tip at the top, knuckle below it: the pad lies below the tip by the offset.
-        val centre = HandSeed.padCentre(Point(100.0, 50.0), Point(100.0, 150.0), 40.0, 400, 400)
+    fun `a vertical finger steps straight back from the tip by the fraction of its phalanx`() {
+        // Phalanx 100 px long; 0.4 of it is 40 px below the tip.
+        val centre = HandSeed.padCentre(Point(100.0, 50.0), Point(100.0, 150.0), 0.4, 400, 400)
         assertPoint(100.0, 90.0, centre)
     }
 
     @Test
-    fun `a tilted finger keeps the offset length along its axis`() {
-        // Axis (3, 4) has length 5: a 50 px offset moves exactly (30, 40).
-        val centre = HandSeed.padCentre(Point(100.0, 100.0), Point(103.0, 104.0), 50.0, 400, 400)
-        assertPoint(130.0, 140.0, centre)
+    fun `a tilted finger keeps the fraction along its axis`() {
+        // Axis (3, 4) has length 5; half of it is (1.5, 2.0).
+        val centre = HandSeed.padCentre(Point(100.0, 100.0), Point(103.0, 104.0), 0.5, 400, 400)
+        assertPoint(101.5, 102.0, centre)
     }
 
     @Test
-    fun `the base landmark only gives a direction, not a distance`() {
-        val near = HandSeed.padCentre(Point(100.0, 50.0), Point(100.0, 60.0), 40.0, 400, 400)
-        val far = HandSeed.padCentre(Point(100.0, 50.0), Point(100.0, 300.0), 40.0, 400, 400)
-        assertPoint(near.x, near.y, far)
+    fun `a longer phalanx moves the centre further, in proportion`() {
+        val short = HandSeed.padCentre(Point(100.0, 50.0), Point(100.0, 150.0), 0.4, 400, 400)
+        val long = HandSeed.padCentre(Point(100.0, 50.0), Point(100.0, 300.0), 0.4, 400, 400)
+        assertPoint(100.0, 90.0, short)
+        assertPoint(100.0, 150.0, long)
     }
 
     @Test
     fun `a centre pushed off the frame is clamped to the last pixel`() {
-        // Tip near the bottom edge, base above it: the centre steps toward the base, inside the frame.
-        // Put the base below the tip so the centre steps down, off the frame.
-        val centre = HandSeed.padCentre(Point(50.0, 395.0), Point(50.0, 500.0), 40.0, 400, 400)
+        // Phalanx 105 px long, 0.4 of it steps down to y=437, off a 400 px frame.
+        val centre = HandSeed.padCentre(Point(50.0, 395.0), Point(50.0, 500.0), 0.4, 400, 400)
         assertEquals(50.0, centre.x, 1e-9)
         assertEquals(399.0, centre.y, 1e-9)
     }
 
     @Test
-    fun `zero offset returns the tip itself`() {
+    fun `zero fraction returns the tip itself`() {
         val centre = HandSeed.padCentre(Point(120.0, 80.0), Point(120.0, 200.0), 0.0, 400, 400)
         assertPoint(120.0, 80.0, centre)
     }
 
     @Test
+    fun `fraction one lands on the joint behind the tip`() {
+        val centre = HandSeed.padCentre(Point(120.0, 80.0), Point(120.0, 200.0), 1.0, 400, 400)
+        assertPoint(120.0, 200.0, centre)
+    }
+
+    @Test
     fun `coincident tip and base is refused`() {
         assertThrows<IllegalArgumentException> {
-            HandSeed.padCentre(Point(10.0, 10.0), Point(10.0, 10.0), 5.0, 100, 100)
+            HandSeed.padCentre(Point(10.0, 10.0), Point(10.0, 10.0), 0.5, 100, 100)
         }
     }
 
     @Test
-    fun `a negative offset is refused`() {
+    fun `a negative fraction is refused`() {
         assertThrows<IllegalArgumentException> {
-            HandSeed.padCentre(Point(10.0, 10.0), Point(10.0, 20.0), -1.0, 100, 100)
+            HandSeed.padCentre(Point(10.0, 10.0), Point(10.0, 20.0), -0.1, 100, 100)
+        }
+    }
+
+    @Test
+    fun `a fraction beyond the joint is refused`() {
+        assertThrows<IllegalArgumentException> {
+            HandSeed.padCentre(Point(10.0, 10.0), Point(10.0, 20.0), 1.5, 100, 100)
         }
     }
 }

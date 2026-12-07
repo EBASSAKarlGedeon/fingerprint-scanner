@@ -423,12 +423,14 @@ one binary model, `hand_landmarker.task`. Both serve D-030 and nothing else.
 - **Model.** `hand_landmarker.task` (float16, SHA-256 `fbc2a300…7cde1`) is git-ignored and fetched
   by `tools/fetch-models.mjs`, which checks the checksum before any download (D-011).
 - **Role.** `app/.../HandFinder` returns the tip and the joint behind it for the chosen finger.
-  `HandSeed.padCentre` steps back from the tip by a **required** offset, and `AutoRoi.findNear`
-  searches from that seed. Landmarks never decide sharpness; the gate still does.
-- **Offset.** No default exists in code. The offset is measured on accepted captures, or on
+  `HandSeed.padCentre` steps back from the tip by a **required** fraction of the distal phalanx
+  (tip to the joint behind it), and `AutoRoi.findNear` searches from that seed. Landmarks never decide sharpness; the gate still does.
+- **Offset.** Expressed as a fraction of the phalanx, not in millimetres, so it needs no metric
+  scale; no default exists in code. The fraction is measured on accepted captures, or on
   hand-annotated frames already in `local-only/`, and the measured value is then recorded here.
   Until that measurement exists, the production search stays unchanged.
 
 *Confirmed by the owner, 2026-12-07* — the dependency `tasks-vision:0.10.35` is approved in writing,
 and the offset is calibrated by **hand-annotation of existing frames** in `local-only/` (option b),
-not by a guess logged on each capture. The measured value is recorded here when it exists.
+not by a guess logged on each capture. The owner also approved expressing the offset as a fraction of
+the phalanx (Q3, 2026-12-07). The measured value is recorded here when it exists.
