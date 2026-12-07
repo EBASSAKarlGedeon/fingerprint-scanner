@@ -21,11 +21,32 @@ data class GateThresholds(
         /** Architecture 5, phase 1: guessed, and it rejected every readable frame. */
         val ARCHITECTURE = GateThresholds()
 
-        /** Calibrated on the owner's samples, phase 2. Provisional until a device frame exists. */
-        val MEASURED = GateThresholds(
+        /**
+         * Phase 2, measured on raw patches: kept for the record, and for the four numbers the
+         * paper trail quotes. It is what [MEASURED] was before D-032 moved the gate onto the
+         * equalised scale.
+         */
+        val RAW_CALIBRATION = GateThresholds(
             tenengrad = 15.0,
             opticalContrast = 0.15,
             localContrast = 6.0,
+            minCoherence = 0.30,
+        )
+
+        /**
+         * The floors the app decides with (D-032), on the equalised patch D-031 measures on.
+         *
+         * Measured on 19 real captures and on each of them defocused at sigma 4 and sigma 6: the
+         * Laplacian variance separates the two populations cleanly (63.6 against 193) and carries
+         * the sharpness verdict; Tenengrad sits just under the weakest readable frame; local
+         * contrast no longer tells defocus apart on this scale and only refuses a flat patch. The
+         * optical contrast stays on the raw patch, where light is.
+         */
+        val MEASURED = GateThresholds(
+            laplacianVariance = 110.0,
+            tenengrad = 13.0,
+            opticalContrast = 0.15,
+            localContrast = 2.5,
             minCoherence = 0.30,
         )
     }

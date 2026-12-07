@@ -359,8 +359,8 @@ absolute gradients count contrast as much as focus, and this frame modulates onl
 out of 255. After equalisation the same frame measures 671 / 25.2 instead of 120.6 / 11.0. A gate
 whose refusal the extractor contradicts is measuring the wrong quantity.
 
-## D-032 — proposed: re-derive the four floors on the equalised scale
-**2026-12-07 · proposed · awaiting the owner**
+## D-032 — The four floors are re-derived on the equalised scale
+**2026-12-07 · settled · owner**
 
 D-031 moved sharpness and ridge visibility onto the equalised patch. The numbers 120 / 15 / 6.0
 were measured on raw patches, so they no longer describe the quantity the gate now computes, and
@@ -382,5 +382,11 @@ flat-region detector; local contrast does not separate defocus at all on the equ
 drops to a floor that only refuses a nearly flat patch. Pitch, spread and coherence keep their
 numbers: they were already measured on the equalised patch.
 
-*Why the floor is not 120* — because 120 is a raw-patch number and the quantity changed; leaving it
+there would refuse the weakest third of the samples that a human can read.
+
+*Outcome (2026-12-07)* — the owner answered yes. `MEASURED` carries 110 / 13 / 2.5 / 0.15 and the
+old numbers stay in the source as `RAW_CALIBRATION`, so the paper trail still names where they came
+from. The owner's office photograph, refused four times this morning, passes with a 15 577 px
+skeleton. What has to replace this table next is a **daylight device capture**: the samples here
+are phone photographs of a hand, not the phone looking at its own finger at 15 cm.
 there would refuse the weakest third of the samples that a human can read.
