@@ -24,18 +24,26 @@ data class ImageQuality(
  */
 object QualityMetrics {
 
-    /** Variance of the 3 x 3 Laplacian: high for a sharp frame, low for a defocused one. */
+    /**
+     * Variance of the 3 x 3 Laplacian: high for a sharp frame, low for a defocused one.
+     *
+     * The kernel is the one OpenCV's Laplacian with ksize = 3 uses, because the thresholds were
+     * measured with it: the four-neighbour kernel this used to carry reads **9.1 times lower** on
+     * the same frame, so a calibrated floor of 120 became a floor of about 1 100 in disguise
+     * (P-33).
+     */
     fun laplacianVariance(image: GrayImage): Double {
         if (image.width < 3 || image.height < 3) return 0.0
         var sum = 0.0
         var sumSquares = 0.0
         for (y in 0 until image.height) {
             for (x in 0 until image.width) {
-                val value = -4.0 * image.greyClamped(x, y) +
-                    image.greyClamped(x - 1, y) +
-                    image.greyClamped(x + 1, y) +
-                    image.greyClamped(x, y - 1) +
-                    image.greyClamped(x, y + 1)
+                val value = 2.0 * (
+                    image.greyClamped(x - 1, y - 1) +
+                        image.greyClamped(x + 1, y - 1) +
+                        image.greyClamped(x - 1, y + 1) +
+                        image.greyClamped(x + 1, y + 1)
+                    ) - 8.0 * image.greyClamped(x, y)
                 sum += value
                 sumSquares += value * value
             }

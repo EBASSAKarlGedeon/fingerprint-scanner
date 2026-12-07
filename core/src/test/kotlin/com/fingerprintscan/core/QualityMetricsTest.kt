@@ -74,4 +74,17 @@ class QualityMetricsTest {
         val dotted = GrayImage.of(32, 32) { x, y -> if (x == 16 && y == 16) 255 else 0 }
         assertTrue(QualityMetrics.laplacianVariance(dotted) > 0.0)
     }
+    @Test
+    fun `the laplacian kernel is the one the thresholds were measured with`() {
+        // Reference values from OpenCV on the same synthetic pad: Laplacian(ksize=3).var() and the
+        // mean Sobel magnitude. A four-neighbour kernel would read 314.7 and 55.4 instead.
+        val width = 384
+        val height = 512
+        val image = GrayImage.of(width, height) { x, y ->
+            val radius = Math.hypot(x - width / 2.0, y - height / 2.0)
+            Math.round(128 + 60 * Math.sin(2 * Math.PI * radius / 11.0)).toInt().coerceIn(0, 255)
+        }
+        assertEquals(2866.215413, QualityMetrics.laplacianVariance(image), 1.0)
+        assertEquals(163.197699, QualityMetrics.tenengrad(image), 1.0)
+    }
 }
