@@ -292,3 +292,38 @@ sensor resolution), not on the preview stream. The preview stream keeps its uses
 **Verify** — the framing rule follows from the same arithmetic: to land inside 8-14 px in a 384 px
 wide patch, the pad must be cropped from a window of about 430 px on the still, i.e. the pad fills
 roughly half the patch. A full-frame centre crop will always be too wide.
+
+## P-28 — A 12 MP decode on the UI thread freezes the app, and the screen lies about it
+**2026-12-07**
+
+**Symptom** — after pressing `Capturer`, the screen keeps showing the live view, the guidance text
+stays where it was, and taps do nothing. No crash, no message, nothing in the app log. It reads
+exactly like a dead button.
+
+**Cause** — `ImageCapture.takePicture(executor, callback)` was given
+`ContextCompat.getMainExecutor`, and the callback decoded the JPEG (48 MB as ARGB), walked 12 M
+pixels, built a `FloatPlane` (another 48 MB) and ran the ROI search, all on the main thread. Android
+raises `Application Not Responding`, and an app that is not responding still paints its last
+surface: the preview keeps showing the last camera frame, so the UI looks alive while it is not.
+
+**Countermeasure** — the still path runs on its own executor (`takePicture(captureExecutor, …)`),
+and the grey plane is filled row by row straight into a `ByteArray`, with no `FloatPlane` for the
+full frame. State is published through the `StateFlow`, which is safe from any thread.
+
+**Verify** — `adb shell dumpsys input` lists the focused window: an `Application Not Responding`
+window there is the proof of a stuck main thread, and `adb shell top` shows the app spinning.
+
+## P-29 — An adb tap that does nothing may be a dozing phone, not a broken button
+**2026-12-07**
+
+**Symptom** — `adb shell input tap` reports success, the screenshot still shows the app, and no
+button reacts. It looks identical to P-28.
+
+**Cause** — the device had gone back to sleep under the keyguard:
+`adb shell dumpsys power` said `mWakefulness=Dozing` and `dumpsys window` said
+`isKeyguardShowing=true`. Injected touches are dropped while the keyguard is up, and a screenshot
+can still show the last drawn frame.
+
+**Countermeasure** — before trusting any automated tap, check the power state and wake the phone
+(`adb shell input keyevent 224`), then unlock it by hand: a PIN cannot be injected. Keep it awake
+with `adb shell svc power stayon true` during a test run.
