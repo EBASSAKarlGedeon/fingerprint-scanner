@@ -395,3 +395,45 @@ unités réellement calculées, un plancher d'environ 1 093.
 **Contremesure** — porter le noyau, pas l'idée, et épingler le nombre produit face à une valeur
 mesurée avec l'implémentation de référence (le test affirme 2 866,215 et 163,198 sur une pulpe
 synthétique). Un seuil et une mesure forment une paire indivisible.
+## P-34 — Chaque essai est extrait et écrit avant d'être jugé
+**2026-12-07**
+
+**Symptôme** — trois essais commis ont coûté 1 650, 2 176 et 2 198 ms d'`extract` pour un résultat
+nul, puisque tous les trois ont été refusés.
+
+**Cause** — `CaptureEngine` appelle `RidgeExtractor` avant `QualityGate` : la porte hérite du pas et
+de la cohérence calculés par l'extracteur, l'ordre semblait donc naturel. Il fait payer une banque
+de Gabor complète, une binarisation, un amincissement et un PNG 1 bit sur une image qui ne sera
+pas gardée, sur le temps de l'opérateur, à chaque fois.
+
+**Contremesure** — juger d'abord avec ce qui est déjà calculé (netteté, lumière, le pas et la
+cohérence que produisent la recherche et le tenseur), et n'extraire qu'en cas d'acceptation. Un
+refus ne devrait coûter que la recherche et quelques mesures.
+
+## P-35 — Une image gardée pour le banc porte le texte de l'écran, pas le verdict
+**2026-12-07**
+
+**Symptôme** — le fichier posé à côté de l'image contient
+`aperçu : net 0 · tén 0 · ocl 0.33 · contr 0.0` : une ligne d'écran relevée avant que les nombres
+soient copiés dans l'instantané, donc elle ne dit rien de la capture qu'elle accompagne.
+
+**Cause** — `keepStill` lit l'état de l'écran, et cet état se publie avant la mesure.
+
+**Contremesure** — écrire le verdict avec l'image : chaque raison, dans l'ordre où la porte les
+émet, et les nombres sur lesquels la porte a réellement décidé.
+
+## P-36 — La recherche répond « le plus cohérent », et un pli d'articulation est plus cohérent qu'une pulpe
+**2026-12-07**
+
+**Symptôme** — sur une image 12 Mpx dont la pulpe porte une arche de manuel, la découpe est tombée
+sur la peau à côté du doigt, deux fois, et une fois sur le coin supérieur gauche de l'image quand
+aucune tuile n'a passé le seuil.
+
+**Cause** — le flux de crêtes est ce que le tenseur de structure aime, et sur un doigt éclairé de
+bureau les plis de l'articulation sont sombres et nets tandis que la pulpe est un lavis pâle :
+cohérence 0,54 pour le pli, et un coup d'œil au quart de la taille qui ne voit ni l'un ni l'autre ne
+trouve rien du tout.
+
+**Contremesure** — décider après la question structurelle du propriétaire (D-033) : c'est la caméra
+qui voit les crêtes, donc l'image ne devrait pas avoir à trancher entre une pulpe et un pli. En
+attendant, la cohérence mesurée est écrite avec le refus au lieu d'être crue en silence.
