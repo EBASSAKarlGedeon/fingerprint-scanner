@@ -107,7 +107,9 @@ fois moins de travail, et la pulpe tombe à quelques dizaines de pixels près.
 ## 5. Contrôle qualité
 
 Tous les contrôles portent sur la ROI, pas sur l'image entière. Une image n'est acceptée que si
-**tout** passe.
+**tout** passe. Netteté et visibilité des crêtes sont mesurées sur la découpe égalisée localement
+qu'utilise l'extracteur ; le contraste optique est mesuré sur l'image brute, pour qu'une image
+sombre soit refusée au lieu d'être égalisée jusqu'à l'acceptation (D-031).
 
 | Contrôle | Mesure | Seuil provisoire | Détecte |
 | --- | --- | --- | --- |

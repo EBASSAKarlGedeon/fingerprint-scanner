@@ -101,6 +101,9 @@ is searched in 0.5 s, about thirty times less work, and the pad lands within a f
 ## 5. Quality gate
 
 All checks run on the ROI, not the whole frame. A frame is accepted only if **all** pass.
+Sharpness and ridge visibility are measured on the locally equalised patch the extractor uses;
+optical contrast is measured on the raw patch, so a dark frame is refused rather than equalised
+into acceptance (D-031).
 
 | Check | Metric | Provisional threshold | Catches |
 | --- | --- | --- | --- |

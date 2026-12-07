@@ -305,3 +305,56 @@ replayed offline instead of costing another capture by hand.
 2026-12-07): 315 overlapping 256 px tiles, each rebuilding the structure tensor. Asked of the same
 pixels as a cascade, the question costs 0.5 s on the JVM. The owner picked this over waiting for
 MediaPipe, because a capture that takes three minutes hides every other defect.
+
+*Amendment (2026-12-07)* — the width derived from the pitch is capped at **650 px**, about 1.5 x the
+430 px design width. The first device capture measured a 27 px pitch on a pad whose ridges were
+11 px apart, and a pitch that is 2.7 x too big makes a window 2.7 x too wide, which then shows
+ridges at 4 px. Past the cap the design window is kept and the gate refuses with a *scale* reason,
+which the operator can act on, instead of accepting a frame nobody can read.
+
+## D-029 — A finger is finished when its print is complete, not when one shot is accepted
+**2026-12-07 · settled · owner**
+
+A capture session takes several shots per finger until the print is covered, the way a contact
+reader asks for several presses: the pad is curved, so each shot brings a different area. Progress
+is tracked on a **coverage grid over the 384 x 512 patch (24 x 32 cells)**: a shot is kept only if
+it adds at least **5 % new covered cells**, the finger is complete at **80 % coverage**, and a finger
+is capped at **6 shots** so a session cannot loop forever. The quality gate still stands in front of
+every shot; the coverage rule decides what is *kept*, not what is *admitted*. Shots are kept as a
+set, each with its own PNG and provenance — no mosaic before the set proves insufficient.
+
+*Why* — the owner's point, and the reason readers ask for several presses: the pad is curved and a
+single press covers part of the print, so the unit that matters is the area accumulated, not the
+perfection of one frame. Several shots also turn "this one must be sharp" into "one of these will
+be", which is a much easier thing to ask of a camera held by hand.
+
+## D-030 — MediaPipe finds the finger and seeds the search; it never decides
+**2026-12-07 · settled · owner**
+
+MediaPipe hand landmarks arrive in Phase 5, after the extraction path has been verified on the
+device. They are used for three things: say **which** finger is in front of the lens, give the
+finger's **axis** (hence the ridge orientation), and seed `AutoRoi` with the pad centre. The pad
+centre is **not** the fingertip landmark: it sits about 1 cm back along the finger, and that offset is
+**calibrated on our own accepted captures**, never guessed. The verdict on a shot stays with the
+quality gate and the coverage grid, measured on the full-resolution still.
+
+*Why* — landmarks are delivered on the 720 x 540 preview stream (P-27), which cannot carry ridge
+detail; they are a good answer to "where do I look" and no answer at all to "is this sharp". Seeding
+the search is exactly the fix for the defect that produced a 943 px window: the search no longer
+has to guess where the pad is from scratch.
+
+## D-031 — Sharpness is judged where the extractor looks
+**2026-12-07 · settled · owner**
+
+The gate measures its sharpness and ridge-visibility numbers (Laplacian variance, Tenengrad, local
+contrast) on the **locally equalised patch** — the same image the extractor works on — while
+`opticalContrast` stays on the **raw** patch, because that is the check that answers "was there
+light" and D-027 wants a dark frame refused rather than equalised into acceptance. The thresholds
+keep their numbers; the meaning of the quantity changed, so they will be re-derived from the
+daylight captures rather than moved by hand tonight.
+
+*Why* — on the owner's office photograph the ridge pattern is clean and every ridge is recoverable
+(the extractor produced a 13 883 px skeleton and a 9.6 KB map), yet the gate called it blurred:
+absolute gradients count contrast as much as focus, and this frame modulates only 2.4 grey levels
+out of 255. After equalisation the same frame measures 671 / 25.2 instead of 120.6 / 11.0. A gate
+whose refusal the extractor contradicts is measuring the wrong quantity.

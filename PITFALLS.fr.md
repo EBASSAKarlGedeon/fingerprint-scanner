@@ -343,3 +343,40 @@ la même image et la même réponse.
 **Vérifier** — `AutoRoiBenchTest` (temporaire) chronométrait l'ancien et le nouveau chemin sur une
 image synthétique de 12 Mpx ; sur l'appareil, la même ligne de journal doit maintenant montrer
 `roi` en quelques secondes.
+## P-31 — Des gradients absolus appellent « flou » un motif de crêtes pâle
+**2026-12-07**
+
+**Symptôme** — la photo de bureau du propriétaire est refusée avec « image floue (netteté
+globale) » alors que la voûte de crêtes est bien là et, porte contournée, s'extrait en une carte
+propre de 13 883 px.
+
+**Cause** — la variance du laplacien et le Tenengrad sont des sommes de différences au carré en
+niveaux de gris : ils mesurent le contraste autant que la mise au point. Cette image module 2,4
+niveaux sur 255 et note 11,0 pour un plancher à 15,0, alors qu'une image défocalisée de la même
+pulpe peut mieux noter si elle est mieux éclairée.
+
+**Contremesure** — mesurer netteté et visibilité des crêtes sur la même découpe égalisée localement
+que celle qu'utilise l'extracteur (D-031), et garder le contrôle « y avait-il de la lumière »
+(contraste optique) sur l'image brute, pour qu'une image sombre soit encore refusée au lieu d'être
+amplifiée jusqu'à l'acceptation. C'est le seuil de troncature du CLAHE qui empêche l'égalisation de
+sauver un vrai flou : 30 passes de flou 3 x 3 (sigma d'environ 4,5 px) restent refusées.
+
+**Vérifier** — `CaptureProcessorTest` affirme de quelle découpe vient chaque nombre, et qu'une
+pulpe réellement défocalisée reste refusée.
+
+## P-32 — Un pas mesuré sur un pli donne une fenêtre trois fois trop large
+**2026-12-07**
+
+**Symptôme** — l'application a retenu une fenêtre de 943 x 1257 px sur une pulpe dont les crêtes
+étaient à 11 px, donc après rééchantillonnage les crêtes tombaient à 4 px et la porte refusait
+l'image faute de crêtes.
+
+**Cause** — la largeur de la découpe est *déduite* du pas mesuré : `384 * pas / 11`. La sonde
+portait sur le bord de la pulpe, la mesure s'est accrochée à un pli de peau à 27 px, et la fenêtre
+a grandi avec l'erreur. Une valeur déduite hérite de toutes les erreurs de son entrée.
+
+**Contremesure** — plafonner la largeur déduite à 650 px (1,5 x la cible de 430 px) ; au-delà,
+garder la fenêtre de conception et laisser la porte refuser avec une raison d'*échelle*, sur
+laquelle l'opérateur peut agir (« reculez »), plutôt que d'accepter une image illisible. La
+recherche multi-échelles pose aussi la sonde sur la pulpe et non près de son bord (P-30), ce qui
+est le vrai remède.
