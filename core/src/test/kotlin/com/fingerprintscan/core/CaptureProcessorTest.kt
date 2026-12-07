@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 class CaptureProcessorTest {
 
     /** Concentric ridges of a 11 px period: what a pad looks like once it is the right size. */
-    private fun pad(periodPx: Double = 11.0): GrayImage {
+    private fun pad(periodPx: Double = 11.0, amplitude: Double = 60.0): GrayImage {
         val width = 384
         val height = 512
         val cx = width / 2.0
@@ -18,8 +18,22 @@ class CaptureProcessorTest {
         return GrayImage.of(width, height) { x, y ->
             val radius = Math.hypot(x - cx, y - cy)
             val wave = Math.sin(2 * Math.PI * radius / periodPx)
-            Math.round(128 + 60 * wave).toInt().coerceIn(0, 255)
+            Math.round(128 + amplitude * wave).toInt().coerceIn(0, 255)
         }
+    }
+
+    /** A 3 x 3 box blur, repeated: what a frame looks like when the hand is out of focus. */
+    private fun blurred(image: GrayImage, rounds: Int = 4): GrayImage {
+        var current = image
+        repeat(rounds) {
+            val source = current
+            current = GrayImage.of(source.width, source.height) { x, y ->
+                var sum = 0
+                for (dy in -1..1) for (dx in -1..1) sum += source.grey((x + dx).coerceIn(0, source.width - 1), (y + dy).coerceIn(0, source.height - 1))
+                sum / 9
+            }
+        }
+        return current
     }
 
     @Test
@@ -55,5 +69,29 @@ class CaptureProcessorTest {
         val outcome = CaptureProcessor().process(checker, Finger.LEFT_INDEX, "2026-12-06T10:00:00Z")
         assertFalse(outcome.passed)
         assertTrue(outcome.reasons.any { it.startsWith("structure:") }) { outcome.reasons.joinToString() }
+    }
+    @Test
+    fun `sharpness and ridge visibility are judged on the equalised patch, light on the raw one`() {
+        val faint = pad(amplitude = 18.0)
+        val outcome = CaptureProcessor().process(faint, Finger.LEFT_INDEX, "2026-12-07T10:00:00Z")
+        val normalised = QualityMetrics.measure(Clahe.apply(faint))
+        val raw = QualityMetrics.measure(faint)
+        assertEquals(normalised.tenengrad, outcome.quality.tenengrad, 0.0)
+        assertEquals(normalised.laplacianVariance, outcome.quality.laplacianVariance, 0.0)
+        assertEquals(normalised.localContrast, outcome.quality.localContrast, 0.0)
+        assertEquals(raw.opticalContrast, outcome.quality.opticalContrast, 0.0)
+        assertTrue(normalised.tenengrad > raw.tenengrad) {
+            "equalising should raise the gradient count, got ${normalised.tenengrad} vs ${raw.tenengrad}"
+        }
+    }
+
+    @Test
+    fun `a defocused pad is still refused, so equalising is not a way in`() {
+        // 30 rounds of a 3 x 3 box is about sigma 4.5 px: a hand out of focus at this distance.
+        val outcome = CaptureProcessor().process(blurred(pad(), 30), Finger.LEFT_INDEX, "2026-12-07T10:00:00Z")
+        assertFalse(outcome.passed) {
+            "tenengrad ${outcome.quality.tenengrad} lapVar ${outcome.quality.laplacianVariance} " +
+                "pitch ${outcome.pitch.periodPx} coherence ${outcome.coherence}"
+        }
     }
 }

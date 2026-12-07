@@ -29,7 +29,21 @@ class CaptureProcessor(
         val plane = toPlane(patch)
         val enhanced = Clahe.apply(patch)
         val coherence = median(RidgeField.structureTensor(toPlane(enhanced)).coherence.values)
-        val quality = QualityMetrics.measure(patch)
+
+        // Sharpness and ridge visibility are judged on the same locally equalised patch the
+        // extractor works on, because an absolute gradient counts contrast as much as focus: a
+        // clean, faint ridge pattern (2.4 grey levels of modulation on an office photograph) reads
+        // as "blurred" while every ridge in it is recoverable. Light itself is still judged on the
+        // raw patch: after equalisation every frame looks well exposed, and D-027 wants a dark
+        // frame refused, not enhanced into acceptance.
+        val normalised = QualityMetrics.measure(enhanced)
+        val raw = QualityMetrics.measure(patch)
+        val quality = ImageQuality(
+            laplacianVariance = normalised.laplacianVariance,
+            tenengrad = normalised.tenengrad,
+            opticalContrast = raw.opticalContrast,
+            localContrast = normalised.localContrast,
+        )
         val pitch = RidgePitch.measure(plane)
         val verdict = QualityGate.evaluate(quality, pitch, thresholds, coherence)
         if (!verdict.passed) {
