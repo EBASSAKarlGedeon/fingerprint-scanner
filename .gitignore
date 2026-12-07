@@ -1,0 +1,41 @@
+# --- Build output ---
+/app/build/
+/core/build/
+/build/
+/.gradle/
+/.idea/
+*.iml
+local.properties
+*.apk
+*.aab
+*.hprof
+
+# --- Python ---
+/.venv/
+__pycache__/
+*.py[cod]
+/proto/out/
+
+# --- Binary models and SDK archives (fetched by tools/, see D-011) ---
+*.task
+*.tflite
+*.onnx
+/local-only/
+
+# --- Gradle ---
+.gradle/
+**/build/
+local.properties
+.kotlin/
+/proto/out/
+
+# --- Never commit biometric captures or device dumps ---
+*.jpeg
+*.jpg
+*.bmp
+!/assets/samples/**/*.png
+
+# --- OS noise ---
+Thumbs.db
+.DS_Store
+desktop.ini
