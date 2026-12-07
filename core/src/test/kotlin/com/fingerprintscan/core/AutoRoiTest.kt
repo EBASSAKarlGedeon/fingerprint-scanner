@@ -77,4 +77,22 @@ class AutoRoiTest {
         assertEquals(400, box.width)
         assertEquals(500, box.height)
     }
+
+    @Test
+    fun `a full size still is searched by the cascade, not by a sweep of every tile`() {
+        val rnd = java.util.Random(5)
+        val image = GrayImage.of(1500, 2000) { x, y ->
+            val onPad = x in 500 until 1100 && y in 700 until 1500
+            if (onPad) {
+                val wave = sin(2.0 * Math.PI * x / 12.0)
+                (120 + 45 * wave + rnd.nextInt(15) - 7).toInt().coerceIn(0, 255)
+            } else {
+                (80 + rnd.nextInt(11) - 5).coerceIn(0, 255)
+            }
+        }
+        val hit = AutoRoi.search(image)
+        assertTrue(hit.centreX in 600..1000) { "centred at ${hit.centreX}, expected inside the pad" }
+        assertTrue(hit.centreY in 800..1400) { "centred at ${hit.centreY}, expected inside the pad" }
+        assertTrue(hit.coherence > 0.5) { "coherence ${hit.coherence} should say this is a pad" }
+    }
 }

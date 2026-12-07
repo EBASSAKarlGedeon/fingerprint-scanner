@@ -17,30 +17,60 @@ class StructureTensor(
 object RidgeField {
 
     fun structureTensor(plane: FloatPlane, sigma: Double = 3.0): StructureTensor {
-        val (gx, gy) = Filters.sobel(plane)
-        val jxx = FloatPlane.of(plane.width, plane.height) { x, y -> gx[x, y] * gx[x, y] }
-            .blurred(sigma)
-        val jyy = FloatPlane.of(plane.width, plane.height) { x, y -> gy[x, y] * gy[x, y] }
-            .blurred(sigma)
-        val jxy = FloatPlane.of(plane.width, plane.height) { x, y -> gx[x, y] * gy[x, y] }
-            .blurred(sigma)
-
+        val smoothed = smoothed(plane, sigma)
         val flow = FloatPlane.of(plane.width, plane.height) { x, y ->
-            val a = jxx[x, y].toDouble()
-            val b = jyy[x, y].toDouble()
-            val c = jxy[x, y].toDouble()
+            val a = smoothed.jxx[x, y].toDouble()
+            val b = smoothed.jyy[x, y].toDouble()
+            val c = smoothed.jxy[x, y].toDouble()
             val gradient = 0.5 * Math.atan2(2.0 * c, a - b)
             val angle = gradient + Math.PI / 2.0
             (((Math.toDegrees(angle) + 180.0) % 180.0)).toFloat()
         }
-        val coherence = FloatPlane.of(plane.width, plane.height) { x, y ->
-            val a = jxx[x, y].toDouble()
-            val b = jyy[x, y].toDouble()
-            val c = jxy[x, y].toDouble()
+        return StructureTensor(
+            flowDeg = flow,
+            coherence = coherenceOf(smoothed),
+            gradientX = smoothed.gx,
+            gradientY = smoothed.gy,
+        )
+    }
+
+    /**
+     * Coherence alone, with the orientation left uncomputed.
+     *
+     * The search for the pad only asks "how ridge-like is this window", and the flow field it
+     * throws away is an `atan2` per pixel — a third of the tensor's cost for a value nobody reads.
+     */
+    fun coherencePlane(plane: FloatPlane, sigma: Double = 3.0): FloatPlane =
+        coherenceOf(smoothed(plane, sigma))
+
+    private class Smoothed(
+        val gx: FloatPlane,
+        val gy: FloatPlane,
+        val jxx: FloatPlane,
+        val jyy: FloatPlane,
+        val jxy: FloatPlane,
+    )
+
+    private fun smoothed(plane: FloatPlane, sigma: Double): Smoothed {
+        val (gx, gy) = Filters.sobel(plane)
+        val width = plane.width
+        val height = plane.height
+        val jxx = FloatPlane.of(width, height) { x, y -> gx[x, y] * gx[x, y] }.blurred(sigma)
+        val jyy = FloatPlane.of(width, height) { x, y -> gy[x, y] * gy[x, y] }.blurred(sigma)
+        val jxy = FloatPlane.of(width, height) { x, y -> gx[x, y] * gy[x, y] }.blurred(sigma)
+        return Smoothed(gx, gy, jxx, jyy, jxy)
+    }
+
+    private fun coherenceOf(smoothed: Smoothed): FloatPlane {
+        val width = smoothed.jxx.width
+        val height = smoothed.jxx.height
+        return FloatPlane.of(width, height) { x, y ->
+            val a = smoothed.jxx[x, y].toDouble()
+            val b = smoothed.jyy[x, y].toDouble()
+            val c = smoothed.jxy[x, y].toDouble()
             val numerator = Math.sqrt((a - b) * (a - b) + 4.0 * c * c)
             (numerator / (a + b + 1e-9)).toFloat().coerceIn(0.0f, 1.0f)
         }
-        return StructureTensor(flow, coherence, gx, gy)
     }
 
     /**

@@ -317,3 +317,29 @@ là, et une capture d'écran peut encore montrer la dernière image dessinée.
 **Contremesure** — avant de croire un appui automatisé, vérifier l'état d'alimentation et réveiller
 le téléphone (`adb shell input keyevent 224`), puis le déverrouiller à la main : un code ne
 s'injecte pas. Le garder éveillé avec `adb shell svc power stayon true` pendant un essai.
+
+## P-30 — Noter des tuiles qui se recouvrent reconstruit le tenseur, et c'est là que passe le temps
+**2026-12-07**
+
+**Symptôme** — une capture prenait un peu plus de trois minutes : le journal disait
+`capture 3000x4000 decode 1459 ms roi 155022 ms extract 3865 ms`. C'est la recherche de la pulpe,
+pas l'extraction des crêtes, qui coûtait tout.
+
+**Cause** — la recherche notait chaque tuile de 256 px de la photo avec 50 % de recouvrement (315
+tuiles) et lançait `structureTensor` sur chacune. Le tenseur lisse trois produits de gradients par
+une gaussienne, donc deux tuiles voisines refont le même lissage sur les mêmes pixels : le travail
+croît avec le *nombre de tuiles*, pas avec le nombre de pixels. Deux détails aggravaient : la
+recherche rééchantillonnait l'image pour tenir un plafond de 3000 px — 587 ms de bilinéaire pour
+rien sur une photo de 4000 px — et chaque tuile triait toute sa fenêtre de cohérence pour une
+médiane.
+
+**Contremesure** — chercher en cascade (D-028) : un champ de cohérence pour une copie au quart de
+la taille, un pour une découpe à demi-taille de la réponse, une tuile en pleine résolution pour le
+chiffre affiché. Prendre les médianes sur une grille sous-échantillonnée au lieu de trier la
+fenêtre, sauter le champ d'orientation quand seule la cohérence est demandée, et relever le plafond
+pour qu'une photo de 12 Mpx ne soit pas rééchantillonnée du tout. 14,3 s → 0,48 s sur la JVM pour
+la même image et la même réponse.
+
+**Vérifier** — `AutoRoiBenchTest` (temporaire) chronométrait l'ancien et le nouveau chemin sur une
+image synthétique de 12 Mpx ; sur l'appareil, la même ligne de journal doit maintenant montrer
+`roi` en quelques secondes.

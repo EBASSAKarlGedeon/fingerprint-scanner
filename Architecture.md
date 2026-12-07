@@ -72,7 +72,7 @@ flowchart TD
     B -- yes --> D[User presses Capturer]
     D --> E[Still image, sensor resolution, 4:3]
     E --> F[Decode JPEG, EXIF turn, one grey byte per pixel]
-    F --> G[Median coherence search: where is the pad]
+    F --> G[Median coherence search in three sizes: glance, refine, confirm]
     G --> H[Crop width derived so one ridge lands near 11 px]
     H --> I[Resample to 384 x 512]
     I --> J[Quality gate § 5]
@@ -90,6 +90,13 @@ canonical 384 x 512 scale and a full-frame crop has no meaningful pitch. Orienta
 estimated *before* enhancement, because a single fixed Gabor kernel blurs ridges that run across
 it. Binarisation after Gabor (not before) keeps low-contrast ridges alive; thinning comes last,
 because thinning a noisy mask invents ridges that were not there.
+
+Finding the pad is a cascade, not a sweep (D-028). The first version scored every 256 px tile of
+the still with a 50 % overlap and rebuilt the structure tensor for each one, which squares the
+smoothing work and cost **155 s per capture** on the phone. The same median-coherence question is
+now asked three times: a quarter-size glance over the whole frame, a half-size crop of that
+answer, then one full-resolution tile for the number that gets reported. On the JVM a 12 MP still
+is searched in 0.5 s, about thirty times less work, and the pad lands within a few tens of pixels.
 
 ## 5. Quality gate
 
@@ -167,6 +174,7 @@ achieved size and the pipeline fails the capture if it is above budget.
 | Stage | Budget | Notes |
 | --- | --- | --- |
 | Preview analysis (landmarks + gate) | ≤ 25 ms/frame | downscaled to 480p |
+| Pad search on a 12 MP still | ≤ 3 s | three sizes; measured 0.5 s on the JVM |
 | Capture pipeline (gate to PNG) | ≤ 400 ms | ROI only, ~400×500 |
 | Session (5 fingers) | ≤ 60 s | operator-driven |
 | Peak memory | ≤ 120 MB | no full-resolution `Bitmap` copy of the frame |

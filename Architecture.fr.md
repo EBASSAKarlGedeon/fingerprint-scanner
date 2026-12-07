@@ -76,7 +76,7 @@ flowchart TD
     B -- oui --> D[L'utilisateur appuie sur Capturer]
     D --> E[Photo, résolution du capteur, 4:3]
     E --> F[Décodage JPEG, redressement EXIF, un octet gris par pixel]
-    F --> G[Recherche de cohérence médiane : où est la pulpe]
+    F --> G[Recherche de cohérence médiane à trois échelles : coup d'œil, affinage, confirmation]
     G --> H[Largeur de découpe dérivée pour qu'une crête tombe près de 11 px]
     H --> I[Redimensionnement à 384 x 512]
     I --> J[Porte qualité § 5]
@@ -95,6 +95,14 @@ L'orientation doit être estimée *avant* le rehaussement, car un noyau de Gabor
 crêtes qui le traversent. La binarisation vient après Gabor (et non avant) pour garder vivantes
 les crêtes à faible contraste ; l'amincissement vient en dernier, parce qu'amincir un masque
 bruité invente des crêtes absentes.
+
+Trouver la pulpe est une cascade, pas un balayage (D-028). La première version notait chaque
+tuile de 256 px de la photo avec 50 % de recouvrement et reconstruisait le tenseur pour chacune,
+ce qui met le lissage au carré : **155 s par capture** sur le téléphone. La même question de
+cohérence médiane est maintenant posée trois fois : un coup d'œil au quart de la taille sur toute
+l'image, une découpe à demi-taille de cette réponse, puis une seule tuile en pleine résolution pour
+le chiffre qui est affiché. Sur la JVM une photo de 12 Mpx est fouillée en 0,5 s, environ trente
+fois moins de travail, et la pulpe tombe à quelques dizaines de pixels près.
 
 ## 5. Contrôle qualité
 
@@ -173,6 +181,7 @@ taille obtenue et le pipeline refuse la capture si elle dépasse le budget.
 | Étape | Budget | Remarque |
 | --- | --- | --- |
 | Analyse d'aperçu (points + contrôle) | ≤ 25 ms/image | réduit à 480p |
+| Recherche de la pulpe sur 12 Mpx | ≤ 3 s | trois échelles ; 0,5 s mesurées sur la JVM |
 | Pipeline de capture (contrôle → PNG) | ≤ 400 ms | ROI seule, ~400×500 |
 | Session (5 doigts) | ≤ 60 s | pilotée par l'opérateur |
 | Mémoire de pointe | ≤ 120 Mo | aucune copie `Bitmap` pleine résolution |

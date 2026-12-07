@@ -62,6 +62,11 @@ data class UiState(
  */
 class CaptureEngine(private val context: Context) {
 
+    private companion object {
+        /** Keep the decoded still next to the capture, for the bench. Turn off when it is not needed. */
+        const val KEEP_STILL = true
+    }
+
     @Volatile private var session: CaptureSession? = null
     @Volatile private var sessionId = ""
     private val _state = MutableStateFlow(UiState())
@@ -268,6 +273,7 @@ class CaptureEngine(private val context: Context) {
         }
         val still = decode(image)
         val decoded = System.currentTimeMillis()
+        keepStill(still, finger)
         val box = AutoRoi.find(still)
         val located = System.currentTimeMillis()
         val patch = Resample.resize(
@@ -326,6 +332,21 @@ class CaptureEngine(private val context: Context) {
             finger = current.current,
             accepted = current.accepted.size,
         )
+    }
+
+    /**
+     * Diagnostic only: keep the decoded still as a PGM so the bench can replay the exact frame the
+     * phone judged. Without it every measurement on the still costs another capture by hand.
+     */
+    private fun keepStill(still: GrayImage, finger: Finger) {
+        if (!KEEP_STILL) return
+        try {
+            val directory = File(context.getExternalFilesDir(null), "debug").apply { mkdirs() }
+            val name = "still-" + sessionId + "-" + finger.label.replace(' ', '-') + ".pgm"
+            File(directory, name).writeBytes(Pgm.write(still))
+        } catch (failure: Exception) {
+            Log.w("FingerprintScan", "could not keep the still: " + failure.message)
+        }
     }
 
     /**
