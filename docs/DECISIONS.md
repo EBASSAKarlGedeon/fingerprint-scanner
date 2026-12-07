@@ -391,24 +391,21 @@ skeleton. What has to replace this table next is a **daylight device capture**: 
 are phone photographs of a hand, not the phone looking at its own finger at 15 cm.
 there would refuse the weakest third of the samples that a human can read.
 
-## D-033 — proposed: the stand camera is what sees the ridges
-**2026-12-07 · proposed · awaiting the owner**
+## D-033 — The camera of an Android device photographs the prints; no webcam, no stand
+**2026-12-07 · settled · owner**
 
-The four device attempts of 2026-12-07 settle what the arithmetic already suggested: a phone held
-at arm's length beside its own fingertip neither focuses nor resolves a 0.45 mm ridge. The proposal
-is a **stand camera** — a USB webcam on a printed jig at **9 cm** from the pad — feeding the same
-pipeline, with the phone as the operator's screen. The phone stays the only device that decides, and
-the whole core (`AutoRoi`, gate, extractor, encoder, sidecar) is unchanged, because it works on a
-still image and has never cared where that image came from.
+The product photographs the prints with **the camera of an Android device**. There is no external
+camera, no stand, no printed jig: the owner ruled a phone on a stand out as *deflection*, and the
+webcam proposal is withdrawn.
 
-The numbers: one ridge is 11 px when the distance is 8.9 cm with a 69 degree lens; the 16 x 20 mm
-pad then fills 391 x 489 px, which is the 384 x 512 patch almost exactly. A 5 MP sensor covers
-32 x 24 mm at that pitch, so the finger is framed with room for D-029's coverage grid, and of the
-coverage target's angular cost nothing remains to negotiate.
+*What the four attempts of 2026-12-07 taught us, and what is not a geometry problem* — the pad is
+**not** blurred at arm's length. Measured on the owner's 12 MP still: the print reads 0.0 both on
+the phone and on the owner's Camera-app photograph, while the skin beside it reads a perfectly
+formed 7.0 on the phone. The print and its surrounding skin are separated by real ridges at the
+right scale; they are not separated by contrast, 1 bit, or focus.
 
-*What stays* — one finger at a time (D-022), the gate in front of every still (non-negotiable 2),
-the 1-bit ridge map and its sidecar, no cloud, no account.
-
-*What the owner has to settle* — the hardware (any UVC camera works; this one was chosen for price
-and for a lens that focuses at 9 cm), who holds the finger (the operator or the subject), and
-whether the phone screen stays a live view of what the camera sees.
+*What remains the engineer's problem* — find the print rather than the most textured patch of skin
+(P-36), and make the texture that *is* there survive `CLAHE(clip 2.0, 8 x 8)` instead of being
+amplified into a flat wash (P-37). Both were checked against the threshold set the gate now uses:
+the left-side blur measures a Laplacian variance of 86.9 at sigma 1.5, under the floor of 110,
+so it is *already* refused.

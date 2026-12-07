@@ -437,3 +437,19 @@ trouve rien du tout.
 **Contremesure** — décider après la question structurelle du propriétaire (D-033) : c'est la caméra
 qui voit les crêtes, donc l'image ne devrait pas avoir à trancher entre une pulpe et un pli. En
 attendant, la cohérence mesurée est écrite avec le refus au lieu d'être crue en silence.
+## P-37 — Sur notre propre capture, l'empreinte survit au CLAHE ; sur la peau, elle devient un lavis
+**2026-12-07**
+
+**Symptôme** — sur la meilleure image du téléphone, une fenêtre posée à la main sur le bout du doigt
+montre, après égalisation, une arche de crêtes complète et lisible, alors que toutes les découpes
+choisies par la recherche sont un lavis gris uniforme (3,6 niveaux d'écart sur 255).
+
+**Cause** — l'égalisation est réglée pour une découpe *majoritairement* pulpe : un seuil de 2,0
+avec des tuiles 8 x 8 amplifie une zone presque uniforme en grain et aplatit le contraste qu'elle
+devait ouvrir. Une découpe de peau ressemble donc à une pulpe délavée, et c'est pourquoi un pli
+d'articulation a battu une empreinte (P-36).
+
+**Contremesure** — mesurer la texture *avant* d'égaliser pour trouver la pulpe (le CLAHE préserve
+l'ordre relatif dans une tuile, il n'invente pas de crêtes), et garder l'égalisation pour
+l'extracteur. Vérifier que le flou de gauche, qui cache visuellement l'empreinte, est bien refusé :
+variance du laplacien 86,9 à sigma 1,5, sous le plancher de 110.

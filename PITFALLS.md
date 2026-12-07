@@ -439,3 +439,18 @@ quarter-size glance that sees neither finds nothing at all.
 **Countermeasure** — decide after the owner's structural question (D-033): the camera is what
 sees the ridges, so the frame should not have to choose between a pad and a knuckle. Until then,
 the measured coherence is reported with the refusal instead of being trusted silently.
+## P-37 — On our own capture, the print survives the CLAHE; on the skin it becomes a wash
+**2026-12-07**
+
+**Symptom** — on the strongest device still, a window placed by hand on the finger tip shows a
+complete, readable ridge arch after equalisation while every patch the search chose is a flat
+grey wash (3.6 grey levels of spread on 255).
+
+**Cause** — the equalisation is tuned for a patch that is *mostly* pad: clip 2.0 with 8 x 8 tiles
+amplifies an almost uniform region into grain and flattens the contrast it was meant to open. A
+patch of skin therefore looks like a washed-out pad, which is why a knuckle beat a print (P-36).
+
+**Countermeasure** — measure the texture *before* equalising to find the pad (`CLAHE` preserves
+relative order inside a tile, it does not invent ridges), and keep the equalisation for the
+extractor. Verify the left-side blur, which visually hides the print completely, is still refused:
+Laplacian variance 86.9 at sigma 1.5, under the 110 floor.
