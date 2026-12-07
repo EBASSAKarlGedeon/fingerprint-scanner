@@ -350,3 +350,37 @@ all. 14.3 s → 0.48 s on the JVM for the same frame and the same answer.
 
 **Verify** — `AutoRoiBenchTest` (temporary) timed the old and the new path on a synthetic 12 MP
 frame; on the device, the same log line must now show `roi` in the low seconds.
+## P-31 — Absolute gradients call a faint ridge pattern "blurred"
+**2026-12-07**
+
+**Symptom** — the owner's office photo is refused with "image floue (nettete globale)" while the
+ridge arch is plainly there and, with the gate bypassed, extracts to a clean 13 883 px map.
+
+**Cause** — Laplacian variance and Tenengrad are sums of squared grey-level differences, so they
+measure contrast as much as focus: this frame modulates 2.4 levels out of 255 and scored 11.0
+against a floor of 15.0, while a defocused frame of the same pad can score higher if it is better
+lit.
+
+**Countermeasure** — measure sharpness and ridge visibility on the same locally equalised patch
+the extractor uses (D-031), and keep the "was there light" check (optical contrast) on the raw
+patch so a dark frame is still refused instead of amplified into acceptance. The clip limit of
+CLAHE is what stops the equalisation from rescuing real defocus — 30 rounds of a 3 x 3 box
+(sigma about 4.5 px) is still refused.
+
+**Verify** — `CaptureProcessorTest` asserts which patch each number comes from, and that a
+properly defocused pad is still refused.
+
+## P-32 — A pitch measured on a crease becomes a window three times too wide
+**2026-12-07**
+
+**Symptom** — the app kept a 943 x 1257 px window on a pad whose ridges were 11 px apart, so after
+resampling the ridges were 4 px apart and the gate refused the frame for having no ridges.
+
+**Cause** — the crop width is *derived* from the measured ridge pitch: `384 * pitch / 11`. The
+probe sat on the edge of the pad, the measurer locked onto a skin crease at 27 px, and the window
+grew with the error. A derived value inherits every error of its input.
+
+**Countermeasure** — cap the derived width at 650 px (1.5 x the 430 px design target); past the
+cap keep the design window and let the gate refuse with a *scale* reason, which the operator can
+act on ("reculez"), instead of accepting a frame nobody can read. The multiscale search also
+lands the probe on the pad rather than near its edge (P-30), which is the real cure.

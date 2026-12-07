@@ -99,7 +99,7 @@ coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1
 CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
 pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session,
 `CaptureProcessor` (one frame in, refusal or finished artefacts out) and bilinear resampling —
-**61 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+**64 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
 pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
 Phase 4 is open: `app/` exists and runs on a Galaxy S21 Ultra (Android 15). It binds CameraX,
 opens on a hand choice (D-022), speaks French (D-023) and offers the torch, because the back
@@ -115,6 +115,14 @@ The first still capture also measured the search itself: scoring 315 overlapping
 structure tensor at every tile and took 155 s, so the search is now a cascade of three sizes that
 answers the same question in 0.5 s on the JVM (P-30, D-028). Every capture also keeps its decoded
 still as a PGM under `debug/` so it can be replayed on the bench.
+The owner's office photograph then showed the gate refusing a frame whose ridges were clean: absolute
+gradients count contrast as focus, so sharpness is now measured on the equalised patch and light on
+the raw one (D-031), and the crop width derived from the pitch is capped at 650 px so a pitch
+measured on a crease cannot triple the window (P-32).
 **Not yet verified**: the still path itself — it compiles and its maths is tested, but no capture
 has gone through it on the device yet. That is tomorrow's daylight test, and the numbers to watch
 are the on-screen "fenêtre" line and the pitch the gate reports.
+Phase 5 is planned and the owner agreed to it (D-029, D-030): several shots per finger until the
+coverage grid says the print is complete (5 % new area per shot, 80 % coverage, 6 shots at most),
+and MediaPipe landmarks as a seed for the search, calibrated on our own captures, never as a
+verdict.
