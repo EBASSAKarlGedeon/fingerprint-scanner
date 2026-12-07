@@ -1,7 +1,0 @@
-# Python workbench for ridge extraction research (proto/).
-# Pinned: the prototype must reproduce a result months later.
-numpy==2.1.3
-opencv-python-headless==4.10.0.84
-scikit-image==0.24.0
-matplotlib==3.9.2
-pytest==8.3.3
