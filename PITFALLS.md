@@ -454,3 +454,26 @@ patch of skin therefore looks like a washed-out pad, which is why a knuckle beat
 relative order inside a tile, it does not invent ridges), and keep the equalisation for the
 extractor. Verify the left-side blur, which visually hides the print completely, is still refused:
 Laplacian variance 86.9 at sigma 1.5, under the 110 floor.
+
+## P-38 — The landmarker reads ARGB, and the preview needs a matrix, not a hope
+**2026-12-07**
+
+**Symptom** — the first version of the guidance box (D-035) ran, drew nothing, and logged
+nothing at all before the first landmark pass; the box was simply absent.
+
+**Cause** — two separate traps, both silent. MediaPipe Tasks refuses a `Bitmap.Config.RGB_565`
+that CameraX is happy to produce, so the input copy has to be ARGB (or the call throws, which
+the engine catches and logs). And the box lives in the *preview* coordinates: only the
+preview's `outputTransform` (a CameraX `OutputTransform`, not an `android.graphics.Matrix`)
+knows where the analysis frame lands on screen once rotation and the FILL_CENTER crop are
+applied. That transform exists only after the preview has streamed its first frames, so asking
+for it once, in the factory, returns null forever.
+
+**Countermeasure** — the engine publishes the transform's nine values into `UiState` as soon as
+the preview reports its first `IDLE` stream state and on every bind, and the overlay simply does
+not draw while they are missing. The landmark pass is logged with its duration on every run:
+the phone, not the JVM, says whether 256 px every other frame is affordable.
+**Verification** — `./gradlew assembleDebug` green, and the log line `landmarks <ms> box <side>`
+of run `adb logcat -s FingerprintScan`. Until a device run says otherwise, the box is compiled,
+not proven.
+

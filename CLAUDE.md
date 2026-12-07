@@ -100,7 +100,7 @@ coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1
 CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
 pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session,
 `CaptureProcessor` (one frame in, refusal or finished artefacts out) and bilinear resampling —
-**69 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+**91 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
 pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
 Phase 4 is open: `app/` exists and runs on a Galaxy S21 Ultra (Android 15). It binds CameraX,
 opens on a hand choice (D-022), speaks French (D-023) and offers the torch, because the back
@@ -110,8 +110,10 @@ The first device run measured a real frame and changed the design twice: the pre
 resolution), and the pad is now found by a median-coherence search whose crop width is derived so
 one ridge lands near 11 px (D-026, `AutoRoi`, tested). The preview stream is guidance only.
 `CaptureSession` (core, tested) is what makes "one finger at a time, advance until complete" true
-by construction, and MediaPipe landmarks are still deferred (D-024) until the still path has been
-exercised in daylight.
+by construction. MediaPipe landmarks are wired into the retro camera preview as a guidance box
+around the pad (D-035, `PadBoxes`, tested), while the still path still takes its crop from the
+coherence search alone: seeding the search with the landmarks waits for the daylight run (D-024,
+D-030).
 The first still capture also measured the search itself: scoring 315 overlapping tiles rebuilds the
 structure tensor at every tile and took 155 s, so the search is now a cascade of three sizes that
 answers the same question in 0.5 s on the JVM (P-30, D-028). Every capture also keeps its decoded

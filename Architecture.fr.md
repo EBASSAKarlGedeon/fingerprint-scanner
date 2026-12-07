@@ -70,7 +70,9 @@ des pixels en quelques millisecondes.
 
 ```mermaid
 flowchart TD
-    A[Flux d'aperçu 720 x 540] --> B{Pulpe présente et exposition saine ?}
+    A[Flux d'aperçu 720 x 540] --> BOX[Cadre de guidage autour de la pulpe : points clés MediaPipe]
+    BOX --> A
+    A --> B{Pulpe présente et exposition saine ?}
     B -- non --> C[Conseil : poser la pulpe, éclairer la scène]
     C --> A
     B -- oui --> D[L'utilisateur appuie sur Capturer]
@@ -88,6 +90,12 @@ flowchart TD
 Le flux d'aperçu ne sert que de guide, et c'est une mesure, pas une préférence : il fait
 720 x 540, où une crête de 0,5 mm vaut environ 1,6 px, alors que la photo en 4000 x 3000 la place
 à environ 9 px — dans la fenêtre 8-14 px sur laquelle la porte a été calibrée (P-27, D-025).
+
+Le cadre de guidage autour de la pulpe (D-035) est le seul visuel que porte l'aperçu, et il obéit
+à cette règle : `PadBoxes` dérive le carré du bout du doigt et de l'articulation derrière, à
+l'échelle du doigt — il répond « où est la pulpe », jamais « la photo est-elle nette » — et le
+calque le place avec le `outputTransform` de l'aperçu ; ensuite la porte décide sur la photo,
+comme avant.
 
 Pourquoi cet ordre : la pulpe doit être trouvée avant la porte, car tous les seuils sont définis
 à l'échelle canonique 384 x 512 et une découpe plein cadre n'a pas de pas qui ait un sens.

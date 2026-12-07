@@ -66,7 +66,9 @@ on `ByteArray`/`IntArray`, so a JUnit test can assert on pixels in milliseconds.
 
 ```mermaid
 flowchart TD
-    A[Preview stream 720 x 540] --> B{Pad present and exposure sane?}
+    A[Preview stream 720 x 540] --> BOX[Guidance box around the pad: MediaPipe landmarks]
+    BOX --> A
+    A --> B{Pad present and exposure sane?}
     B -- no --> C[Guidance: pose the pad, light the scene]
     C --> A
     B -- yes --> D[User presses Capturer]
@@ -84,6 +86,11 @@ flowchart TD
 The preview stream is guidance only, and that is a measurement rather than a preference: it is
 720 x 540, where a 0.5 mm ridge is about 1.6 px, while the still at 4000 x 3000 puts it at about
 9 px — inside the 8-14 px window the gate was calibrated on (P-27, D-025).
+
+The guidance box around the pad (D-035) is the one visual the preview carries, and it obeys that
+rule: `PadBoxes` derives the square from the fingertip and the joint behind it — it answers "where
+is the pad", scaled by the finger, never "is the shot sharp" — and the overlay places it with the
+preview's `outputTransform`, after which the gate decides on the still exactly as before.
 
 Why this order: the pad must be found before the gate, because every threshold is defined at the
 canonical 384 x 512 scale and a full-frame crop has no meaningful pitch. Orientation must be
