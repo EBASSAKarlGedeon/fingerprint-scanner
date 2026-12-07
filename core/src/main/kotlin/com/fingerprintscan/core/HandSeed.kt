@@ -3,11 +3,12 @@ package com.fingerprintscan.core
 import kotlin.math.hypot
 
 /**
- * Turns hand landmarks into a seed for [AutoRoi.findNear] (D-030).
+ * Turns hand landmarks into a seed for [AutoRoi.findNear] (D-030, D-034).
  *
- * The pad centre sits back along the finger from the fingertip. The distance is supplied by the
- * caller: it is calibrated on accepted captures and must never be guessed here (D-030), so there is
- * deliberately no default.
+ * The pad centre sits back along the finger from the fingertip, at a fraction of the distal
+ * phalanx (tip to the joint behind it). A fraction needs no metric scale, so it survives any
+ * distance from the phone. The fraction is calibrated on hand-annotated frames and must never be
+ * guessed here (D-030), so there is deliberately no default.
  */
 object HandSeed {
 
@@ -17,19 +18,19 @@ object HandSeed {
      * Returns the pad centre in still-image pixels.
      *
      * @param tip the fingertip landmark, in still-image pixels
-     * @param base a landmark further back on the same finger (e.g. the joint behind the tip), in
-     *   still-image pixels; only its direction from [tip] is used
-     * @param backOffsetPx distance from the tip to the pad centre, along the finger, in still pixels
-     * @throws IllegalArgumentException when [tip] and [base] coincide or the offset is negative
+     * @param base the joint behind the tip on the same finger, in still-image pixels; its distance
+     *   from [tip] is the phalanx length that [fraction] scales
+     * @param fraction how far the pad centre sits from the tip toward [base], in 0..1
+     * @throws IllegalArgumentException when [tip] and [base] coincide or [fraction] is outside 0..1
      */
-    fun padCentre(tip: Point, base: Point, backOffsetPx: Double, imageWidth: Int, imageHeight: Int): Point {
-        require(backOffsetPx >= 0.0) { "backOffsetPx must be non-negative" }
+    fun padCentre(tip: Point, base: Point, fraction: Double, imageWidth: Int, imageHeight: Int): Point {
+        require(fraction in 0.0..1.0) { "fraction must lie in 0..1, was $fraction" }
         val dx = base.x - tip.x
         val dy = base.y - tip.y
         val length = hypot(dx, dy)
-        require(length > 0.0) { "tip and base must differ to define the finger axis" }
-        val x = tip.x + dx / length * backOffsetPx
-        val y = tip.y + dy / length * backOffsetPx
+        require(length > 0.0) { "tip and base must differ to define the phalanx" }
+        val x = tip.x + dx * fraction
+        val y = tip.y + dy * fraction
         return Point(
             x.coerceIn(0.0, (imageWidth - 1).toDouble()),
             y.coerceIn(0.0, (imageHeight - 1).toDouble()),
