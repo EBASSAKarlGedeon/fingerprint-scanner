@@ -95,4 +95,15 @@ class AutoRoiTest {
         assertTrue(hit.centreY in 800..1400) { "centred at ${hit.centreY}, expected inside the pad" }
         assertTrue(hit.coherence > 0.5) { "coherence ${hit.coherence} should say this is a pad" }
     }
+    @Test
+    fun `a pitch that would need an absurd window is capped, not believed`() {
+        // 40 px between ridges means the phone is centimetres from the pad: the derived window
+        // would be 1 396 px wide. The cap keeps the design window instead, and the gate then
+        // refuses the frame with a scale reason the operator can act on.
+        val image = ridges(1600, 1200, 40.0)
+        val box = AutoRoi.find(image)
+        assertTrue(box.width <= 650) { "crop width ${box.width}, expected the 650 px cap at most" }
+        assertTrue(box.height <= 1200)
+        assertTrue(box.left >= 0 && box.top >= 0)
+    }
 }
