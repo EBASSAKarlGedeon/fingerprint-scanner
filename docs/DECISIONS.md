@@ -358,3 +358,29 @@ daylight captures rather than moved by hand tonight.
 absolute gradients count contrast as much as focus, and this frame modulates only 2.4 grey levels
 out of 255. After equalisation the same frame measures 671 / 25.2 instead of 120.6 / 11.0. A gate
 whose refusal the extractor contradicts is measuring the wrong quantity.
+
+## D-032 — proposed: re-derive the four floors on the equalised scale
+**2026-12-07 · proposed · awaiting the owner**
+
+D-031 moved sharpness and ridge visibility onto the equalised patch. The numbers 120 / 15 / 6.0
+were measured on raw patches, so they no longer describe the quantity the gate now computes, and
+keeping them is not "keeping the thresholds": it is applying a raw-scale floor to an equalised
+number. The measurement that replaces them, on 19 real captures (thumb series, both hands with
+and without flash, the two office frames) with each patch also rendered at sigma 4 and sigma 6 of
+defocus:
+
+| Metric (equalised) | sharp: min .. median | defocus sigma 4: max | defocus sigma 6: max | proposed floor |
+| --- | --- | --- | --- | --- |
+| Laplacian variance | 193 .. 2 060 | 63.6 | 55.0 | **110** |
+| Tenengrad | 15.25 .. 48.4 | 18.8 | 13.7 | **13** |
+| Local contrast | 3.04 .. 9.6 | 7.2 | 5.0 | **2.5** |
+| Optical contrast (raw, unchanged) | 0.06 .. 0.79 | — | — | **0.15** |
+
+The Laplacian variance is the one metric that separates cleanly (63.6 against 193), so it carries
+the sharpness verdict; Tenengrad sits just under the weakest real sample to keep its role as a
+flat-region detector; local contrast does not separate defocus at all on the equalised scale and
+drops to a floor that only refuses a nearly flat patch. Pitch, spread and coherence keep their
+numbers: they were already measured on the equalised patch.
+
+*Why the floor is not 120* — because 120 is a raw-patch number and the quantity changed; leaving it
+there would refuse the weakest third of the samples that a human can read.

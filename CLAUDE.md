@@ -45,6 +45,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk               # on devi
 .\gradlew logcat                                                      # device log
 .\.venv\Scripts\python -m proto.cli extract <image>                   # prototype run
 powershell -ExecutionPolicy Bypass -File tools/check-links.ps1         # docs sane?
+.\gradlew :core:test --tests '*ReplayTest' -i                          # verdict on local-only/replay/*.pgm
 ```
 
 ## Layout and ownership
@@ -99,7 +100,7 @@ coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1
 CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
 pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session,
 `CaptureProcessor` (one frame in, refusal or finished artefacts out) and bilinear resampling —
-**64 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+**67 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
 pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
 Phase 4 is open: `app/` exists and runs on a Galaxy S21 Ultra (Android 15). It binds CameraX,
 opens on a hand choice (D-022), speaks French (D-023) and offers the torch, because the back
@@ -118,7 +119,11 @@ still as a PGM under `debug/` so it can be replayed on the bench.
 The owner's office photograph then showed the gate refusing a frame whose ridges were clean: absolute
 gradients count contrast as focus, so sharpness is now measured on the equalised patch and light on
 the raw one (D-031), and the crop width derived from the pitch is capped at 650 px so a pitch
-measured on a crease cannot triple the window (P-32).
+measured on a crease cannot triple the window (P-32). The refusal was then traced to a genuine port
+bug: the Kotlin Laplacian used the four-neighbour kernel while the calibration used OpenCV's
+ksize = 3 kernel, a factor of 9.11 that turned a floor of 120 into an effective 1 093 (P-33). The
+gate's pitch now comes from the equalised patch, like the extractor's, and a PGM replay puts any
+captured still through the real gate without the phone in the loop.
 **Not yet verified**: the still path itself — it compiles and its maths is tested, but no capture
 has gone through it on the device yet. That is tomorrow's daylight test, and the numbers to watch
 are the on-screen "fenêtre" line and the pitch the gate reports.

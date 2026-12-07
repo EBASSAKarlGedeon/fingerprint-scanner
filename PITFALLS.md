@@ -384,3 +384,17 @@ grew with the error. A derived value inherits every error of its input.
 cap keep the design window and let the gate refuse with a *scale* reason, which the operator can
 act on ("reculez"), instead of accepting a frame nobody can read. The multiscale search also
 lands the probe on the pad rather than near its edge (P-30), which is the real cure.
+## P-33 — A metric ported with another kernel is another metric
+**2026-12-07**
+
+**Symptom** — the Kotlin gate refused nearly every frame on Laplacian variance, including frames
+the prototype accepted, while the prototype's own number for the same patch passed its floor.
+
+**Cause** — `proto/metrics.py` calls `cv2.Laplacian(ksize=3)` (kernel `[[2,0,2],[0,-8,0],[2,0,2]]`)
+and the ported Kotlin carried the four-neighbour kernel (`-4` centre). On the same patch the two
+read **70.5 and 650.5**: a factor of **9.11**. The calibrated floor of 120 was thus an effective
+floor of about 1 093 in the units the gate was actually computing.
+
+**Countermeasure** — port the kernel, not the idea, and pin the produced number against a value
+measured with the reference implementation (the test asserts 2 866.215 and 163.198 on a synthetic
+pad). A threshold and a metric are one indivisible pair.
