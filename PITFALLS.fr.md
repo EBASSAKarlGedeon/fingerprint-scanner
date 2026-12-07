@@ -380,3 +380,18 @@ garder la fenêtre de conception et laisser la porte refuser avec une raison d'*
 laquelle l'opérateur peut agir (« reculez »), plutôt que d'accepter une image illisible. La
 recherche multi-échelles pose aussi la sonde sur la pulpe et non près de son bord (P-30), ce qui
 est le vrai remède.
+## P-33 — Une mesure portée avec un autre noyau est une autre mesure
+**2026-12-07**
+
+**Symptôme** — la porte Kotlin refusait presque toutes les images sur la variance du laplacien,
+y compris des images que le prototype acceptait, alors que le prototype passait son plancher sur
+la même découpe.
+
+**Cause** — `proto/metrics.py` appelle `cv2.Laplacian(ksize=3)` (noyau `[[2,0,2],[0,-8,0],[2,0,2]]`)
+et le port Kotlin portait le noyau à quatre voisins (centre `-4`). Sur la même découpe, les deux
+lisent **70,5 et 650,5** : un facteur **9,11**. Le plancher calibré à 120 était donc, dans les
+unités réellement calculées, un plancher d'environ 1 093.
+
+**Contremesure** — porter le noyau, pas l'idée, et épingler le nombre produit face à une valeur
+mesurée avec l'implémentation de référence (le test affirme 2 866,215 et 163,198 sur une pulpe
+synthétique). Un seuil et une mesure forment une paire indivisible.
