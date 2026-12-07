@@ -429,5 +429,6 @@ one binary model, `hand_landmarker.task`. Both serve D-030 and nothing else.
   hand-annotated frames already in `local-only/`, and the measured value is then recorded here.
   Until that measurement exists, the production search stays unchanged.
 
-*Open for the owner* — the offset calibration method: (a) a documented guess with logging on each
-capture, or (b) hand-annotation of existing frames. The engineer recommends (b).
+*Confirmed by the owner, 2026-12-07* — the dependency `tasks-vision:0.10.35` is approved in writing,
+and the offset is calibrated by **hand-annotation of existing frames** in `local-only/` (option b),
+not by a guess logged on each capture. The measured value is recorded here when it exists.
