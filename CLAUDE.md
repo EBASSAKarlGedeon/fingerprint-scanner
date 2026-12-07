@@ -100,7 +100,7 @@ coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1
 CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
 pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session,
 `CaptureProcessor` (one frame in, refusal or finished artefacts out) and bilinear resampling —
-**67 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+**69 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
 pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
 Phase 4 is open: `app/` exists and runs on a Galaxy S21 Ultra (Android 15). It binds CameraX,
 opens on a hand choice (D-022), speaks French (D-023) and offers the torch, because the back
@@ -123,7 +123,9 @@ measured on a crease cannot triple the window (P-32). The refusal was then trace
 bug: the Kotlin Laplacian used the four-neighbour kernel while the calibration used OpenCV's
 ksize = 3 kernel, a factor of 9.11 that turned a floor of 120 into an effective 1 093 (P-33). The
 gate's pitch now comes from the equalised patch, like the extractor's, and a PGM replay puts any
-captured still through the real gate without the phone in the loop.
+captured still through the real gate without the phone in the loop. The floors themselves were
+re-derived on the equalised scale from 19 real captures and their defocused copies (D-032):
+110 / 13 / 2.5, with light still read on the raw patch at 0.15.
 **Not yet verified**: the still path itself — it compiles and its maths is tested, but no capture
 has gone through it on the device yet. That is tomorrow's daylight test, and the numbers to watch
 are the on-screen "fenêtre" line and the pitch the gate reports.

@@ -30,10 +30,10 @@ class QualityGateTest {
         assertFalse(verdict.passed)
         assertEquals(
             listOf(
-                "blur: laplacian variance below 120.0",
-                "blur: tenengrad below 15.0",
-                "exposure: optical contrast below 0.15",
-                "exposure: local contrast below 6.0",
+                "blur: laplacian variance below " + GateThresholds.MEASURED.laplacianVariance,
+                "blur: tenengrad below " + GateThresholds.MEASURED.tenengrad,
+                "exposure: optical contrast below " + GateThresholds.MEASURED.opticalContrast,
+                "exposure: local contrast below " + GateThresholds.MEASURED.localContrast,
                 "ridges: no periodic structure found",
                 "regularity: ridge pitch varies too much across the frame",
             ),
@@ -49,6 +49,18 @@ class QualityGateTest {
             listOf("scale: ridge pitch 24.5 px outside 8.0..14.0 px"),
             verdict.reasons,
         )
+    }
+
+    @Test
+    fun `the raw calibration is kept for the record and is no longer the gate's profile`() {
+        val faint = ImageQuality(
+            laplacianVariance = 435.3,
+            tenengrad = 20.9,
+            opticalContrast = 0.25,
+            localContrast = 9.8,
+        )
+        assertFalse(QualityGate.evaluate(faint, RidgePitch(13.0, 0.19), GateThresholds.ARCHITECTURE).passed)
+        assertTrue(QualityGate.evaluate(faint, RidgePitch(13.0, 0.19), GateThresholds.MEASURED).passed)
     }
 
     @Test

@@ -113,10 +113,10 @@ sombre soit refusée au lieu d'être égalisée jusqu'à l'acceptation (D-031).
 
 | Contrôle | Mesure | Seuil provisoire | Détecte |
 | --- | --- | --- | --- |
-| Netteté | Variance du laplacien sur la ROI | `>= 120` | flou de mise au point, main hors du plan net |
-| Énergie de contour | Gradient moyen de Tenengrad | `>= 25` | zone plate, sans relief |
-| Certitude d'orientation | Rapport des valeurs propres du tenseur (OCL) | `>= 0.35` | absence de direction de crête |
-| Visibilité des crêtes | Contraste local moyen dans la ROI | `>= 18` niveaux | trop sombre, trop clair, hautes lumières brûlées |
+| Netteté | Variance du laplacien sur la ROI égalisée | `>= 110` | flou de mise au point, main hors du plan net |
+| Énergie de contour | Gradient moyen de Tenengrad sur la ROI égalisée | `>= 13` | zone plate, sans relief |
+| Certitude d'orientation (brut) | Rapport des valeurs propres du tenseur (OCL) | `>= 0.15` | pas de lumière sur la pulpe |
+| Visibilité des crêtes | Contraste local moyen sur la ROI égalisée | `>= 2.5` niveaux | découpe presque plate |
 | Couverture | ROI dans l'image et sur la peau | 100 % | doigt coupé au bord, fond dans la ROI |
 | Mouvement | Déplacement de la ROI entre deux images | `<= 0.5` px/image | main qui bouge pendant la pose |
 | Résolution | Période des crêtes en pixels | `8..14` px | main trop loin de la caméra |

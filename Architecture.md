@@ -107,10 +107,10 @@ into acceptance (D-031).
 
 | Check | Metric | Provisional threshold | Catches |
 | --- | --- | --- | --- |
-| Sharpness | Variance of the Laplacian on the ROI | `>= 120` | defocus, hand outside the focal plane |
-| Edge energy | Tenengrad mean gradient | `>= 25` | flat, featureless crops |
-| Orientation certainty | Structure-tensor eigenvalue ratio (OCL) | `>= 0.35` | no coherent ridge direction |
-| Ridge visibility | Mean local contrast inside the ROI | `>= 18` grey levels | too dark, too bright, blown highlights |
+| Sharpness | Variance of the Laplacian on the equalised ROI | `>= 110` | defocus, hand outside the focal plane |
+| Edge energy | Tenengrad mean gradient on the equalised ROI | `>= 13` | flat, featureless crops |
+| Orientation certainty (raw) | Structure-tensor eigenvalue ratio (OCL) | `>= 0.15` | no light reaching the pad |
+| Ridge visibility | Mean local contrast on the equalised ROI | `>= 2.5` grey levels | a nearly flat patch |
 | Coverage | ROI inside the frame and over skin | 100 % | finger cut by the border, background in ROI |
 | Motion | Inter-frame ROI displacement | `<= 0.5` px per frame | hand moving during exposure |
 | Resolution | Ridge period in pixels | `8..14` px | hand too far from the camera |
