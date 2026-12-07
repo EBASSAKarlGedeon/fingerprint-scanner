@@ -76,3 +76,10 @@ the operator actually has to be told.
 
 Yes. Solo project: the reviewer is the owner, and the review artifact is `Phase-N.md`, not a
 diff approval. Every commit is verified and pushed immediately, so `main` is always the truth.
+### Why is there a box around my fingertip, and why is it not exactly on the pad?
+
+The box is guidance (D-035), the way a camera app boxes a face: it comes from the hand landmarks
+and it grows and shrinks with the finger. It marks where the app thinks the pad is; it does not
+mean the shot is good, and the gate still refuses a frame that is blurry, dark or too close.
+For now it is anchored on the fingertip and steps a third of the phalanx toward the joint — a
+provisional offset, standing in until the number is calibrated on our own captures (D-030).

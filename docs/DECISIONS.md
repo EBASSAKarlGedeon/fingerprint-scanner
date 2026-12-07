@@ -434,3 +434,33 @@ one binary model, `hand_landmarker.task`. Both serve D-030 and nothing else.
 and the offset is calibrated by **hand-annotation of existing frames** in `local-only/` (option b),
 not by a guess logged on each capture. The owner also approved expressing the offset as a fraction of
 the phalanx (Q3, 2026-12-07). The measured value is recorded here when it exists.
+
+## D-035 � A guidance box around the pad, drawn from landmarks and settled by the gate
+**2026-12-07 � settled � owner**
+
+The live preview draws a box around the pad of the finger being captured, the way a camera app
+draws a box around a face. It says *where the pad is*, never *whether the shot is good*: the
+quality gate on the still keeps the verdict, exactly as D-020 and D-030 already rule.
+
+- **Production.** `PadBoxes.fromLandmarks` turns the tip and the joint behind it into a square
+  centred on the pad, `PadBoxes.SIDE_PER_PHALANX` (1.4) of the distal phalanx on each side, so a
+  hand that comes closer carries a bigger box. It runs inside the engine; the screen only draws.
+- **Preview, not the still.** Landmarks come from the analysis stream (720 x 540, D-030), at
+  256 px for the interpreter, every other analysed frame. That stream cannot show ridges
+  (P-27), so the box is a bearing, not a measurement.
+- **No hand, no box.** A box on bare table teaches distrust (owner, Q2, 2026-12-07). Two frames
+  in a row without a hand clear it; one miss does not, so it does not blink (P-08).
+- **Anchored now, calibrated later.** The owner (Q1, 2026-12-07) accepted a box anchored on the
+  fingertip with a **tentative** offset, 0.33 of the phalanx toward the joint, standing in until
+  D-030's calibration exists. The number is a constant in one place, and changing it is a change
+  of this decision, not a tweak.
+- **Smoothing.** `PadBoxes.SMOOTHING` (0.3 per frame) damps landmark jitter, so the box glides
+  instead of shaking. Provisional, like the ratio, until a device run says otherwise.
+- **Overlay.** Painted over the preview through the preview's own output transform, never into
+  the frame: a mark baked into a capture would end up in whatever the bench replays (P-35).
+
+*Rejected* � deciding on the still and showing the box only after a capture (it would be a
+replay, not a guide); drawing a measured frame outline from the coherence search on the analysis
+stream (that search is the still's job, and it costs 0.5 s on the JVM, D-028); a separate
+suppression list for landmarks that point at skin rather than a pad (D-030 already builds that
+protection into the seed, and the box inherits the same anchors).

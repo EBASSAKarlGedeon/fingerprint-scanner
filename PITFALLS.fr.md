@@ -453,3 +453,26 @@ d'articulation a battu une empreinte (P-36).
 l'ordre relatif dans une tuile, il n'invente pas de crêtes), et garder l'égalisation pour
 l'extracteur. Vérifier que le flou de gauche, qui cache visuellement l'empreinte, est bien refusé :
 variance du laplacien 86,9 à sigma 1,5, sous le plancher de 110.
+
+## P-38 — Le détecteur lit de l'ARGB, et l'aperçu a besoin d'une matrice, pas d'un espoir
+**2026-12-07**
+
+**Symptôme** — la première version du cadre de guidage (D-035) tournait, ne dessinait rien, et
+n'affichait aucune ligne avant la première passe de points clés ; le cadre était simplement absent.
+
+**Cause** — deux pièges distincts, tous deux silencieux. MediaPipe Tasks refuse un `Bitmap` en
+`RGB_565` que CameraX produit volontiers, donc la copie d'entrée doit être en ARGB (sinon l'appel
+lève une exception, que le moteur attrape et journalise). Et le cadre vit dans les coordonnées de
+l'*aperçu* : seul le `outputTransform` de l'aperçu (un `OutputTransform` CameraX, pas une
+`android.graphics.Matrix`) sait où l'image d'analyse atterrit à l'écran une fois la rotation et la
+découpe FILL_CENTER appliquées. Cette transformation n'existe qu'après les premières images de
+l'aperçu : la demander une seule fois, dans la factory, renvoie null pour toujours.
+
+**Contremesure** — le moteur publie les neuf valeurs de la transformation dans `UiState` dès que
+l'aperçu signale son premier état `IDLE` et à chaque montage, et le calque ne dessine pas tant
+qu'elles manquent. Chaque passe de points clés est journalisée avec sa durée : c'est le téléphone,
+pas la JVM, qui dit si 256 px une image sur deux sont tenables.
+**Vérification** — `./gradlew assembleDebug` vert, et la ligne `landmarks <ms> box <side>`
+obtenue par `adb logcat -s FingerprintScan`. Tant qu'un essai sur l'appareil ne dit pas le
+contraire, le cadre est compilé, pas prouvé.
+

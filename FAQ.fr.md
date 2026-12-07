@@ -81,3 +81,11 @@ l'interface est conçue une fois qu'on sait ce qu'il faut réellement dire à l'
 Oui. Projet solo : le relecteur est le propriétaire, et l'artefact de revue est `Phase-N.md`,
 pas une approbation de diff. Chaque commit est vérifié et poussé immédiatement, donc `main` est
 toujours la vérité.
+### Pourquoi un cadre autour de mon bout de doigt, et pourquoi pas pile sur la pulpe ?
+
+Le cadre est un guidage (D-035), comme ceux qu'une application d'appareil photo dessine autour
+d'un visage : il vient des points clés de la main et grandit ou rétrécit avec le doigt. Il indique
+où l'application croit que la pulpe est ; il ne veut pas dire que la photo est bonne, et la porte
+refuse toujours une image floue, sombre ou trop proche. Pour l'instant il est ancré sur le bout du
+doigt et recule d'un tiers de la phalange vers l'articulation : un décalage provisoire, le temps
+que le nombre soit calibré sur nos propres captures (D-030).
