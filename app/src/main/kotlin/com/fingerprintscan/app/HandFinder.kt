@@ -3,6 +3,7 @@ package com.fingerprintscan.app
 import android.content.Context
 import android.graphics.Bitmap
 import com.google.mediapipe.framework.image.BitmapImageBuilder
+import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
@@ -27,22 +28,38 @@ class HandFinder(context: Context) : AutoCloseable {
     )
 
     /**
-     * Returns the fingertip and the joint behind it for [finger], in pixels of [bitmap], or null when
-     * no hand is found. [bitmap] is read only; the caller keeps ownership.
+     * Returns the fingertip and the joint behind it for [finger], in pixels of a frame
+     * [frameWidth] x [frameHeight], or null when no hand is found. [bitmap] is read only; the caller
+     * keeps ownership.
+     *
+     * The frame is passed separately because the live path detects on a reduced copy (D-035): the
+     * landmarks are normalised to 0..1 of the bitmap, so they carry over to every size, and only
+     * the scale of the phalanx changes.
      */
-    fun locate(bitmap: Bitmap, finger: Finger): Pair<HandSeed.Point, HandSeed.Point>? {
-        val result = landmarker.detect(BitmapImageBuilder(bitmap).build())
-        val hand = result.landmarks().firstOrNull() ?: return null
+    fun locate(
+        bitmap: Bitmap,
+        finger: Finger,
+        frameWidth: Int = bitmap.width,
+        frameHeight: Int = bitmap.height,
+    ): Pair<HandSeed.Point, HandSeed.Point>? {
+        val hand = detect(bitmap) ?: return null
         val (tipIndex, baseIndex) = LANDMARKS.getValue(finger)
         val tip = hand[tipIndex]
         val base = hand[baseIndex]
-        return HandSeed.Point(tip.x().toDouble() * bitmap.width, tip.y().toDouble() * bitmap.height) to
-            HandSeed.Point(base.x().toDouble() * bitmap.width, base.y().toDouble() * bitmap.height)
+        return HandSeed.Point(tip.x().toDouble() * frameWidth, tip.y().toDouble() * frameHeight) to
+            HandSeed.Point(base.x().toDouble() * frameWidth, base.y().toDouble() * frameHeight)
     }
+
+    /**
+     * The 21 landmarks of the first hand found, normalised to 0..1 of [bitmap], or null when no
+     * hand is in the frame. [bitmap] must be ARGB: the interpreter does not read 565 bitmaps.
+     */
+    fun detect(bitmap: Bitmap): List<NormalizedLandmark>? =
+        landmarker.detect(BitmapImageBuilder(bitmap).build()).landmarks().firstOrNull()
 
     override fun close() = landmarker.close()
 
-    private companion object {
+    companion object {
         const val MODEL = "hand_landmarker.task"
 
         /** MediaPipe landmark indices: tip and the joint directly behind it, per finger. */
