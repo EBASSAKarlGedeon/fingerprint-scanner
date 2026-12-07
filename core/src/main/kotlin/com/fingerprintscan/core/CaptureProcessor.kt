@@ -26,7 +26,6 @@ class CaptureProcessor(
     )
 
     fun process(patch: GrayImage, finger: Finger, capturedAt: String): Outcome {
-        val plane = toPlane(patch)
         val enhanced = Clahe.apply(patch)
         val coherence = median(RidgeField.structureTensor(toPlane(enhanced)).coherence.values)
 
@@ -44,7 +43,10 @@ class CaptureProcessor(
             opticalContrast = raw.opticalContrast,
             localContrast = normalised.localContrast,
         )
-        val pitch = RidgePitch.measure(plane)
+        // The extractor measures its pitch on the equalised patch, so the gate asks the same
+        // question of the same image: on a raw, faint frame the periodicity is simply not there
+        // to find, and the gate then refuses a frame the extractor reads perfectly well.
+        val pitch = RidgePitch.measure(toPlane(enhanced))
         val verdict = QualityGate.evaluate(quality, pitch, thresholds, coherence)
         if (!verdict.passed) {
             return Outcome(false, verdict.reasons, quality, pitch, coherence)
