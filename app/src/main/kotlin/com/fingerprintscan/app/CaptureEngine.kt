@@ -1,6 +1,8 @@
 package com.fingerprintscan.app
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
 import android.util.Log
@@ -23,7 +25,10 @@ import com.fingerprintscan.core.CaptureProcessor
 import com.fingerprintscan.core.CaptureSession
 import com.fingerprintscan.core.Finger
 import com.fingerprintscan.core.GrayImage
+import com.fingerprintscan.core.PadBox
+import com.fingerprintscan.core.PadBoxes
 import com.fingerprintscan.core.Pgm
+import com.fingerprintscan.core.Point
 import com.fingerprintscan.core.QualityMetrics
 import com.fingerprintscan.core.Resample
 import java.io.ByteArrayInputStream
@@ -33,6 +38,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -50,6 +56,15 @@ data class UiState(
     val torch: Boolean = false,
     val metrics: String = "",
     val debugPath: String? = null,
+    /** The pad box in analysis-frame pixels (D-035): guidance, never a verdict. Null when none. */
+    val padBox: PadBox? = null,
+    /** How long the last landmark pass took, for the log. */
+    val landmarksMs: Long = 0,
+    /**
+     * The preview's output transform, row-major, once the first frames have streamed; null before.
+     * The screen needs it to place the pad box, and it exists only once the preview is running.
+     */
+    val previewMatrix: List<Float>? = null,
 )
 
 /**
@@ -65,6 +80,12 @@ class CaptureEngine(private val context: Context) {
     private companion object {
         /** Keep the decoded still next to the capture, for the bench. Turn off when it is not needed. */
         const val KEEP_STILL = true
+
+        /** Long side of the copy the landmarker reads, in pixels. */
+        const val LANDMARK_SIDE = 256
+
+        /** D-035: stands in for the calibrated pad offset until it is measured (D-030). */
+        const val TENTATIVE_PAD_FRACTION = 0.33
     }
 
     @Volatile private var session: CaptureSession? = null
@@ -82,12 +103,23 @@ class CaptureEngine(private val context: Context) {
     @Volatile private var camera: androidx.camera.core.Camera? = null
     @Volatile private var imageCapture: ImageCapture? = null
     @Volatile private var providersBound = false
+    @Volatile private var handFinder: HandFinder? = null
+    @Volatile private var padBox: PadBox? = null
+
+    /**
+     * The landmark pass runs on every other analysed frame, which is about 1.8 Hz here. It is
+     * slower than that on the device (see the log line), and a phone telling itself "no hand" this
+     * often while the owner holds one would only teach distrust.
+     */
+    private var boxFrames = 0L
+    @Volatile private var boxMisses = 0
 
     /** The hand is chosen by the owner before the first frame: five fingers of that hand (D-022). */
     fun start(leftHand: Boolean) {
         val started = CaptureSession(Finger.ofHand(left = leftHand))
         sessionId = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         session = started
+        padBox = null
         _state.value = UiState(
             choosing = false,
             finger = started.current,
@@ -98,6 +130,7 @@ class CaptureEngine(private val context: Context) {
 
     fun restart() {
         session = null
+        padBox = null
         _state.value = UiState(choosing = true)
     }
 
@@ -142,6 +175,16 @@ class CaptureEngine(private val context: Context) {
                 still,
             )
             camera?.cameraControl?.enableTorch(_state.value.torch)
+            previewView.outputTransform?.let { transform ->
+                _state.value = _state.value.copy(previewMatrix = transform.matrix.values())
+            }
+            previewView.previewStreamState.observe(lifecycleOwner) { stream ->
+                if (stream != PreviewView.StreamState.IDLE) return@observe
+                // The first frames are streamed: the screen can now place the guidance box.
+                previewView.outputTransform?.let { transform ->
+                    _state.value = _state.value.copy(previewMatrix = transform.matrix.values())
+                }
+            }
         }, ContextCompat.getMainExecutor(context))
     }
 
@@ -211,6 +254,8 @@ class CaptureEngine(private val context: Context) {
     fun stop() {
         analysisExecutor.shutdown()
         captureExecutor.shutdown()
+        handFinder?.close()
+        handFinder = null
     }
 
     private inner class FrameAnalyzer : ImageAnalysis.Analyzer {
@@ -236,6 +281,7 @@ class CaptureEngine(private val context: Context) {
         lastCheckAt = now
         val current = session ?: return
         val small = toGray(image, step = 4).rotated(image.imageInfo.rotationDegrees)
+        locatePad(image, small, current.current)
         val patch = Resample.resize(centreCrop(small), AutoRoi.OUT_WIDTH, AutoRoi.OUT_HEIGHT)
         val quality = QualityMetrics.measure(patch)
         val guidance = when {
@@ -260,7 +306,68 @@ class CaptureEngine(private val context: Context) {
             finger = current.current,
             accepted = current.accepted.size,
             total = current.accepted.size + current.remaining.size,
+            padBox = padBox,
         )
+    }
+
+    /**
+     * Puts the guidance box over the pad of the finger being captured (D-035).
+     *
+     * It runs [HandFinder] on a reduced copy of [small], which is the analysis frame already turned
+     * upright, so the box lives in a coordinates system the screen can map. That stream cannot show
+     * ridges (P-27), so the box says *where* the pad is and nothing about the shot: the gate still
+     * decides, on the still. What it *can* say is that the hand is gone, which is worth a box that
+     * disappears.
+     */
+    private fun locatePad(image: ImageProxy, upright: GrayImage, finger: Finger?) {
+        boxFrames++
+        if (finger == null) return
+        // Every other frame: the analysis loop runs at about 1.1 Hz (the 900 ms gate below).
+        if (boxFrames % 2L != 0L) return
+        val finder = handFinder ?: runCatching {
+            HandFinder(context).also { handFinder = it }
+        }.getOrElse { failure ->
+            Log.w("FingerprintScan", "hand landmarks unavailable: " + (failure.message ?: failure.toString()))
+            handFinder = null
+            return
+        }
+        val started = System.currentTimeMillis()
+        // 256 px on the long side: the landmarks answer "which part of the frame", and a smaller
+        // copy would only cost accuracy.
+        val scale = LANDMARK_SIDE.toDouble() / maxOf(upright.width, upright.height)
+        val width = maxOf(64, (upright.width * scale).roundToInt())
+        val height = maxOf(64, (upright.height * scale).roundToInt())
+        val frame = upright.toArgbBitmap(width, height)
+        val seen = finder.locate(frame, finger, upright.width, upright.height)
+        frame.recycle()
+        val elapsed = System.currentTimeMillis() - started
+
+        // D-030: the offset from the tip to the pad is calibrated on our own captures, never
+        // guessed. The tentative fraction the owner accepted (D-035) stands in until then.
+        val found = seen?.let { (tip, base) ->
+            PadBoxes.fromLandmarks(
+                Point(tip.x, tip.y),
+                Point(base.x, base.y),
+                fraction = TENTATIVE_PAD_FRACTION,
+                frameWidth = upright.width,
+                frameHeight = upright.height,
+            )
+        }
+        // A single frame without a hand is a miss, not a disappearance (P-08): the box is cleared
+        // after two in a row, so it does not blink while the owner holds still.
+        boxMisses = if (found == null) boxMisses + 1 else 0
+        padBox = if (found == null) {
+            if (boxMisses >= 2) null else padBox
+        } else {
+            padBox?.let { PadBoxes.smoothed(it, found) } ?: found
+        }
+        Log.i(
+            "FingerprintScan",
+            "landmarks " + elapsed + " ms " + (if (found == null) "no hand" else "box " + found.side.roundToInt()),
+        )
+        // The screen reads the box from the state it already redraws, so the landmarks do not need
+        // a channel of their own.
+        _state.value = _state.value.copy(padBox = padBox, landmarksMs = elapsed)
     }
 
     private fun runCapture(image: ImageProxy) {
@@ -390,6 +497,27 @@ class CaptureEngine(private val context: Context) {
         }
     } catch (missing: Exception) {
         0
+    }
+
+    /** The nine values of [matrix], row-major, as the screen cannot hold an Android object. */
+    private fun Matrix.values(): List<Float> {
+        val flat = FloatArray(9)
+        getValues(flat)
+        return flat.toList()
+    }
+
+    /** A grey plane as an ARGB bitmap of [width] x [height], which is what the landmarker reads. */
+    private fun GrayImage.toArgbBitmap(width: Int, height: Int): Bitmap {
+        val pixels = IntArray(width * height)
+        for (y in 0 until height) {
+            val sy = (y.toDouble() * this.height / height).toInt().coerceIn(0, this.height - 1)
+            for (x in 0 until width) {
+                val sx = (x.toDouble() * this.width / width).toInt().coerceIn(0, this.width - 1)
+                val v = grey(sx, sy)
+                pixels[y * width + x] = 0xFF000000.toInt() or (v shl 16) or (v shl 8) or v
+            }
+        }
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
     }
 
     /** Centre crop with the 3:4 aspect of the output contract, clamped to the frame. */

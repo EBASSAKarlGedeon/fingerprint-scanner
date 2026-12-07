@@ -1,6 +1,8 @@
 package com.fingerprintscan.app
 
+import android.graphics.Matrix
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,14 +24,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.fingerprintscan.core.PadBox
 
 /**
  * One screen: what the camera sees, which finger to present, what the gate thinks right now, and
@@ -58,6 +70,9 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
                         }
                     },
                 )
+                // The box is drawn over the preview, never in it: a guidance mark baked into the
+                // frame would end up in whatever the bench replays (P-35).
+                PadBoxOverlay(state.padBox, state.previewMatrix)
             } else {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color(0xFF202020)),
@@ -139,6 +154,56 @@ fun CaptureScreen(engine: CaptureEngine, cameraGranted: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The box around the pad of the finger being captured (D-035), placed where a camera app places a
+ * face box: around what the owner should present.
+ *
+ * The drawing itself is in view pixels, because the preview is FILL_CENTER: the analysis frame is
+ * mapped into the view with the same rule, centre crop, and the preview's output transform then
+ * carries it to the pixels the camera actually displays (rotation and mirroring included). An
+ * upright analysis frame is exactly what that transform expects.
+ */
+@Composable
+private fun PadBoxOverlay(box: PadBox?, previewMatrix: List<Float>?) {
+    // The overlay is laid out above the preview, so it is switched on before the view is created,
+    // and the transform only exists once the preview has streamed its first frames (D-035: no hand,
+    // no box; the preview not started yet, no box either).
+    if (box == null || previewMatrix == null) return
+    val placed = remember(previewMatrix) { Matrix().apply { setValues(previewMatrix.toFloatArray()) } }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val frameWidth = box.frameWidth.toFloat()
+            val frameHeight = box.frameHeight.toFloat()
+            val scale = maxOf(size.width / frameWidth, size.height / frameHeight)
+            val shiftX = (size.width - frameWidth * scale) / 2f
+            val shiftY = (size.height - frameHeight * scale) / 2f
+            val left = box.left.toFloat() * scale + shiftX
+            val top = box.top.toFloat() * scale + shiftY
+            val side = box.side.toFloat() * scale
+            val corners = floatArrayOf(
+                left, top,
+                left + side, top,
+                left + side, top + side,
+                left, top + side,
+            )
+            placed.mapPoints(corners)
+            val shape = Path().apply {
+                moveTo(corners[0], corners[1])
+                lineTo(corners[2], corners[3])
+                lineTo(corners[4], corners[5])
+                lineTo(corners[6], corners[7])
+                close()
+            }
+            drawPath(shape, color = Color(0x3369F0AE), style = Fill)
+            drawPath(
+                path = shape,
+                color = Color(0xFF69F0AE),
+                style = Stroke(width = 4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 7.dp.toPx()))),
+            )
         }
     }
 }
