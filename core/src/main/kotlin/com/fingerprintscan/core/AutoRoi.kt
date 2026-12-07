@@ -58,6 +58,12 @@ object AutoRoi {
      */
     const val MIN_PAD_COHERENCE = 0.35
 
+    /** Below this the crop shows no pad at all, and the window keeps its default size. */
+    private const val MIN_CROP_WIDTH = 96
+
+    /** About 1.5 x the design width of 430 px: past this, the pitch was measured on skin, not ridges. */
+    private const val MAX_CROP_WIDTH = 650
+
     /** A median needs a sample, not the whole window: this caps the sort at about 4 000 values. */
     private const val MEDIAN_POINTS = 4096
 
@@ -116,34 +122,43 @@ object AutoRoi {
      */
     fun find(image: GrayImage): RoiBox {
         val hit = search(image)
-        if (hit.coherence < MIN_PAD_COHERENCE) {
-            return RoiBox(0, 0, min(OUT_WIDTH, image.width), min(OUT_HEIGHT, image.height))
-        }
+        if (hit.coherence < MIN_PAD_COHERENCE) return defaultBox(image)
         val probe = min(256, min(image.width, image.height))
         val px = (hit.centreX - probe / 2).coerceIn(0, max(0, image.width - probe))
         val py = (hit.centreY - probe / 2).coerceIn(0, max(0, image.height - probe))
-        var period = periodAt(image, px, py, probe)
-        if (period <= 0.0) period = TARGET_PERIOD
+        val measured = periodAt(image, px, py, probe)
+        val sourcePitch = if (measured > 0.0) measured else TARGET_PERIOD
+        var box = boxAround(image, hit.centreX, hit.centreY, widthFor(image, sourcePitch))
 
-        var box = RoiBox(0, 0, min(OUT_WIDTH, image.width), min(OUT_HEIGHT, image.height))
-        repeat(4) {
-            val tallest = (image.height * OUT_WIDTH.toDouble() / OUT_HEIGHT).roundToInt()
-            val cropWidth = (OUT_WIDTH * period / TARGET_PERIOD)
-                .roundToInt()
-                .coerceIn(96, min(image.width, tallest))
-            val cropHeight = (cropWidth * OUT_HEIGHT.toDouble() / OUT_WIDTH).roundToInt()
-                .coerceAtMost(image.height)
-            val left = (hit.centreX - cropWidth / 2).coerceIn(0, max(0, image.width - cropWidth))
-            val top = (hit.centreY - cropHeight / 2).coerceIn(0, max(0, image.height - cropHeight))
-            box = RoiBox(left, top, cropWidth, cropHeight)
-            val inside = periodAt(image, left, top, cropWidth, cropHeight)
-            if (inside <= 0.0) return@repeat
-            val landed = inside * OUT_WIDTH / cropWidth
-            if (abs(landed - TARGET_PERIOD) <= 0.6) return box
-            period = inside
+        // One correction: the pitch measured *inside* the crop is the one that decides whether the
+        // window is right, and a pitch measured on a crease outside it is what made a 943 px window
+        // out of a pad that needed 430.
+        val inside = periodAt(image, box.left, box.top, box.width, box.height)
+        if (inside > 0.0 && abs(inside * OUT_WIDTH / box.width - TARGET_PERIOD) > 0.6) {
+            box = boxAround(image, hit.centreX, hit.centreY, widthFor(image, inside))
         }
         return box
     }
+
+    /** The width that would put one ridge at [TARGET_PERIOD] px, inside the limits. */
+    private fun widthFor(image: GrayImage, sourcePitch: Double): Int {
+        val tallest = (image.height * OUT_WIDTH.toDouble() / OUT_HEIGHT).roundToInt()
+        return (OUT_WIDTH * sourcePitch / TARGET_PERIOD)
+            .roundToInt()
+            .coerceIn(MIN_CROP_WIDTH, MAX_CROP_WIDTH)
+            .coerceAtMost(min(image.width, tallest))
+    }
+
+    private fun boxAround(image: GrayImage, centreX: Int, centreY: Int, width: Int): RoiBox {
+        val w = width.coerceIn(1, image.width)
+        val h = (w * OUT_HEIGHT.toDouble() / OUT_WIDTH).roundToInt().coerceIn(1, image.height)
+        val left = (centreX - w / 2).coerceIn(0, max(0, image.width - w))
+        val top = (centreY - h / 2).coerceIn(0, max(0, image.height - h))
+        return RoiBox(left, top, w, h)
+    }
+
+    private fun defaultBox(image: GrayImage): RoiBox =
+        RoiBox(0, 0, min(OUT_WIDTH, image.width), min(OUT_HEIGHT, image.height))
 
     private class Hit(val column: Int, val row: Int, val score: Double)
 
