@@ -99,7 +99,7 @@ coherence; D-019 block cut). In `core/` (pure Kotlin, JVM only): quality gate, 1
 CLAHE, structure tensor, Gabor bank, block-wise binarisation, closing, Zhang-Suen thinning, spur
 pruning, pitch measurement, `RidgeExtractor` orchestration, the JSON sidecar, the capture session,
 `CaptureProcessor` (one frame in, refusal or finished artefacts out) and bilinear resampling —
-**60 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
+**61 JVM tests green**. The Kotlin port reproduces the prototype on a real patch: orientation 47.53° vs 47.50°,
 pitch 13 vs 12 px, skeleton 14 620 vs 14 007 px.
 Phase 4 is open: `app/` exists and runs on a Galaxy S21 Ultra (Android 15). It binds CameraX,
 opens on a hand choice (D-022), speaks French (D-023) and offers the torch, because the back
@@ -111,6 +111,10 @@ one ridge lands near 11 px (D-026, `AutoRoi`, tested). The preview stream is gui
 `CaptureSession` (core, tested) is what makes "one finger at a time, advance until complete" true
 by construction, and MediaPipe landmarks are still deferred (D-024) until the still path has been
 exercised in daylight.
+The first still capture also measured the search itself: scoring 315 overlapping tiles rebuilds the
+structure tensor at every tile and took 155 s, so the search is now a cascade of three sizes that
+answers the same question in 0.5 s on the JVM (P-30, D-028). Every capture also keeps its decoded
+still as a PGM under `debug/` so it can be replayed on the bench.
 **Not yet verified**: the still path itself — it compiles and its maths is tested, but no capture
 has gone through it on the device yet. That is tomorrow's daylight test, and the numbers to watch
 are the on-screen "fenêtre" line and the pitch the gate reports.

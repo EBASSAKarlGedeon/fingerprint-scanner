@@ -33,15 +33,23 @@ data class RoiSearch(val coherence: Double, val centreX: Int, val centreY: Int)
  * every [TARGET_PERIOD] px, which is the scale the gate and the Gabor bank are calibrated on. The
  * period is measured inside the crop and the box is refined until the resampled period stops
  * moving.
+ *
+ * ## Why this is a cascade and not a sweep
+ *
+ * The first version scored every 256 px tile of a 12 MP still, with a 50 % overlap, and recomputed
+ * the tensor for each one. On the phone that was 155 seconds for a single capture (2026-12-07):
+ * overlapping tiles square the smoothing work, and the smoothing is the cost.
+ *
+ * So the frame is now searched the way a person looks at it — glance, then look closer. A quarter
+ * sized copy answers "which part of the frame", a half sized crop of that answer refines it, and a
+ * single full resolution tile gives the honest number the caller reports. Each stage computes its
+ * coherence field once for the whole stage and takes medians of it, so no pixel is smoothed twice.
  */
 object AutoRoi {
 
     const val OUT_WIDTH = 384
     const val OUT_HEIGHT = 512
     const val TARGET_PERIOD = 11.0
-
-    /** Search cost control: every [STRIDE]th sample of coherence is enough for a median. */
-    private const val STRIDE = 2
 
     /**
      * Below this median coherence the frame holds no pad, and deriving a crop width from a pitch
@@ -50,65 +58,53 @@ object AutoRoi {
      */
     const val MIN_PAD_COHERENCE = 0.35
 
-    fun search(image: GrayImage, tile: Int = 256, maxSide: Int = 3000): RoiSearch {
+    /** A median needs a sample, not the whole window: this caps the sort at about 4 000 values. */
+    private const val MEDIAN_POINTS = 4096
+
+    fun search(image: GrayImage, tile: Int = 256, maxSide: Int = 4096): RoiSearch {
         require(image.width >= 16 && image.height >= 16) { "an image this small has no pad in it" }
-        val scale = min(1.0, maxSide.toDouble() / max(image.width, image.height))
-        val small = if (scale < 1.0) {
-            Resample.resize(
-                image,
-                (image.width * scale).roundToInt().coerceAtLeast(16),
-                (image.height * scale).roundToInt().coerceAtLeast(16),
-            )
-        } else {
-            image
-        }
-        val size = min(tile, min(small.width, small.height))
-        val step = max(size / 2, 1)
+        val work = reduceTo(image, maxSide)
+        val scaleX = work.width.toDouble() / image.width
+        val scaleY = work.height.toDouble() / image.height
+        val probe = min(tile, min(work.width, work.height))
 
-        fun score(x: Int, y: Int): Double {
-            val window = Clahe.apply(Resample.crop(small, x, y, size, size))
-            val plane = FloatPlane.of(window.width, window.height) { i, j -> window.grey(i, j) / 255f }
-            return median(RidgeField.structureTensor(plane).coherence.values)
-        }
+        // Stage one: a quarter sized glance at the whole frame.
+        val coarseFactor = if (min(work.width, work.height) >= 4 * probe) 4 else 2
+        val coarse = decimate(work, coarseFactor)
+        val coarseProbe = max(16, probe / coarseFactor).coerceAtMost(min(coarse.width, coarse.height))
+        val coarseStep = max(4, coarseProbe / 2)
+        val coarseHit = bestWindow(
+            field = RidgeField.coherencePlane(planeOf(coarse)),
+            size = coarseProbe,
+            step = coarseStep,
+        )
+        var centreX = (coarseHit.column + coarseProbe / 2.0) * coarseFactor
+        var centreY = (coarseHit.row + coarseProbe / 2.0) * coarseFactor
 
-        var best = -1.0
-        var bestX = 0
-        var bestY = 0
-        var y = 0
-        while (y + size <= small.height) {
-            var x = 0
-            while (x + size <= small.width) {
-                val value = score(x, y)
-                if (value > best) {
-                    best = value
-                    bestX = x
-                    bestY = y
-                }
-                x += step
-            }
-            y += step
-        }
-        // The coarse grid can be half a tile out; the crop is centred on this point, so walk in.
-        var reach = step
-        while (reach >= 16) {
-            for (dy in -1..1) {
-                for (dx in -1..1) {
-                    val x = bestX + dx * reach
-                    val y = bestY + dy * reach
-                    if (x < 0 || y < 0 || x + size > small.width || y + size > small.height) continue
-                    val value = score(x, y)
-                    if (value > best) {
-                        best = value
-                        bestX = x
-                        bestY = y
-                    }
-                }
-            }
-            reach /= 2
-        }
-        val centreX = ((bestX + size / 2.0) / scale).roundToInt().coerceIn(0, image.width - 1)
-        val centreY = ((bestY + size / 2.0) / scale).roundToInt().coerceIn(0, image.height - 1)
-        return RoiSearch(best, centreX, centreY)
+        // Stage two: the neighbourhood of that answer, at half size.
+        val regionSize = min(3 * probe, min(work.width, work.height))
+        val left = (centreX - regionSize / 2.0).roundToInt().coerceIn(0, work.width - regionSize)
+        val top = (centreY - regionSize / 2.0).roundToInt().coerceIn(0, work.height - regionSize)
+        val half = decimate(Resample.crop(work, left, top, regionSize, regionSize), 2)
+        val halfProbe = max(16, probe / 2).coerceAtMost(min(half.width, half.height))
+        val halfHit = bestWindow(
+            field = RidgeField.coherencePlane(planeOf(half)),
+            size = halfProbe,
+            step = max(4, halfProbe / 4),
+        )
+        centreX = left + (halfHit.column + halfProbe / 2.0) * 2
+        centreY = top + (halfHit.row + halfProbe / 2.0) * 2
+
+        // Stage three: one full resolution tile, so the reported number is the real one.
+        val fx = (centreX - probe / 2.0).roundToInt().coerceIn(0, work.width - probe)
+        val fy = (centreY - probe / 2.0).roundToInt().coerceIn(0, work.height - probe)
+        val full = RidgeField.coherencePlane(planeOf(Resample.crop(work, fx, fy, probe, probe)))
+        val offsets = sampleOffsets(probe, full.width)
+        val score = medianOf(full, 0, 0, offsets)
+
+        val resultX = ((fx + probe / 2.0) / scaleX).roundToInt().coerceIn(0, image.width - 1)
+        val resultY = ((fy + probe / 2.0) / scaleY).roundToInt().coerceIn(0, image.height - 1)
+        return RoiSearch(score, resultX, resultY)
     }
 
     /**
@@ -149,6 +145,98 @@ object AutoRoi {
         return box
     }
 
+    private class Hit(val column: Int, val row: Int, val score: Double)
+
+    private fun bestWindow(field: FloatPlane, size: Int, step: Int): Hit {
+        val side = size.coerceAtMost(min(field.width, field.height))
+        val offsets = sampleOffsets(side, field.width)
+        var best = -1.0
+        var bestX = 0
+        var bestY = 0
+        var y = 0
+        while (y + side <= field.height) {
+            var x = 0
+            while (x + side <= field.width) {
+                val value = medianOf(field, x, y, offsets)
+                if (value > best) {
+                    best = value
+                    bestX = x
+                    bestY = y
+                }
+                x += step
+            }
+            y += step
+        }
+        return Hit(bestX, bestY, best)
+    }
+
+    /** Offsets of an evenly spread grid over a square window: a median needs a sample, not a sort of everything. */
+    private fun sampleOffsets(size: Int, stride: Int): IntArray {
+        val step = max(1, size * size / MEDIAN_POINTS).let { Math.sqrt(it.toDouble()).toInt().coerceAtLeast(1) }
+        val offsets = ArrayList<Int>(MEDIAN_POINTS)
+        var dy = 0
+        while (dy < size) {
+            var dx = 0
+            while (dx < size) {
+                offsets.add(dy * stride + dx)
+                dx += step
+            }
+            dy += step
+        }
+        return offsets.toIntArray()
+    }
+
+    private fun medianOf(field: FloatPlane, x: Int, y: Int, offsets: IntArray): Double {
+        val base = y * field.width + x
+        val sample = FloatArray(offsets.size)
+        for (i in offsets.indices) sample[i] = field.values[base + offsets[i]]
+        sample.sort()
+        return sample[sample.size / 2].toDouble()
+    }
+
+    /**
+     * A frame larger than [maxSide] is analysed smaller.
+     *
+     * Reducing by a whole factor is a box average and costs a fraction of the bilinear resample;
+     * a 12 MP still is 4000 px tall, which is under the cap, so the common case does no resampling
+     * at all — that resample alone was half the search's running time (2026-12-07).
+     */
+    private fun reduceTo(image: GrayImage, maxSide: Int): GrayImage {
+        val largest = max(image.width, image.height)
+        if (largest <= maxSide) return image
+        val factor = (largest + maxSide - 1) / maxSide
+        if (factor >= 2) return decimate(image, factor)
+        return Resample.resize(
+            image,
+            max(16, (image.width * maxSide.toDouble() / largest).roundToInt()),
+            max(16, (image.height * maxSide.toDouble() / largest).roundToInt()),
+        )
+    }
+
+    /** Box average: the search needs to know where the pad is, not what its ridges look like. */
+    private fun decimate(image: GrayImage, factor: Int): GrayImage {
+        if (factor <= 1) return image
+        val width = image.width / factor
+        val height = image.height / factor
+        require(width >= 2 && height >= 2) { "a ${image.width} x ${image.height} frame cannot be reduced by $factor" }
+        return GrayImage.of(width, height) { x, y ->
+            var sum = 0
+            var dy = 0
+            while (dy < factor) {
+                var dx = 0
+                while (dx < factor) {
+                    sum += image.grey(x * factor + dx, y * factor + dy)
+                    dx++
+                }
+                dy++
+            }
+            sum / (factor * factor)
+        }
+    }
+
+    private fun planeOf(image: GrayImage): FloatPlane =
+        FloatPlane.of(image.width, image.height) { x, y -> image.grey(x, y) / 255f }
+
     private fun periodAt(image: GrayImage, left: Int, top: Int, width: Int, height: Int = width): Double {
         val h = min(height, image.height - top)
         val w = min(width, image.width - left)
@@ -156,15 +244,5 @@ object AutoRoi {
         val crop = Clahe.apply(Resample.crop(image, left, top, w, h))
         val plane = FloatPlane.of(crop.width, crop.height) { x, y -> crop.grey(x, y) / 255f }
         return RidgePitch.measure(plane).periodPx
-    }
-
-    private fun median(values: FloatArray): Double {
-        var count = 0
-        for (i in values.indices step STRIDE) count++
-        val sample = DoubleArray(count)
-        var index = 0
-        for (i in values.indices step STRIDE) sample[index++] = values[i].toDouble()
-        sample.sort()
-        return sample[sample.size / 2]
     }
 }

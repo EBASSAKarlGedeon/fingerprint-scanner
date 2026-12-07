@@ -65,26 +65,43 @@ object Filters {
         }
         for (i in kernel.indices) kernel[i] = (kernel[i] / total).toFloat()
 
+        // The interior is nine tenths of the pixels and needs no border check at all; clamping
+        // every tap through `clamped` made the blur the most expensive step of the tensor.
+        val width = plane.width
+        val height = plane.height
         val horizontal = FloatArray(plane.size)
-        for (y in 0 until plane.height) {
-            for (x in 0 until plane.width) {
+        for (y in 0 until height) {
+            val row = y * width
+            for (x in 0 until width) {
                 var sum = 0.0f
-                for (i in -radius..radius) sum += kernel[i + radius] * plane.clamped(x + i, y)
-                horizontal[y * plane.width + x] = sum
+                if (x >= radius && x < width - radius) {
+                    for (i in -radius..radius) sum += kernel[i + radius] * plane.values[row + x + i]
+                } else {
+                    for (i in -radius..radius) sum += kernel[i + radius] * plane.clamped(x + i, y)
+                }
+                horizontal[row + x] = sum
             }
         }
         val out = FloatArray(plane.size)
-        for (y in 0 until plane.height) {
-            for (x in 0 until plane.width) {
+        for (y in 0 until height) {
+            for (x in 0 until width) {
                 var sum = 0.0f
-                for (i in -radius..radius) {
-                    val yy = (y + i).coerceIn(0, plane.height - 1)
-                    sum += kernel[i + radius] * horizontal[yy * plane.width + x]
+                if (y >= radius && y < height - radius) {
+                    var index = (y - radius) * width + x
+                    for (i in -radius..radius) {
+                        sum += kernel[i + radius] * horizontal[index]
+                        index += width
+                    }
+                } else {
+                    for (i in -radius..radius) {
+                        val yy = (y + i).coerceIn(0, height - 1)
+                        sum += kernel[i + radius] * horizontal[yy * width + x]
+                    }
                 }
-                out[y * plane.width + x] = sum
+                out[y * width + x] = sum
             }
         }
-        return FloatPlane(plane.width, plane.height, out)
+        return FloatPlane(width, height, out)
     }
 
     /** Sobel 3 x 3 gradients, positive x to the right and positive y downwards. */

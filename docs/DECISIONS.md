@@ -291,3 +291,17 @@ not move to admit a frame that got through on light alone.
 *Why* — the first device test happened at night under room light and the gate correctly refused
 what it saw. A threshold lowered to make a dark frame pass would admit exactly the samples D-017
 exists to refuse; lighting is a camera setting, not a quality criterion.
+
+## D-028 — The pad search is a cascade, not a sweep of every tile
+**2026-12-07 · settled · owner**
+
+The still is searched at three sizes: a quarter-size glance over the whole frame, a half-size crop
+of that answer, then one full-resolution tile that reports the coherence the caller reads. Each
+stage builds its coherence field once and takes medians of that field, so no pixel is smoothed
+twice. Every capture also keeps its decoded still as a PGM under `debug/`, so a measurement can be
+replayed offline instead of costing another capture by hand.
+
+*Why* — the single-level sweep took **155 s** for one capture on the device (`roi 155022 ms`,
+2026-12-07): 315 overlapping 256 px tiles, each rebuilding the structure tensor. Asked of the same
+pixels as a cascade, the question costs 0.5 s on the JVM. The owner picked this over waiting for
+MediaPipe, because a capture that takes three minutes hides every other defect.

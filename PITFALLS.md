@@ -327,3 +327,26 @@ can still show the last drawn frame.
 **Countermeasure** — before trusting any automated tap, check the power state and wake the phone
 (`adb shell input keyevent 224`), then unlock it by hand: a PIN cannot be injected. Keep it awake
 with `adb shell svc power stayon true` during a test run.
+
+## P-30 — Scoring overlapping tiles rebuilds the tensor, and that is where the time goes
+**2026-12-07**
+
+**Symptom** — one capture took a little over three minutes: the log said
+`capture 3000x4000 decode 1459 ms roi 155022 ms extract 3865 ms`. The search for the pad, not the
+ridge extraction, was the whole cost.
+
+**Cause** — the search scored every 256 px tile of the still with a 50 % overlap (315 tiles) and
+ran `structureTensor` on each one. The tensor smooths three gradient products with a Gaussian, so
+neighbouring tiles repeat the same smoothing on the same pixels: the work grows with the *number of
+tiles*, not with the number of pixels. Two things made it worse: the search resampled the frame to
+honour a 3000 px cap, a 587 ms bilinear pass for nothing on a 4000 px still, and each tile sorted
+its whole coherence window to take a median.
+
+**Countermeasure** — search in a cascade (D-028): one coherence field for a quarter-size copy of
+the whole frame, one for a half-size crop of the answer, one full-resolution tile for the reported
+number. Take medians from a subsampled grid instead of sorting the window, skip the orientation
+field when only coherence is wanted, and raise the size cap so a 12 MP still is not resampled at
+all. 14.3 s → 0.48 s on the JVM for the same frame and the same answer.
+
+**Verify** — `AutoRoiBenchTest` (temporary) timed the old and the new path on a synthetic 12 MP
+frame; on the device, the same log line must now show `roi` in the low seconds.
