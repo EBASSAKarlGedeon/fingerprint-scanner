@@ -409,3 +409,25 @@ right scale; they are not separated by contrast, 1 bit, or focus.
 amplified into a flat wash (P-37). Both were checked against the threshold set the gate now uses:
 the left-side blur measures a Laplacian variance of 86.9 at sigma 1.5, under the floor of 110,
 so it is *already* refused.
+
+## D-034 — MediaPipe Tasks Vision finds the fingertip; the offset to the pad is calibrated, not guessed
+**2026-12-07 · settled · owner**
+
+The app adds one dependency, `com.google.mediapipe:tasks-vision:0.10.35` (with `tasks-core`), and
+one binary model, `hand_landmarker.task`. Both serve D-030 and nothing else.
+
+- **Dependency.** The Tasks Vision artifact is resolved from Google's Maven
+  (`dl.google.com/android/maven2`); Maven Central does not carry it. 0.10.35 is the newest 0.10.x
+  release and compiles against the wrapper; the newest overall, 1.3.0, is not adopted without the
+  owner's decision.
+- **Model.** `hand_landmarker.task` (float16, SHA-256 `fbc2a300…7cde1`) is git-ignored and fetched
+  by `tools/fetch-models.mjs`, which checks the checksum before any download (D-011).
+- **Role.** `app/.../HandFinder` returns the tip and the joint behind it for the chosen finger.
+  `HandSeed.padCentre` steps back from the tip by a **required** offset, and `AutoRoi.findNear`
+  searches from that seed. Landmarks never decide sharpness; the gate still does.
+- **Offset.** No default exists in code. The offset is measured on accepted captures, or on
+  hand-annotated frames already in `local-only/`, and the measured value is then recorded here.
+  Until that measurement exists, the production search stays unchanged.
+
+*Open for the owner* — the offset calibration method: (a) a documented guess with logging on each
+capture, or (b) hand-annotation of existing frames. The engineer recommends (b).
