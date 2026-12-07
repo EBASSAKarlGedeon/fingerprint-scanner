@@ -398,3 +398,44 @@ floor of about 1 093 in the units the gate was actually computing.
 **Countermeasure** — port the kernel, not the idea, and pin the produced number against a value
 measured with the reference implementation (the test asserts 2 866.215 and 163.198 on a synthetic
 pad). A threshold and a metric are one indivisible pair.
+## P-34 — Every attempt is extracted and written before it is judged
+**2026-12-07**
+
+**Symptom** — three committed attempts cost `extract` 1 650, 2 176 and 2 198 ms for a payload of
+none, because all three were refused.
+
+**Cause** — `CaptureEngine` calls `RidgeExtractor` before `QualityGate`: the gate inherits the
+extractor's pitch and coherence, so the order looked natural. It means a full Gabor bank, a
+binarisation, a thinning and a 1-bit PNG are paid for on a frame nobody will keep, on the
+operator's time, every time.
+
+**Countermeasure** — judge first with what is already computed (sharpness, light, the pitch and
+the coherence the search and the tensor produce), and extract only on acceptance. A refusal should
+cost the search plus a few metrics, nothing more.
+
+## P-35 — A frame kept for the bench carries the UI text, not the verdict
+**2026-12-07**
+
+**Symptom** — the frame beside the still holds `aperçu : net 0 · tén 0 · ocl 0.33 · contr 0.0`:
+an on-screen line captured before the numbers were copied into the snapshot, so it says nothing
+about the capture it belongs to.
+
+**Cause** — `keepStill` reads the screen state, and the screen state publishes before the
+measurement.
+
+**Countermeasure** — write the verdict with the frame: every reason, in the order the gate emits
+them, plus the numbers the gate actually decided on.
+
+## P-36 — The search answers "most coherent", and a knuckle is more coherent than a pad
+**2026-12-07**
+
+**Symptom** — on a 12 MP still whose pad carries a textbook arch, the crop landed on skin beside
+the finger, twice, and once on the frame's top-left corner when no tile cleared the threshold.
+
+**Cause** — ridge flow is what the structure tensor likes, and on a desk-lit finger the knuckle
+folds are dark and sharp while the pad is a pale wash: coherence 0.54 for skin fold, and a
+quarter-size glance that sees neither finds nothing at all.
+
+**Countermeasure** — decide after the owner's structural question (D-033): the camera is what
+sees the ridges, so the frame should not have to choose between a pad and a knuckle. Until then,
+the measured coherence is reported with the refusal instead of being trusted silently.

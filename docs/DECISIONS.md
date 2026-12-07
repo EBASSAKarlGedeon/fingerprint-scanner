@@ -390,3 +390,25 @@ from. The owner's office photograph, refused four times this morning, passes wit
 skeleton. What has to replace this table next is a **daylight device capture**: the samples here
 are phone photographs of a hand, not the phone looking at its own finger at 15 cm.
 there would refuse the weakest third of the samples that a human can read.
+
+## D-033 — proposed: the stand camera is what sees the ridges
+**2026-12-07 · proposed · awaiting the owner**
+
+The four device attempts of 2026-12-07 settle what the arithmetic already suggested: a phone held
+at arm's length beside its own fingertip neither focuses nor resolves a 0.45 mm ridge. The proposal
+is a **stand camera** — a USB webcam on a printed jig at **9 cm** from the pad — feeding the same
+pipeline, with the phone as the operator's screen. The phone stays the only device that decides, and
+the whole core (`AutoRoi`, gate, extractor, encoder, sidecar) is unchanged, because it works on a
+still image and has never cared where that image came from.
+
+The numbers: one ridge is 11 px when the distance is 8.9 cm with a 69 degree lens; the 16 x 20 mm
+pad then fills 391 x 489 px, which is the 384 x 512 patch almost exactly. A 5 MP sensor covers
+32 x 24 mm at that pitch, so the finger is framed with room for D-029's coverage grid, and of the
+coverage target's angular cost nothing remains to negotiate.
+
+*What stays* — one finger at a time (D-022), the gate in front of every still (non-negotiable 2),
+the 1-bit ridge map and its sidecar, no cloud, no account.
+
+*What the owner has to settle* — the hardware (any UVC camera works; this one was chosen for price
+and for a lens that focuses at 9 cm), who holds the finger (the operator or the subject), and
+whether the phone screen stays a live view of what the camera sees.
