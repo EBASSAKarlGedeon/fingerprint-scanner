@@ -3,6 +3,7 @@ package com.fingerprintscan.app
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
+import android.util.Log
 import android.util.Size
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -21,7 +22,6 @@ import com.fingerprintscan.core.AutoRoi
 import com.fingerprintscan.core.CaptureProcessor
 import com.fingerprintscan.core.CaptureSession
 import com.fingerprintscan.core.Finger
-import com.fingerprintscan.core.FloatPlane
 import com.fingerprintscan.core.GrayImage
 import com.fingerprintscan.core.Pgm
 import com.fingerprintscan.core.QualityMetrics
@@ -68,6 +68,7 @@ class CaptureEngine(private val context: Context) {
     val state: StateFlow<UiState> = _state
 
     private val analysisExecutor = Executors.newSingleThreadExecutor()
+    private val captureExecutor = Executors.newSingleThreadExecutor()
     private val processor = CaptureProcessor(appVersion = "0.5.0")
 
     @Volatile private var lastPatch: GrayImage? = null
@@ -152,7 +153,7 @@ class CaptureEngine(private val context: Context) {
         }
         _state.value = _state.value.copy(busy = true, message = "Prise en cours…", reasons = emptyList())
         still.takePicture(
-            ContextCompat.getMainExecutor(context),
+            captureExecutor,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
                     try {
@@ -204,6 +205,7 @@ class CaptureEngine(private val context: Context) {
 
     fun stop() {
         analysisExecutor.shutdown()
+        captureExecutor.shutdown()
     }
 
     private inner class FrameAnalyzer : ImageAnalysis.Analyzer {
@@ -257,6 +259,7 @@ class CaptureEngine(private val context: Context) {
     }
 
     private fun runCapture(image: ImageProxy) {
+        val started = System.currentTimeMillis()
         val current = session ?: return
         val finger = current.current
         if (finger == null) {
@@ -264,13 +267,22 @@ class CaptureEngine(private val context: Context) {
             return
         }
         val still = decode(image)
+        val decoded = System.currentTimeMillis()
         val box = AutoRoi.find(still)
+        val located = System.currentTimeMillis()
         val patch = Resample.resize(
             Resample.crop(still, box.left, box.top, box.width, box.height),
             AutoRoi.OUT_WIDTH,
             AutoRoi.OUT_HEIGHT,
         )
         val outcome = processor.process(patch, finger, utcNow())
+        Log.i(
+            "FingerprintScan",
+            "capture " + still.width + "x" + still.height +
+                " decode " + (decoded - started) + " ms roi " + (located - decoded) +
+                " ms extract " + (System.currentTimeMillis() - located) + " ms" +
+                " window " + box.width + "x" + box.height + " at " + box.left + "," + box.top,
+        )
         val where = "plein cadre " + still.width + "×" + still.height +
             " · fenêtre " + box.width + "×" + box.height + " au (" + box.left + ", " + box.top + ")"
         val numbers = String.format(
@@ -316,37 +328,35 @@ class CaptureEngine(private val context: Context) {
         )
     }
 
-    /** Decode the JPEG, turn it upright from its EXIF tag, and keep one grey byte per pixel. */
+    /**
+     * Decode the JPEG, turn it upright from its EXIF tag, and keep one grey byte per pixel.
+     *
+     * Row by row: a 4000 x 3000 frame is 48 MB as an ARGB bitmap, so the grey plane is filled
+     * from rows and the bitmap is recycled before anything else is allocated.
+     */
     private fun decode(image: ImageProxy): GrayImage {
         val buffer = image.planes[0].buffer
         val bytes = ByteArray(buffer.remaining())
         buffer.get(bytes)
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             ?: throw IllegalStateException("JPEG illisible")
-        val plane = FloatPlane.of(bitmap.width, bitmap.height) { _, _ -> 0f }
-        val row = IntArray(bitmap.width)
-        for (y in 0 until bitmap.height) {
-            bitmap.getPixels(row, 0, bitmap.width, 0, y, bitmap.width, 1)
-            for (x in 0 until bitmap.width) {
+        val width = bitmap.width
+        val height = bitmap.height
+        val grey = ByteArray(width * height)
+        val row = IntArray(width)
+        for (y in 0 until height) {
+            bitmap.getPixels(row, 0, width, 0, y, width, 1)
+            val base = y * width
+            for (x in 0 until width) {
                 val pixel = row[x]
                 val r = (pixel shr 16) and 0xFF
                 val g = (pixel shr 8) and 0xFF
                 val b = pixel and 0xFF
-                plane[x, y] = ((r * 77 + g * 150 + b * 29) shr 8) / 255f
+                grey[base + x] = ((r * 77 + g * 150 + b * 29) shr 8).toByte()
             }
         }
         bitmap.recycle()
-        return asGray(plane).rotated(exifTurn(bytes))
-    }
-
-    private fun asGray(plane: FloatPlane): GrayImage {
-        val bytes = ByteArray(plane.size)
-        for (y in 0 until plane.height) {
-            for (x in 0 until plane.width) {
-                bytes[y * plane.width + x] = (plane[x, y] * 255f).toInt().coerceIn(0, 255).toByte()
-            }
-        }
-        return GrayImage(plane.width, plane.height, bytes)
+        return GrayImage(width, height, grey).rotated(exifTurn(bytes))
     }
 
     private fun exifTurn(bytes: ByteArray): Int = try {

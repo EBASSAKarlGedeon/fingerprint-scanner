@@ -279,3 +279,41 @@ est devant l'objectif et si l'exposition convient ; il ne peut pas mesurer un pa
 8-14 px sur une découpe de 384 px de large, la pulpe doit être découpée dans une fenêtre d'environ
 430 px de la photo, c'est-à-dire occuper à peu près la moitié de la découpe. Une découpe centrale
 de l'image entière sera toujours trop large.
+
+## P-28 — Décoder 12 Mpx sur le fil principal gèle l'application, et l'écran ment
+**2026-12-07**
+
+**Symptôme** — après avoir appuyé sur `Capturer`, l'écran continue d'afficher la vue en direct, le
+texte de conseil ne bouge plus, et les appuis ne font rien. Pas de plantage, pas de message, rien
+dans le journal de l'application. On croit à un bouton mort.
+
+**Cause** — `ImageCapture.takePicture(executor, callback)` recevait
+`ContextCompat.getMainExecutor`, et le callback décodait le JPEG (48 Mo en ARGB), parcourait 12 M
+de pixels, construisait un `FloatPlane` (encore 48 Mo) et lançait la recherche de fenêtre, tout sur
+le fil principal. Android déclenche « Application Not Responding », et une application qui ne
+répond pas continue d'afficher sa dernière surface : l'aperçu montre la dernière image caméra, donc
+l'interface semble vivante alors qu'elle est figée.
+
+**Contremesure** — le chemin photo tourne sur son propre exécuteur
+(`takePicture(captureExecutor, …)`), et le plan gris est rempli ligne par ligne directement dans un
+`ByteArray`, sans `FloatPlane` pour l'image entière. L'état est publié par le `StateFlow`, sûr depuis
+n'importe quel fil.
+
+**Vérification** — `adb shell dumpsys input` liste la fenêtre qui a le focus : une fenêtre
+`Application Not Responding` y est la preuve d'un fil principal bloqué, et `adb shell top` montre
+l'application qui tourne à plein.
+
+## P-29 — Un appui adb sans effet peut être un téléphone en veille, pas un bouton cassé
+**2026-12-07**
+
+**Symptôme** — `adb shell input tap` réussit, la capture d'écran montre toujours l'application, et
+aucun bouton ne réagit. Cela ressemble exactement à P-28.
+
+**Cause** — l'appareil s'était rendormi derrière l'écran de verrouillage :
+`adb shell dumpsys power` affichait `mWakefulness=Dozing` et `dumpsys window`
+`isKeyguardShowing=true`. Les touchers injectés sont ignorés tant que l'écran de verrouillage est
+là, et une capture d'écran peut encore montrer la dernière image dessinée.
+
+**Contremesure** — avant de croire un appui automatisé, vérifier l'état d'alimentation et réveiller
+le téléphone (`adb shell input keyevent 224`), puis le déverrouiller à la main : un code ne
+s'injecte pas. Le garder éveillé avec `adb shell svc power stayon true` pendant un essai.
