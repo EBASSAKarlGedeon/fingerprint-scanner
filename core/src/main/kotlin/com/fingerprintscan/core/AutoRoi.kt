@@ -70,8 +70,6 @@ object AutoRoi {
     fun search(image: GrayImage, tile: Int = 256, maxSide: Int = 4096): RoiSearch {
         require(image.width >= 16 && image.height >= 16) { "an image this small has no pad in it" }
         val work = reduceTo(image, maxSide)
-        val scaleX = work.width.toDouble() / image.width
-        val scaleY = work.height.toDouble() / image.height
         val probe = min(tile, min(work.width, work.height))
 
         // Stage one: a quarter sized glance at the whole frame.
@@ -84,13 +82,42 @@ object AutoRoi {
             size = coarseProbe,
             step = coarseStep,
         )
-        var centreX = (coarseHit.column + coarseProbe / 2.0) * coarseFactor
-        var centreY = (coarseHit.row + coarseProbe / 2.0) * coarseFactor
+        val centreX = (coarseHit.column + coarseProbe / 2.0) * coarseFactor
+        val centreY = (coarseHit.row + coarseProbe / 2.0) * coarseFactor
+        return refine(image, work, probe, centreX, centreY)
+    }
+
+    /**
+     * The same answer, started from a seed instead of a glance at the whole frame.
+     *
+     * The seed is the pad centre a hand landmark proposes (D-030). Stage one is skipped, because a
+     * seed exists so the frame does not have to be searched; the refinement then looks only at the
+     * neighbourhood of the seed, so a more coherent knuckle further away cannot win (P-36). The seed
+     * is a claim about where the pad is, not a verdict: a seed on bare skin still returns its
+     * coherence, and [findNear] refuses it like any other frame.
+     */
+    fun searchNear(image: GrayImage, seedX: Int, seedY: Int, tile: Int = 256, maxSide: Int = 4096): RoiSearch {
+        require(image.width >= 16 && image.height >= 16) { "an image this small has no pad in it" }
+        val work = reduceTo(image, maxSide)
+        val probe = min(tile, min(work.width, work.height))
+        val scaleX = work.width.toDouble() / image.width
+        val scaleY = work.height.toDouble() / image.height
+        val x = seedX.coerceIn(0, image.width - 1)
+        val y = seedY.coerceIn(0, image.height - 1)
+        return refine(image, work, probe, x * scaleX, y * scaleY)
+    }
+
+    /** Stages two and three. The centre is given in the coordinates of [work], the reduced image. */
+    private fun refine(image: GrayImage, work: GrayImage, probe: Int, seedX: Double, seedY: Double): RoiSearch {
+        val scaleX = work.width.toDouble() / image.width
+        val scaleY = work.height.toDouble() / image.height
 
         // Stage two: the neighbourhood of that answer, at half size.
         val regionSize = min(3 * probe, min(work.width, work.height))
-        val left = (centreX - regionSize / 2.0).roundToInt().coerceIn(0, work.width - regionSize)
-        val top = (centreY - regionSize / 2.0).roundToInt().coerceIn(0, work.height - regionSize)
+        val left = (seedX - regionSize / 2.0).roundToInt().coerceIn(0, work.width - regionSize)
+        val top = (seedY - regionSize / 2.0).roundToInt().coerceIn(0, work.height - regionSize)
+        var centreX = seedX
+        var centreY = seedY
         val half = decimate(Resample.crop(work, left, top, regionSize, regionSize), 2)
         val halfProbe = max(16, probe / 2).coerceAtMost(min(half.width, half.height))
         val halfHit = bestWindow(
@@ -120,8 +147,13 @@ object AutoRoi {
      * [TARGET_PERIOD] px once the crop is resampled to 384 x 512. A pitch that cannot be measured
      * leaves the window at its default width rather than pretending to a scale it does not have.
      */
-    fun find(image: GrayImage): RoiBox {
-        val hit = search(image)
+    fun find(image: GrayImage): RoiBox = boxFrom(image, search(image))
+
+    /** The window around a seed: the same width rules as [find], with a search that starts from the seed. */
+    fun findNear(image: GrayImage, seedX: Int, seedY: Int): RoiBox =
+        boxFrom(image, searchNear(image, seedX, seedY))
+
+    private fun boxFrom(image: GrayImage, hit: RoiSearch): RoiBox {
         if (hit.coherence < MIN_PAD_COHERENCE) return defaultBox(image)
         val probe = min(256, min(image.width, image.height))
         val px = (hit.centreX - probe / 2).coerceIn(0, max(0, image.width - probe))

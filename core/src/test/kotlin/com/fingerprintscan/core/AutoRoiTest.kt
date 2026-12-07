@@ -106,4 +106,43 @@ class AutoRoiTest {
         assertTrue(box.height <= 1200)
         assertTrue(box.left >= 0 && box.top >= 0)
     }
+
+    /** A pad in the top left, and a regular, more coherent knuckle far away in the bottom right. */
+    private fun padAndKnuckle(): GrayImage {
+        val rnd = java.util.Random(3)
+        return GrayImage.of(1600, 2000) { x, y ->
+            when {
+                x in 100 until 400 && y in 100 until 400 ->
+                    (128 + 50 * sin(2.0 * Math.PI * x / 12.0) + rnd.nextInt(23) - 11).toInt().coerceIn(0, 255)
+                x in 1100 until 1400 && y in 1500 until 1800 ->
+                    (128 + 127 * sin(2.0 * Math.PI * x / 9.0)).toInt().coerceIn(0, 255)
+                else -> (80 + rnd.nextInt(11) - 5).coerceIn(0, 255)
+            }
+        }
+    }
+
+    @Test
+    fun `a seed keeps the search near the seed, away from a more coherent texture`() {
+        val hit = AutoRoi.searchNear(padAndKnuckle(), 190, 210)
+        assertTrue(hit.centreX in 100..400) { "centred at ${hit.centreX}, expected on the pad" }
+        assertTrue(hit.centreY in 100..400) { "centred at ${hit.centreY}, expected on the pad" }
+    }
+
+    @Test
+    fun `a seed outside the frame is pulled back to its edge instead of failing`() {
+        val image = ridges(1200, 1600, 12.0)
+        val hit = AutoRoi.searchNear(image, -80, 1700)
+        assertTrue(hit.centreX in 0..1199) { "centred at ${hit.centreX}" }
+        assertTrue(hit.centreY in 0..1599) { "centred at ${hit.centreY}" }
+    }
+
+    @Test
+    fun `a seeded window keeps the pitch rule and stays inside the frame`() {
+        val image = ridges(1600, 1200, 12.0)
+        val box = AutoRoi.findNear(image, 800, 600)
+        val unseeded = AutoRoi.find(image)
+        assertTrue(abs(box.width - unseeded.width) <= 40) { "width ${box.width}, unseeded ${unseeded.width}" }
+        assertTrue(box.left >= 0 && box.left + box.width <= 1600)
+        assertTrue(box.top >= 0 && box.top + box.height <= 1200)
+    }
 }
