@@ -1,0 +1,8 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+public final class w80 implements com.google.android.gms.internal.ads.o80 {
+    private int a;
+    private int b;
+    w80(int p0, int p1) { super(); }
+    public void d(java.lang.Object p0) { throw new RuntimeException("seam stub"); }
+}

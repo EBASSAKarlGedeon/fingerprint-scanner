@@ -1,0 +1,61 @@
+
+/* std::__ndk1::stol(std::__ndk1::basic_string<char, std::__ndk1::char_traits<char>,
+   std::__ndk1::allocator<char> > const&, unsigned long*, int) */
+
+long std::__ndk1::stol(basic_string *param_1,ulong *param_2,int param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  int *piVar3;
+  long lVar4;
+  undefined8 uVar5;
+  basic_string *__nptr;
+  basic_string<char,std::__ndk1::char_traits<char>,std::__ndk1::allocator<char>> local_70;
+  undefined4 local_6f;
+  undefined1 local_6b;
+  basic_string<char,std::__ndk1::char_traits<char>,std::__ndk1::allocator<char>> local_58;
+  undefined1 auStack_57 [15];
+  undefined1 *local_48;
+  char *local_28;
+  
+  local_70 = (basic_string<char,std::__ndk1::char_traits<char>,std::__ndk1::allocator<char>>)0x8;
+  local_6b = 0;
+  local_6f = 0x6c6f7473;
+  __nptr = *(basic_string **)(param_1 + 0x10);
+  local_28 = (char *)0x0;
+  if (((byte)*param_1 & 1) == 0) {
+    __nptr = param_1 + 1;
+  }
+  piVar3 = (int *)__errno();
+  iVar1 = *piVar3;
+  *piVar3 = 0;
+  lVar4 = strtol((char *)__nptr,&local_28,param_3);
+  iVar2 = *piVar3;
+  *piVar3 = iVar1;
+  if (iVar2 != 0x22) {
+    if ((long)local_28 - (long)__nptr != 0) {
+      if (param_2 != (ulong *)0x0) {
+        *param_2 = (long)local_28 - (long)__nptr;
+      }
+      basic_string<char,std::__ndk1::char_traits<char>,std::__ndk1::allocator<char>>::~basic_string
+                (&local_70);
+      return lVar4;
+    }
+    uVar5 = FUN_001fac94(&local_70);
+    basic_string<char,std::__ndk1::char_traits<char>,std::__ndk1::allocator<char>>::~basic_string
+              (&local_58);
+    basic_string<char,std::__ndk1::char_traits<char>,std::__ndk1::allocator<char>>::~basic_string
+              (&local_70);
+                    /* WARNING: Subroutine does not return */
+    FUN_002178bc(uVar5);
+  }
+  FUN_001fad38(&local_58,&local_70,": out of range");
+  if (((byte)local_58 & 1) == 0) {
+    local_48 = auStack_57;
+  }
+                    /* WARNING: Subroutine does not return */
+  FUN_001f75bc(local_48);
+}
+
+

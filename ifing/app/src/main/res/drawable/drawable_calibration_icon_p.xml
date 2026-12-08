@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:height="42.0dp" android:width="42.0dp" android:drawable="@drawable/camera_lenz_cal_icon_p" android:top="6.0dp" android:bottom="6.0dp" android:start="6.0dp" android:end="6.0dp" />
+</layer-list>

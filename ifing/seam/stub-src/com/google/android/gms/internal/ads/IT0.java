@@ -1,0 +1,8 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+final class IT0 implements com.google.android.gms.internal.ads.oT {
+    private com.google.android.gms.internal.ads.H4 a;
+    private int b;
+    IT0(com.google.android.gms.internal.ads.H4 p0, int p1) { super(); }
+    public void d(java.lang.Object p0) { throw new RuntimeException("seam stub"); }
+}

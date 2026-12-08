@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:paddingTop="16.0dp" android:paddingBottom="16.0dp" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="90.0dp">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.3" />
+            <ImageView android:id="@id/imageView_tag" android:paddingTop="5.0dp" android:paddingBottom="3.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_user_tag" android:layout_weight="1.0" android:paddingStart="5.0dp" android:paddingEnd="4.0dp" />
+            <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="3.0">
+                <TextView android:textStyle="bold" android:textColor="@color/color_text_1" android:gravity="bottom" android:id="@id/textView_tag_name" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="iFing" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="24.0sp" />
+                <TextView android:textColor="@color/color_text_3" android:gravity="start|center" android:id="@id/textView_tag_description" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="Male / 20대 이상" android:layout_weight="0.5" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+                <TextView android:textColor="@color/color_text_light_gray" android:gravity="top" android:id="@id/textView_tag_time" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="TIME" android:layout_weight="0.5" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/imageView_tag_menu_lock" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_unlock" android:scaleType="fitCenter" android:scaleX="0.35" android:scaleY="0.35" app:customType="6" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12.0dp">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            <TextView android:textColor="@color/color_text_light_gray" android:ellipsize="marquee" android:gravity="center" android:id="@id/textView_tag_memo" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="memo : " android:singleLine="true" android:layout_weight="4.0" android:marqueeRepeatLimit="marquee_forever" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+    </LinearLayout>
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="24.0dp" android:layout_marginTop="10.0dp" android:layout_marginRight="24.0dp" android:layout_marginBottom="10.0dp" android:layout_marginHorizontal="24.0dp" android:layout_marginVertical="10.0dp">
+        <View android:background="@color/color_text_4" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_centerVertical="true" />
+    </RelativeLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <Button android:textColor="@color/select_button_text_color" android:gravity="center" android:id="@id/button_tag_menu_capture" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/scan_task" android:drawableLeft="@drawable/selector_finger_add_icon" android:layout_weight="5.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" style="?android:borderlessButtonStyle" />
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <Button android:textColor="@color/select_button_text_color" android:gravity="center" android:id="@id/button_tag_menu_setting" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/memo_task" android:drawableLeft="@drawable/selector_edit_icon" android:layout_weight="5.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" style="?android:borderlessButtonStyle" />
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <Button android:textColor="@color/select_button_text_color" android:gravity="center" android:id="@id/button_tag_menu_share" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/share_task" android:drawableLeft="@drawable/selector_export_icon" android:layout_weight="5.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" style="?android:borderlessButtonStyle" />
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <Button android:textColor="@color/select_button_text_color" android:gravity="center" android:id="@id/button_tag_menu_delete" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/delete_task" android:drawableLeft="@drawable/selector_delete_icon" android:layout_weight="5.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" style="?android:borderlessButtonStyle" />
+        <View android:layout_width="0.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+    </LinearLayout>
+</LinearLayout>

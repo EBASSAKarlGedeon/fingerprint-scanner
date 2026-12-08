@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:id="@id/frameLayout_root" android:background="@color/color_background" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include android:id="@id/view_actionBar" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentTop="true" layout="@layout/aerox_action_bar_1" />
+    <FrameLayout android:id="@id/frameLayout_body" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include android:id="@id/view_navigationBar" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentBottom="true" layout="@layout/aerox_navigation_bar_1" />
+</RelativeLayout>

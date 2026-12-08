@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/frameLayout_root" android:background="@color/color_background" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/imageView_camera_background" android:background="@drawable/camera_background" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+    <FrameLayout android:id="@id/frameLayout_preview" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:id="@id/view_border_top" android:background="@drawable/palm_border_background_top" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:id="@id/view_border_left" android:background="@color/color_camera_mask" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:id="@id/view_border_right" android:background="@color/color_camera_mask" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:id="@id/view_border_bottom" android:background="@drawable/palm_border_background_bottom" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:id="@id/view_preview_stroke" android:background="@drawable/stroke_preview" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <ImageView android:id="@id/imageView_right_palm" android:background="@drawable/image_palm" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:scaleType="fitXY" />
+    <ImageView android:id="@id/imageView_left_palm" android:background="@drawable/image_palm" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:scaleType="fitXY" android:rotationX="0.0" android:rotationY="180.0" />
+    <include android:id="@id/view_palm_guide_background" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" layout="@layout/aerox_palm_guide_background" />
+    <ImageView android:id="@id/imageView_palm_sub_line" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/image_palm_sub_line" android:scaleType="fitXY" />
+    <RelativeLayout android:id="@id/layout_face_detection_bg" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent">
+        <View android:background="@android:color/black" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+            <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+            <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="2.0">
+                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/face_detection_bg" />
+                <ImageView android:id="@id/imageView_face_detection_target" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/finger_detection_target" android:tint="@android:color/darker_gray" android:alpha="0.3" />
+            </RelativeLayout>
+            <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.0" />
+        </LinearLayout>
+    </RelativeLayout>
+    <TextView android:textColor="@color/color_text_1" android:id="@id/textView_expire_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:alpha="0.3" />
+    <include android:id="@id/view_version" android:layout_width="wrap_content" android:layout_height="wrap_content" layout="@layout/aerox_view_version" />
+    <include android:id="@id/view_horizontal_progress" android:layout_width="wrap_content" android:layout_height="wrap_content" layout="@layout/aerox_view_horizontal_progress" />
+    <TextView android:textSize="19.0sp" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/textView_capture_guide_title" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20.0dp" android:layout_marginBottom="10.0dp" android:text="@string/aerox_message_2_debug_3" android:layout_marginStart="10.0dp" android:layout_marginEnd="20.0dp" />
+    <include android:layout_gravity="bottom" android:id="@id/view_system_message" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="25.0dp" android:layout_marginEnd="25.0dp" layout="@layout/aerox_system_message" />
+    <include android:layout_gravity="center" android:id="@id/view_toast_message" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" layout="@layout/aerox_toast_message" />
+    <include android:layout_gravity="center" android:id="@id/view_toast_message_with_ic" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" layout="@layout/aerox_toast_message_with_icon" />
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="120.0dp">
+        <ImageView android:id="@id/imageView_debug_1" android:layout_width="120.0dp" android:layout_height="120.0dp" />
+        <ImageView android:id="@id/imageView_debug_2" android:layout_width="120.0dp" android:layout_height="120.0dp" />
+        <ImageView android:id="@id/imageView_debug_3" android:layout_width="120.0dp" android:layout_height="120.0dp" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:id="@id/linearLayout_information" android:background="@android:color/white" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="10.0" />
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="14.0">
+            <TextView android:textSize="20.0sp" android:textStyle="bold" android:textColor="@color/color_text_4" android:gravity="center" android:id="@id/textView_1_information" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="10.0dp" android:text="title1" android:layout_centerInParent="true" />
+        </RelativeLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <ImageView android:layout_width="match_parent" android:layout_height="0.0dp" android:src="@null" android:layout_weight="14.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="28.0">
+            <TextView android:textSize="17.0sp" android:textColor="@android:color/black" android:gravity="center" android:id="@id/textView_2_information" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="10.0dp" android:text="title2" android:layout_centerInParent="true" />
+        </RelativeLayout>
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="16.0">
+            <TextView android:textSize="15.0sp" android:textColor="@android:color/darker_gray" android:gravity="center" android:id="@id/textView_3_information" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="10.0dp" android:text="title3" android:layout_centerInParent="true" />
+        </RelativeLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="17.0" />
+    </LinearLayout>
+    <include android:id="@id/view_actionBar" android:layout_width="match_parent" android:layout_height="wrap_content" layout="@layout/aerox_action_bar_2" />
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <include android:id="@id/view_actionBar_information" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentTop="true" layout="@layout/aerox_action_bar_1" />
+        <include android:id="@id/view_navigationBar_information" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentBottom="true" layout="@layout/aerox_navigation_bar_2" />
+    </RelativeLayout>
+    <com.winningi.aerox.aeroxsdk.view.AeroxRoundedFrameLayout android:layout_gravity="center|bottom" android:id="@id/layout_front_camera" android:visibility="gone" android:layout_width="180.0dp" android:layout_height="240.0dp" />
+</FrameLayout>

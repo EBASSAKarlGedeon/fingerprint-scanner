@@ -1,0 +1,55 @@
+package i2;
+
+/* JADX INFO: loaded from: C:\Users\Gedeon\Documents\Coding\fingerprint-scanner\local-only\classes.dex */
+public abstract class n {
+    public static int A = 2131689833;
+    public static int B = 2131689834;
+    public static int C = 2131689847;
+    public static int D = 2131689850;
+    public static int E = 2131689856;
+    public static int F = 2131689858;
+    public static int G = 2131689860;
+    public static int H = 2131689861;
+    public static int I = 2131689866;
+    public static int J = 2131689867;
+    public static int K = 2131689868;
+    public static int L = 2131689870;
+    public static int M = 2131689881;
+    public static int N = 2131689882;
+    public static int O = 2131689884;
+    public static int P = 2131689885;
+    public static int Q = 2131689887;
+    public static int R = 2131689888;
+    public static int S = 2131689896;
+    public static int T = 2131689898;
+    public static int U = 2131689899;
+    public static int V = 2131689900;
+    public static int W = 2131689907;
+    public static int X = 2131689908;
+    public static int a = 2131689504;
+    public static int b = 2131689505;
+    public static int c = 2131689506;
+    public static int d = 2131689507;
+    public static int e = 2131689508;
+    public static int f = 2131689509;
+    public static int g = 2131689510;
+    public static int h = 2131689511;
+    public static int i = 2131689512;
+    public static int j = 2131689513;
+    public static int k = 2131689683;
+    public static int l = 2131689725;
+    public static int m = 2131689727;
+    public static int n = 2131689729;
+    public static int o = 2131689730;
+    public static int p = 2131689731;
+    public static int q = 2131689732;
+    public static int r = 2131689744;
+    public static int s = 2131689750;
+    public static int t = 2131689754;
+    public static int u = 2131689761;
+    public static int v = 2131689762;
+    public static int w = 2131689763;
+    public static int x = 2131689766;
+    public static int y = 2131689791;
+    public static int z = 2131689793;
+}

@@ -1,0 +1,14 @@
+package t;
+
+import android.view.View;
+
+/* JADX INFO: loaded from: C:\Users\Gedeon\Documents\Coding\fingerprint-scanner\local-only\classes.dex */
+public abstract class a {
+    public static String a(View view) {
+        try {
+            return view.getContext().getResources().getResourceEntryName(view.getId());
+        } catch (Exception unused) {
+            return "UNKNOWN";
+        }
+    }
+}

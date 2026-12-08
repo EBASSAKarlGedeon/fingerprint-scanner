@@ -1,0 +1,41 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+interface hP0 {
+    public void A(int p0, java.util.List p1, boolean p2);
+    public void B(int p0, long p1);
+    public void C(int p0, java.lang.Object p1, com.google.android.gms.internal.ads.GO0 p2);
+    public void D(int p0, long p1);
+    public void E(int p0, boolean p1);
+    public void F(int p0, java.util.List p1, boolean p2);
+    public void G(int p0, java.util.List p1, boolean p2);
+    public void H(int p0, java.util.List p1, boolean p2);
+    public void I(int p0, float p1);
+    public void J(int p0, java.lang.Object p1, com.google.android.gms.internal.ads.GO0 p2);
+    public void K(int p0);
+    public void a(int p0, double p1);
+    public void b(int p0, java.util.List p1, boolean p2);
+    public void c(int p0, java.util.List p1, boolean p2);
+    public void d(int p0, int p1);
+    public void e(int p0, long p1);
+    public void f(int p0, int p1);
+    public void g(int p0, java.util.List p1, boolean p2);
+    public void h(int p0, long p1);
+    public void i(int p0, java.util.List p1, boolean p2);
+    public void j(int p0);
+    public void k(int p0, java.util.List p1, boolean p2);
+    public void l(int p0, java.util.List p1);
+    public void m(int p0, java.lang.String p1);
+    public void n(int p0, java.util.List p1, boolean p2);
+    public void o(int p0, int p1);
+    public void p(int p0, int p1);
+    public void q(int p0, com.google.android.gms.internal.ads.gO0 p1, java.util.Map p2);
+    public void r(int p0, java.util.List p1);
+    public void s(int p0, java.util.List p1, boolean p2);
+    public void t(int p0, int p1);
+    public void u(int p0, int p1);
+    public void v(int p0, long p1);
+    public void w(int p0, java.util.List p1, boolean p2);
+    public void x(int p0, java.util.List p1, boolean p2);
+    public void y(int p0, com.google.android.gms.internal.ads.lN0 p1);
+    public void z(int p0, java.util.List p1, boolean p2);
+}

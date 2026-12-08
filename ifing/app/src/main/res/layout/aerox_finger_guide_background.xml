@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="7.0" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="3.5">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="12.0" />
+            <TextView android:textSize="16.0sp" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/textView_finger_guide_index" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/aerox_index_finger" android:layout_weight="10.0" />
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="5.0" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.1" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="3.5">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="5.0" />
+            <TextView android:textSize="16.0sp" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/textView_finger_guide_middle" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/aerox_middle_finger" android:layout_weight="10.0" />
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="5.0" />
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="12.1">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="9.5" />
+            <TextView android:textSize="8.0sp" android:textColor="#aa99ccff" android:gravity="center" android:id="@id/textView_finger_guide_logo" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="WINNING.I AEROX" android:layout_weight="10.0" />
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="4.0" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.8" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="5.5" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.0">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="19.5" />
+            <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="13.0">
+                <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/imageView_finger_capture_blocking_index" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/finger_detection_target" android:alpha="0.1" />
+                <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/imageView_finger_circle_index" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/finger_detection_target" android:alpha="0.5" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="19.5" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="15.0" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="9.0" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.0">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="13.0" />
+            <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="13.0">
+                <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/imageView_finger_capture_blocking_middle" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/finger_detection_target" android:alpha="0.05" />
+                <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/imageView_finger_circle_middle" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/circle_selected_indicator" android:alpha="0.5" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="26.0" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="11.5" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="12.5" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.0">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="13.0" />
+            <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="13.0">
+                <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/imageView_finger_capture_blocking_ring" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/finger_detection_target" android:alpha="0.05" />
+                <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/imageView_finger_circle_ring" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/circle_selected_indicator" android:alpha="0.5" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="26.0" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="8.0" />
+    </LinearLayout>
+</RelativeLayout>

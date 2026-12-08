@@ -1,0 +1,19 @@
+// compile-only seam stub, generated from smali
+package i1;
+public final class s implements com.google.android.gms.internal.ads.YR0 {
+    private com.google.android.gms.internal.ads.iS0 a;
+    private com.google.android.gms.internal.ads.iS0 b;
+    private com.google.android.gms.internal.ads.iS0 c;
+    private com.google.android.gms.internal.ads.iS0 d;
+    private com.google.android.gms.internal.ads.iS0 e;
+    private com.google.android.gms.internal.ads.iS0 f;
+    private com.google.android.gms.internal.ads.iS0 g;
+    private com.google.android.gms.internal.ads.iS0 h;
+    private com.google.android.gms.internal.ads.iS0 i;
+    private com.google.android.gms.internal.ads.iS0 j;
+    private com.google.android.gms.internal.ads.iS0 k;
+    private com.google.android.gms.internal.ads.iS0 l;
+    private s(com.google.android.gms.internal.ads.iS0 p0, com.google.android.gms.internal.ads.iS0 p1, com.google.android.gms.internal.ads.iS0 p2, com.google.android.gms.internal.ads.iS0 p3, com.google.android.gms.internal.ads.iS0 p4, com.google.android.gms.internal.ads.iS0 p5, com.google.android.gms.internal.ads.iS0 p6, com.google.android.gms.internal.ads.iS0 p7, com.google.android.gms.internal.ads.iS0 p8, com.google.android.gms.internal.ads.iS0 p9, com.google.android.gms.internal.ads.iS0 p10, com.google.android.gms.internal.ads.iS0 p11, com.google.android.gms.internal.ads.iS0 p12) { super(); }
+    public static i1.s a(com.google.android.gms.internal.ads.iS0 p0, com.google.android.gms.internal.ads.iS0 p1, com.google.android.gms.internal.ads.iS0 p2, com.google.android.gms.internal.ads.iS0 p3, com.google.android.gms.internal.ads.iS0 p4, com.google.android.gms.internal.ads.iS0 p5, com.google.android.gms.internal.ads.iS0 p6, com.google.android.gms.internal.ads.iS0 p7, com.google.android.gms.internal.ads.iS0 p8, com.google.android.gms.internal.ads.iS0 p9, com.google.android.gms.internal.ads.iS0 p10, com.google.android.gms.internal.ads.iS0 p11, com.google.android.gms.internal.ads.iS0 p12) { throw new RuntimeException("seam stub"); }
+    public java.lang.Object b() { throw new RuntimeException("seam stub"); }
+}

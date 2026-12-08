@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@color/color_background" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="2.0">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.0">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.3" />
+            <ImageView android:id="@id/imageView_image_browser_tag" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_user_tag" android:layout_weight="1.0" />
+            <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="3.0">
+                <TextView android:textStyle="bold" android:textColor="@color/color_text_1" android:gravity="bottom" android:id="@id/textView_tag_name" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="iFing0001" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="24.0sp" />
+                <TextView android:textColor="@color/color_text_3" android:gravity="top" android:id="@id/textView_tag_description" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="Male / 20대 이상" android:layout_weight="0.7" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                <com.winningi.www.aerox_scanner.AnimationImageView android:id="@id/imageView_tag_lock" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_unlock" android:scaleType="fitCenter" android:scaleX="0.35" android:scaleY="0.35" app:customType="6" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            <TextView android:textColor="@color/color_text_light_gray" android:ellipsize="marquee" android:gravity="center" android:id="@id/textView_tag_memo" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="memo : " android:singleLine="true" android:layout_weight="4.0" android:marqueeRepeatLimit="marquee_forever" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:id="@id/layout_of_10finger_button" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="10.0">
+        <LinearLayout android:orientation="horizontal" android:paddingTop="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.06">
+            <TextView android:textColor="@color/color_text_1" android:gravity="center" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="L" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" />
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.4" />
+            <RadioGroup android:layout_gravity="center" android:orientation="horizontal" android:id="@id/toggle_image_format" android:background="@drawable/shape_toggle_outline" android:layout_width="100.0dp" android:layout_height="match_parent" android:layout_marginLeft="1.0dp" android:layout_marginTop="1.0dp" android:layout_marginRight="1.0dp" android:layout_marginBottom="1.0dp" android:checkedButton="@id/toggle_jpg" android:layout_marginHorizontal="1.0dp" android:layout_marginVertical="1.0dp">
+                <RadioButton android:textSize="13.0sp" android:textColor="@drawable/selector_toggle_text" android:gravity="center" android:id="@id/toggle_jpg" android:background="@drawable/selector_toggle_background" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_marginLeft="2.0dp" android:layout_marginTop="2.0dp" android:layout_marginBottom="2.0dp" android:button="@null" android:text="JPG" android:layout_weight="1.0" android:elevation="1.0dp" />
+                <RadioButton android:textSize="13.0sp" android:textColor="@drawable/selector_toggle_text" android:gravity="center" android:id="@id/toggle_wsq" android:background="@drawable/selector_toggle_background" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_marginTop="2.0dp" android:layout_marginRight="2.0dp" android:layout_marginBottom="2.0dp" android:button="@null" android:text="WSQ" android:layout_weight="1.0" android:elevation="1.0dp" />
+            </RadioGroup>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.4" />
+            <TextView android:textColor="@color/color_text_1" android:gravity="center" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="R" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" />
+        </LinearLayout>
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.03" android:layout_marginStart="30.0dp" android:layout_marginEnd="30.0dp">
+            <View android:background="@color/color_text_4" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_centerVertical="true" />
+        </RelativeLayout>
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.7">
+            <ScrollView android:id="@id/scrollView_imageBrowser" android:layout_width="match_parent" android:layout_height="match_parent">
+                <LinearLayout android:orientation="vertical" android:id="@id/linearLayout_contentView" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <RelativeLayout android:layout_width="match_parent" android:layout_height="550.0dp">
+                        <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="550.0dp">
+                            <com.winningi.www.aerox_scanner.AnimationImageButton android:layout_gravity="center" android:id="@id/imageButton_ruler_thumb" android:background="@android:color/transparent" android:layout_width="60.0dp" android:layout_height="0.0dp" android:src="@drawable/selector_ruler_icon" android:scaleType="fitCenter" android:layout_weight="1.8" app:customType="6" />
+                            <TextView android:textSize="14.0sp" android:textColor="@color/color_text_light_gray" android:gravity="center|top" android:id="@id/textView_finger_thickness_thumb" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="22mm" android:layout_weight="1.0" />
+                            <com.winningi.www.aerox_scanner.AnimationImageButton android:layout_gravity="center" android:id="@id/imageButton_ruler_index" android:background="@android:color/transparent" android:layout_width="60.0dp" android:layout_height="0.0dp" android:src="@drawable/selector_ruler_icon" android:scaleType="fitCenter" android:layout_weight="1.8" app:customType="6" />
+                            <TextView android:textSize="14.0sp" android:textColor="@color/color_text_light_gray" android:gravity="center|top" android:id="@id/textView_finger_thickness_index" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="19mm" android:layout_weight="1.0" />
+                            <com.winningi.www.aerox_scanner.AnimationImageButton android:layout_gravity="center" android:id="@id/imageButton_ruler_middle" android:background="@android:color/transparent" android:layout_width="60.0dp" android:layout_height="0.0dp" android:src="@drawable/selector_ruler_icon" android:scaleType="fitCenter" android:layout_weight="1.8" app:customType="6" />
+                            <TextView android:textSize="14.0sp" android:textColor="@color/color_text_light_gray" android:gravity="center|top" android:id="@id/textView_finger_thickness_middle" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="19mm" android:layout_weight="1.0" />
+                            <com.winningi.www.aerox_scanner.AnimationImageButton android:layout_gravity="center" android:id="@id/imageButton_ruler_ring" android:background="@android:color/transparent" android:layout_width="60.0dp" android:layout_height="0.0dp" android:src="@drawable/selector_ruler_icon" android:scaleType="fitCenter" android:layout_weight="1.8" app:customType="6" />
+                            <TextView android:textSize="14.0sp" android:textColor="@color/color_text_light_gray" android:gravity="center|top" android:id="@id/textView_finger_thickness_ring" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="17mm" android:layout_weight="1.0" />
+                            <com.winningi.www.aerox_scanner.AnimationImageButton android:layout_gravity="center" android:id="@id/imageButton_ruler_little" android:background="@android:color/transparent" android:layout_width="60.0dp" android:layout_height="0.0dp" android:src="@drawable/selector_ruler_icon" android:scaleType="fitCenter" android:layout_weight="1.8" app:customType="6" />
+                            <TextView android:textSize="14.0sp" android:textColor="@color/color_text_light_gray" android:gravity="center|top" android:id="@id/textView_finger_thickness_little" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="16mm" android:layout_weight="1.0" />
+                        </LinearLayout>
+                        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="550.0dp">
+                            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.1" />
+                            <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_left_thumb_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_left_thumb_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_l_thumb_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_left_index_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_left_index_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_l_index_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_left_middle_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_left_middle_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_l_middle_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_left_ring_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_left_ring_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_l_ring_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_left_little_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_left_little_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_l_little_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                            </LinearLayout>
+                            <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.7">
+                                <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+                                    <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_1" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_thumb" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_thumb" />
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                    </LinearLayout>
+                                    <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_2" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_index" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_index" />
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                    </LinearLayout>
+                                    <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_3" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_middle" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_middle" />
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                    </LinearLayout>
+                                    <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_4" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_ring" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_ring" />
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                    </LinearLayout>
+                                    <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_5" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_little" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_little" />
+                                        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
+                                    </LinearLayout>
+                                </LinearLayout>
+                                <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+                                    <androidx.appcompat.widget.AppCompatImageView android:layout_gravity="center" android:id="@id/imageView_completed_thumb" android:layout_width="24.0dp" android:layout_height="0.0dp" android:src="@drawable/completed" android:layout_weight="1.0" android:alpha="0.7" app:tint="@color/select_imageview_color" />
+                                    <androidx.appcompat.widget.AppCompatImageView android:layout_gravity="center" android:id="@id/imageView_completed_index" android:layout_width="24.0dp" android:layout_height="0.0dp" android:src="@drawable/completed" android:layout_weight="1.0" android:alpha="0.7" app:tint="@color/select_imageview_color" />
+                                    <androidx.appcompat.widget.AppCompatImageView android:layout_gravity="center" android:id="@id/imageView_completed_middle" android:layout_width="24.0dp" android:layout_height="0.0dp" android:src="@drawable/completed" android:layout_weight="1.0" android:alpha="0.7" app:tint="@color/select_imageview_color" />
+                                    <androidx.appcompat.widget.AppCompatImageView android:layout_gravity="center" android:id="@id/imageView_completed_ring" android:layout_width="24.0dp" android:layout_height="0.0dp" android:src="@drawable/completed" android:layout_weight="1.0" android:alpha="0.7" app:tint="@color/select_imageview_color" />
+                                    <androidx.appcompat.widget.AppCompatImageView android:layout_gravity="center" android:id="@id/imageView_completed_little" android:layout_width="24.0dp" android:layout_height="0.0dp" android:src="@drawable/completed" android:layout_weight="1.0" android:alpha="0.7" app:tint="@color/select_imageview_color" />
+                                </LinearLayout>
+                            </RelativeLayout>
+                            <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_right_thumb_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_right_thumb_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_r_thumb_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_right_index_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_right_index_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_r_index_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_right_middle_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_right_middle_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_r_middle_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_right_ring_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_right_ring_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_r_ring_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                                <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+                                    <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_right_little_finger" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_finger_add" android:scaleType="fitCenter" android:contentDescription="@string/aerox_right_little_finger" app:customType="4" />
+                                    <ImageView android:id="@id/imageView_r_little_status" android:layout_width="38.0dp" android:layout_height="38.0dp" android:src="@drawable/warning_w_shadow" android:layout_centerInParent="true" />
+                                </RelativeLayout>
+                            </LinearLayout>
+                            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.1" />
+                        </LinearLayout>
+                        <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="550.0dp">
+                            <TextView android:gravity="center|top" android:id="@id/textView_10finger_info_1" android:padding="6.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/aerox_thumb_finger" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" />
+                            <TextView android:gravity="center|top" android:id="@id/textView_10finger_info_2" android:padding="6.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/aerox_index_finger" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" />
+                            <TextView android:gravity="center|top" android:id="@id/textView_10finger_info_3" android:padding="6.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/aerox_middle_finger" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" />
+                            <TextView android:gravity="center|top" android:id="@id/textView_10finger_info_4" android:padding="6.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/aerox_ring_finger" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" />
+                            <TextView android:gravity="center|top" android:id="@id/textView_10finger_info_5" android:padding="6.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/aerox_little_finger" android:layout_weight="1.0" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="16.0sp" />
+                        </LinearLayout>
+                    </RelativeLayout>
+                    <LinearLayout android:orientation="horizontal" android:paddingTop="20.0dp" android:paddingBottom="20.0dp" android:layout_width="match_parent" android:layout_height="280.0dp" android:paddingVertical="20.0dp">
+                        <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                            <TextView android:textSize="16.0sp" android:textColor="@color/color_text_6" android:gravity="center" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/aerox_left_hand" />
+                            <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent">
+                                <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_left_palm" android:background="@android:color/transparent" android:padding="20.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/selector_ipalm_left_button" android:scaleType="fitCenter" android:rotation="10.0" app:customType="6" />
+                                <View android:background="@drawable/shape_round_rect_stroke" android:layout_width="match_parent" android:layout_height="match_parent" />
+                                <TextView android:textSize="30.0sp" android:textStyle="bold" android:textColor="@android:color/white" android:gravity="center" android:id="@id/textView_iPALM_left" android:padding="20.0dp" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ipalm_tm" android:layout_centerVertical="true" />
+                            </RelativeLayout>
+                        </LinearLayout>
+                        <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                            <TextView android:textSize="16.0sp" android:textColor="@color/color_text_6" android:gravity="center" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/aerox_right_hand" />
+                            <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent">
+                                <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_right_palm" android:background="@android:color/transparent" android:padding="20.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/selector_ipalm_right_button" android:scaleType="fitCenter" android:rotation="-10.0" app:customType="6" />
+                                <View android:background="@drawable/shape_round_rect_stroke" android:layout_width="match_parent" android:layout_height="match_parent" />
+                                <TextView android:textSize="26.0sp" android:textStyle="bold" android:textColor="@android:color/white" android:gravity="center" android:id="@id/textView_iPALM_right" android:padding="20.0dp" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Right" android:layout_centerVertical="true" />
+                            </RelativeLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+            <com.winningi.www.aerox_scanner.AnimationImageView android:id="@id/imageView_scrollable" android:background="@android:color/transparent" android:layout_width="32.0dp" android:layout_height="36.0dp" android:layout_margin="10.0dp" android:src="@drawable/icon_scrollable" android:scaleType="fitXY" android:layout_alignBottom="@id/scrollView_imageBrowser" app:customType="5" />
+        </RelativeLayout>
+        <TextView android:gravity="center" android:id="@id/textView_total_images" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/total_images" android:layout_weight="0.05" />
+    </LinearLayout>
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.2">
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="match_parent">
+            <Button android:id="@id/button_task_browser" android:background="@drawable/selector_navigation_bar" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" style="?android:borderlessButtonStyle" />
+            <View android:background="@android:color/white" android:layout_width="1.0dp" android:layout_height="match_parent" />
+            <com.winningi.www.aerox_scanner.AnimationImageButton android:id="@id/button_confirm" android:background="@drawable/selector_navigation_bar" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" app:customType="-1" style="?android:borderlessButtonStyle" />
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:paddingTop="6.0dp" android:paddingBottom="6.0dp" android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:padding="6.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_aerox_gallery_w" android:scaleType="fitCenter" android:layout_weight="1.0" android:contentDescription="Task Browser" />
+            <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:gravity="center" android:background="@android:color/transparent" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/task_list" android:layout_weight="2.0" android:textAllCaps="true" />
+            <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:gravity="center" android:background="@android:color/transparent" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/export_task" android:layout_weight="2.0" android:textAllCaps="true" />
+            <ImageView android:padding="8.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_export_white" android:scaleType="fitCenter" android:layout_weight="1.0" android:contentDescription="Export" />
+        </LinearLayout>
+    </RelativeLayout>
+</LinearLayout>

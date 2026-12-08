@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:paddingTop="16.0dp" android:paddingBottom="16.0dp" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20.0dp">
+        <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        <ImageView android:id="@id/imageView_tag_menu_lock" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_finger_scan" android:layout_weight="2.0" />
+        <TextView android:textSize="20.0sp" android:textStyle="bold" android:textColor="@color/color_text_1" android:gravity="start" android:id="@id/textView_tag_name" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/app_name" android:layout_weight="8.0" />
+        <TextView android:textColor="@color/color_text_6" android:gravity="center" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="" android:layout_weight="8.0" android:autoSizeTextType="uniform" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:background="@drawable/shape_more_menu_background" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="20.0dp">
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            <RelativeLayout android:gravity="bottom" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="7.0">
+                <Button android:textColor="@color/select_button_text_color" android:gravity="start|bottom" android:id="@id/button_actionbar_menu_more_agreement" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/important_information" style="?android:borderlessButtonStyle" />
+                <View android:background="@android:color/white" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_alignBottom="@id/button_actionbar_menu_more_agreement" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            <RelativeLayout android:gravity="bottom" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="7.0">
+                <Button android:textColor="@color/select_button_text_color" android:gravity="start|bottom" android:id="@id/button_actionbar_menu_more_2" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Winning.I" style="?android:borderlessButtonStyle" />
+                <View android:background="@android:color/white" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_alignBottom="@id/button_actionbar_menu_more_2" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            <RelativeLayout android:gravity="bottom" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="7.0">
+                <Button android:textColor="@color/select_button_text_color" android:gravity="start|bottom" android:id="@id/button_actionbar_menu_more_1" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/how_to_use" style="?android:borderlessButtonStyle" />
+                <View android:background="@android:color/white" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_alignBottom="@id/button_actionbar_menu_more_1" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            <RelativeLayout android:gravity="bottom" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="7.0">
+                <Button android:textColor="@color/select_button_text_color" android:gravity="start|bottom" android:id="@id/button_actionbar_menu_more_reset" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/delete_all" style="?android:borderlessButtonStyle" />
+                <View android:background="@android:color/white" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_alignBottom="@id/button_actionbar_menu_more_reset" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            <RelativeLayout android:gravity="bottom" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="7.0">
+                <Button android:textColor="@color/select_button_text_color" android:gravity="start|bottom" android:id="@id/button_actionbar_menu_more_3" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/exit" style="?android:borderlessButtonStyle" />
+                <View android:background="@android:color/white" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_alignBottom="@id/button_actionbar_menu_more_3" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
+            </RelativeLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

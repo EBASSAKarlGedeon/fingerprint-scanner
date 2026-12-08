@@ -1,0 +1,11 @@
+
+/* std::bad_typeid::~bad_typeid() */
+
+void __thiscall std::bad_typeid::~bad_typeid(bad_typeid *this)
+
+{
+  exception::~exception((exception *)this);
+  return;
+}
+
+

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:id="@id/layout_ruler" android:background="@android:color/transparent" android:layout_width="match_parent" android:layout_height="101.5mm"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_width="30.0dp" android:layout_height="match_parent" android:layout_marginBottom="8.0dp">
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+    </LinearLayout>
+    <LinearLayout android:gravity="center" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginTop="-8.0dp" android:layout_marginStart="35.0dp">
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="4" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="6" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="7" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="8" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="9" android:rotation="270.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10" android:rotation="270.0" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="30.0dp" android:layout_height="match_parent" android:layout_marginBottom="8.0dp" android:rotationY="180.0" android:layout_alignParentEnd="true">
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+        <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" layout="@layout/view_ruler_1cm" />
+        <View android:background="@color/color_ruler_line_dark" android:layout_width="match_parent" android:layout_height="1.0dp" />
+    </LinearLayout>
+    <LinearLayout android:gravity="center" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginTop="-8.0dp" android:layout_marginEnd="35.0dp" android:layout_alignParentEnd="true">
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="4" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="6" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="7" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="8" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="9" android:rotation="90.0" />
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <TextView android:textSize="12.0sp" android:textColor="@color/color_ruler_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10" android:rotation="90.0" />
+    </LinearLayout>
+</RelativeLayout>

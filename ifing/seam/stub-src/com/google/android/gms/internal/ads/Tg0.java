@@ -1,0 +1,9 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+public final class Tg0 extends com.google.android.gms.internal.ads.Ch0 {
+    public Tg0(com.google.android.gms.ads.internal.ClientApi p0, android.content.Context p1, int p2, com.google.android.gms.internal.ads.kd0 p3, Object p4, Object p5, java.util.concurrent.ScheduledExecutorService p6, com.google.android.gms.internal.ads.He0 p7, com.google.android.gms.internal.ads.Ug0 p8, com.google.android.gms.common.util.e p9) { super((com.google.android.gms.ads.internal.ClientApi) null, (android.content.Context) null, 0, (com.google.android.gms.internal.ads.kd0) null, (Object) null, (Object) null, (java.util.concurrent.ScheduledExecutorService) null, (com.google.android.gms.internal.ads.He0) null, (com.google.android.gms.internal.ads.Ug0) null, (com.google.android.gms.common.util.e) null); }
+    public Tg0(java.lang.String p0, com.google.android.gms.ads.internal.ClientApi p1, android.content.Context p2, int p3, com.google.android.gms.internal.ads.kd0 p4, Object p5, Object p6, java.util.concurrent.ScheduledExecutorService p7, com.google.android.gms.internal.ads.He0 p8, com.google.android.gms.internal.ads.Ug0 p9, com.google.android.gms.common.util.e p10, com.google.android.gms.internal.ads.Lg0 p11) { super((com.google.android.gms.ads.internal.ClientApi) null, (android.content.Context) null, 0, (com.google.android.gms.internal.ads.kd0) null, (Object) null, (Object) null, (java.util.concurrent.ScheduledExecutorService) null, (com.google.android.gms.internal.ads.He0) null, (com.google.android.gms.internal.ads.Ug0) null, (com.google.android.gms.common.util.e) null); }
+    protected Object w(android.content.Context p0) { throw new RuntimeException("seam stub"); }
+    protected long x() { throw new RuntimeException("seam stub"); }
+    protected Object y(java.lang.Object p0) { throw new RuntimeException("seam stub"); }
+}
