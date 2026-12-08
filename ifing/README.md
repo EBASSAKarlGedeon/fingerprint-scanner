@@ -12,10 +12,13 @@ what was never verified.
 
 The reconstruction is deliberately split in two:
 
-- app/src/main/java - Java, for every class that a Java compiler can express (1,879 files,
-  2,131 classes). Readable, editable, recompiled by Gradle.
-- seam/ - the rest of the app, kept as original smali and assembled into one dex. Those
-  classes are the shipped bytecode itself: not decompiler output, not a guess.
+- app/src/main/java - Java, for every class that a Java compiler can express (1,500 files,
+  1,664 classes; 1,632 original classes plus 32 additive ones). Readable, editable, recompiled
+  by Gradle.
+- local-only/seam-smali - the rest of the app, kept as original smali and assembled into one
+  dex (10,254 classes). Those classes are the shipped bytecode itself: not decompiler output,
+  not a guess.
+- seam/ - compile-only stub jars used to type-check the Java tree against the seam classes.
 
 tools/splice_seam.py merges the two back into one APK. A class is therefore either
 readable Java or the exact original bytecode; nothing in between.
@@ -34,8 +37,11 @@ readable Java or the exact original bytecode; nothing in between.
       app/src/main/AndroidManifest.xml  permissions and components of the base APK
       native/                       Ghidra exports, symbols, strings, decompiled C of both .so
       rebuild/                      resource id snapshots and apktool decode metadata
-      seam/                         compile-only stub jar for the smali half
+      app/stable-ids.txt            original resource name -> id pins, passed to AAPT2
+      seam/                         compile-only stub jars for the smali half
       tools/                        SeamDex.java, splice_seam.py, dexinfo.py
+      ../local-only/seam-smali/     original smali classes that make up the seam
+      ../local-only/seam.dex        assembled seam (rebuildable from seam-smali)
       REPORT.md                     what is known, inferred and unknown
 
 Most of the app is not under com/winningi: after R8, MainActivity_Scanner, the AEROX SDK
@@ -56,6 +62,10 @@ the second command merges in the seam and signs the result, which is the APK the
 meant to run from. The seam dex is built by tools/SeamDex.java from a smali tree, which is
 evidence rather than source - REPORT.md, section 9.
 
+The build passes app/stable-ids.txt to AAPT2, pinning all 4,204 original resource names to the
+numeric ids baked into the seam bytecode. This is automatic. If you rename or remove an existing
+resource, regenerate the pin file (REPORT.md, section 9); adding resources is safe.
+
 The result is signed with the local debug key. The shipped signing key is not available, and
 an APK signed with a different key cannot update an installed copy of the original app.
 
@@ -66,8 +76,9 @@ an APK signed with a different key cannot update an installed copy of the origin
 - Names are R8 artifacts (MainActivity_Scanner, p127e2.C6048T, D0.e) and method names follow
   JADX's synthetic pattern (m24336r0, mo1181a). Keep them while you still want to diff against
   the binary.
-- Resource ids are literal integers in the Java tree, because the shipped dex contains only
-  literals. The R classes the build generates are never referenced.
+- Resource ids are literal integers in the Java tree and in the seam bytecode, because the
+  shipped dex contains only literals. app/stable-ids.txt keeps those numbers aligned with the
+  rebuilt resource table; the R classes the build generates are never referenced.
 - The tree contains class-name pairs that differ only by case (l2.h and L2.h). The build
   handles that for you; do not copy the tree into a case-insensitive directory in place.
 - The repository stores those case-differing paths too. On Windows, mark the clone directory

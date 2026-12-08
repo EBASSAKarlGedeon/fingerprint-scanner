@@ -14,7 +14,7 @@ final class X extends F {
 
     @Override // t1.F
     public final void a() {
-        this.b.f.o();
+        a0.r(this.b.f);
         if (this.a.isShowing()) {
             this.a.dismiss();
         }

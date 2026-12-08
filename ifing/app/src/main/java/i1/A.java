@@ -34,7 +34,7 @@ public final class A implements YR0 {
     @Override // com.google.android.gms.internal.ads.nS0
     public final /* bridge */ /* synthetic */ Object b() {
         ef0 ef0Var = (ef0) this.a.b();
-        D dB = ((E) this.b).b();
+        D dB = ((E) this.b).a();
         KG kgB = (KG) ((LG) this.c).b();
         LL ll = (LL) this.d.b();
         Ke0 ke0I = ef0Var.a(Ye0.B, kgB.b()).c(dB).h(((Integer) Y0.A.c().d(lj.D6)).intValue(), TimeUnit.SECONDS).i();
