@@ -99,7 +99,7 @@ public class E extends C implements D {
                     cVar = (androidx.appcompat.view.menu.c) adapter;
                     headersCount = 0;
                 }
-                androidx.appcompat.view.menu.e item = (motionEvent.getAction() == 10 || (iPointToPosition = pointToPosition((int) motionEvent.getX(), (int) motionEvent.getY())) == -1 || (i = iPointToPosition - headersCount) < 0 || i >= cVar.getCount()) ? null : cVar.getItem(i);
+                androidx.appcompat.view.menu.e item = (motionEvent.getAction() == 10 || (iPointToPosition = pointToPosition((int) motionEvent.getX(), (int) motionEvent.getY())) == -1 || (i = iPointToPosition - headersCount) < 0 || i >= cVar.getCount()) ? null : cVar.c(i);
                 MenuItem menuItem = this.s;
                 if (menuItem != item) {
                     androidx.appcompat.view.menu.d dVarB = cVar.b();

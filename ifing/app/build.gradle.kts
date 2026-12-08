@@ -121,6 +121,16 @@ android {
         viewBinding = false
     }
 
+    // The seam keeps the original dex bytecode, whose findViewById/getString/... calls use the
+    // literal resource IDs of the shipped APK. AAPT2 assigns fresh IDs on every rebuild, so the
+    // link step must pin every original name to its original ID; otherwise those calls resolve
+    // to whichever unrelated resource now happens to own the number (e.g. R.layout.a loading a
+    // different layout, then findViewById returning null). The file is generated from the
+    // original resources.arsc by local-only/jc/gen_stable_ids.py.
+    androidResources {
+        additionalParameters += listOf("--stable-ids", file("stable-ids.txt").absolutePath)
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

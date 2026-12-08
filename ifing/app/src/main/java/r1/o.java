@@ -76,7 +76,7 @@ public class o {
             int i4 = 0;
             while (i4 < size) {
                 byte[] bArr = (byte[]) iVarJ.get(i4);
-                E1.m mVarQ = iVar.listIterator(0);
+                E1.m mVarQ = iVar.q(0);
                 do {
                     int i5 = i4 + 1;
                     if (!mVarQ.hasNext()) {

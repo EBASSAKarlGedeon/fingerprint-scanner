@@ -30,12 +30,13 @@ end, so each class is either readable Java or the exact shipped bytecode, never 
 
 | Part | Location | Size |
 | --- | --- | --- |
-| Java tree | app/src/main/java | 1,879 files (2,152 classes compiled, 21 of them new) |
-| Seam (original smali) | local-only/seam-smali, assembled to seam.dex | 9,755 files, 8,343,632-byte dex |
+| Java tree | app/src/main/java | 1,500 files (1,664 classes compiled: 1,632 original + 32 additive) |
+| Seam (original smali) | local-only/seam-smali, assembled to seam.dex | 10,254 classes, 8,541,800-byte dex |
 | Merge | tools/splice_seam.py | d8 merge of tree dex + seam dex, zipalign, apksigner |
 
-After the merge the APK contains 11,940 class definitions: all 11,886 original classes and 54
-additional ones (section 6). No original class is missing.
+After the merge the APK contains 11,918 class definitions: all 11,886 original classes and 32
+additional ones (section 6). No original class is missing, and no original class is missing a
+field or method (section 5).
 
 ## 3. How the split was decided
 
@@ -44,12 +45,27 @@ kept as smali otherwise. The split is therefore not a judgement call per file bu
 compiling the whole decompilation:
 
 1. JADX 1.5.7 decompiled all 11,886 classes into 9,966 top-level Java files.
-2. Every file javac rejected (6,974 files after repair attempts) and every class JADX never emitted
-   at all (1,130 top-level classes have no file) goes to the seam.
+2. Every file javac rejected and every class JADX never emitted at all goes to the seam. After the
+   repairs described below, javac accepts 1,500 files and produces 1,664 classes.
 3. The seam is the complement of the compiled tree: the staging step takes every smali file whose
    class is not produced by :app:compileTree. That definition is what makes the rebuild complete.
    An earlier attempt staged only the classes JADX had no file for and silently dropped the 6,974
    classes it did have a file for but could not compile. The dex diff in section 5 caught it.
+4. Compiling is not sufficient. JADX prints a compilable class while dropping members the original
+   dex contains: synthetic bridge methods, synthetic fields (for example the `$VALUES` array of an
+   enum, renamed by JADX), and `<clinit>` blocks. Seam bytecode still invokes those members, so the
+   app links but crashes at runtime with NoSuchMethodError/NoSuchFieldError. A member-level audit
+   (local-only/jc/audit_members.py) compares every declared field and method of every original class
+   against the rebuilt dex. 406 classes failed the audit and were moved to the seam; 2 more are
+   constructorless R8 skeletons that Java cannot express (`D2/i`, `m2/l`), and because `D2/j..r,d`
+   extend `D2/i` they were moved as one chain. The final audit reports 0 flagged classes.
+5. JADX also deobfuscates R8-renamed overrides: it prints the source-level library name instead of
+   the dex name (for example `listIterator` instead of `q`, `getItem` instead of `c`). While both
+   ends are in the Java tree this is self-consistent; once the callee moves to the seam, the caller
+   must use the dex name or javac resolves an inherited member and dispatches to the wrong method.
+   Six call sites were corrected by hand against the original smali: r1/o.java, i1/A.java,
+   androidx/appcompat/widget/E.java, t1/X.java, t1/Y.java and a/a.java. A call-target audit of the
+   remaining tree classes has not been run (section 8).
 
 ## 4. Coverage
 
@@ -57,42 +73,61 @@ compiling the whole decompilation:
 | --- | --- |
 | Classes in the shipped dex | 11,886 |
 | Classes present in the rebuilt dex | 11,886 (100%) |
-| ... rebuilt from Java | 2,131 |
-| ... rebuilt from original smali | 9,755 |
-| Additional classes not in the shipped dex | 54 |
-| Java source files in the tree | 1,879 |
-| Smali files in the seam | 9,755 |
+| ... rebuilt from Java | 1,632 |
+| ... rebuilt from original smali | 10,254 |
+| Additional classes not in the shipped dex | 32 |
+| Java source files in the tree | 1,500 |
+| Smali files in the seam | 10,254 |
 | Resources | 1,072 files (base split + mdpi + en) |
 | Assets | 23 files |
 
 Method bodies are original bytecode for the seam half. For the Java half they are decompiler output
 that was repaired until it compiles; it is not guaranteed to be instruction-identical to the
-original, only behaviourally equivalent as far as static inspection can tell.
+original, only behaviourally equivalent as far as static inspection and the device smoke test can
+tell.
 
 ## 5. What was verified, and how
 
 - Class parity. tools/dexinfo.py lists the class descriptors of a dex. Diffing the merged dex
-  against the shipped classes.dex gives zero missing names and 54 extra ones. This check is the one
+  against the shipped classes.dex gives zero missing names and 32 extra ones. This check is the one
   that matters: an APK can build, install and start while missing thousands of classes.
+- Member parity. local-only/jc/audit_members.py compares every class's declared fields and methods
+  (descriptor, name and signature) between the shipped dex and the merged dex. Result on the final
+  APK: 0 flagged classes out of 11,886. This is what detects JADX's dropped synthetic members
+  (section 3); class-name parity alone does not.
+- Resource ids. The seam's original bytecode contains the shipped resource ids as literal integers.
+  AAPT2 renumbers resources on every rebuild, so the build pins all 4,204 name-to-id mappings from
+  the shipped resources.arsc through app/stable-ids.txt (`--stable-ids` in build.gradle.kts). Six
+  auto-generated `$avd_*` drawable children have no source-level declaration and cannot be pinned;
+  no original code refers to them by name. Without this pinning the app starts but loads the wrong
+  layout and findViewById returns null.
 - Manifest parity. aapt2 dump badging on the rebuilt APK and on the shipped base APK agree on
   package, versionCode, versionName, minSdk, targetSdk, permissions, launcher activity and label.
 - Entry points. All manifest components were checked against the dex; 24 of 30 resolve. The 6 that
   do not are also absent from the shipped dex - see section 7.
 - Signature. The merged APK verifies with apksigner verify (debug key; the shipped signing key is
   not available and is not needed to run the app).
-- Source-tree integrity. app/src/main/java contains exactly the 1,879 files javac accepts; the
+- Source-tree integrity. app/src/main/java contains exactly the 1,500 files javac accepts; the
   rejected ones are kept in local-only/jadx-excluded as evidence.
+- Device run. The merged APK was installed on a Samsung SM-G998U (Galaxy S21, Android 15, arm64-v8a)
+  and launched. MainActivity_Scanner renders, the tutorial WebView and tabs initialise, and an AdMob
+  interstitial loads and displays. Two runtime failures were found and fixed on the way: a
+  NoSuchMethodError in androidx.core.view.D0 (a dropped synthetic member, section 3 step 4) and the
+  wrong-layout null view caused by resource-id drift (fixed by the id pinning above).
 
 ## 6. Known deviations (deliberate or unavoidable)
 
-1. 54 extra classes. 19 are the generated R family (R, R$id, ...) which the shipped dex does not
-   contain because R8 inlined the ids. 35 are compiler artifacts R8 had eliminated: anonymous-class
-   copies (D2.h$1, m.c$2), interface default-method accessors (D0.e-IA), companion holders (z.b$-CC)
-   and $$ExternalSyntheticBackportWithForwarding0 helpers. They are additive and cannot change
-   behaviour, but they shift dex statistics.
-2. Resource ids. Ids appear as literal integers in the Java tree, not as R.type.name, because the
-   shipped dex itself contains only literals. R classes exist only as a side effect of the build and
-   are never referenced.
+1. 32 extra classes. 19 are the generated R family (R, R$anim ... R$xml) which the shipped dex does
+   not contain because R8 inlined the ids. 13 are compiler artifacts R8 had eliminated: anonymous
+   classes synthesized by javac (for example E0.r$1, androidx.emoji2.text.c$1) and
+   $$ExternalSyntheticBackportWithForwarding0 helpers, plus z.b$-CC. They are additive and cannot
+   change behaviour, but they shift dex statistics.
+2. Resource ids. Ids appear as literal integers in the Java tree and in the seam bytecode, not as
+   R.type.name, because the shipped dex itself contains only literals. app/stable-ids.txt pins every
+   original name to its original number at link time. The six `$avd_*` entries in section 5 are the
+   only unpinned names; their old numeric slots are now occupied by unrelated rebuilt drawables.
+   Adding resources is safe (they get unused numbers); renaming or removing an existing resource
+   requires regenerating the pin file.
 3. catch (RemoteException). R8 removed Throws attributes, so AIDL-generated code that catches or
    declares RemoteException cannot always be spelled the way the original source was. 157 files in
    the tree contain such a catch. Where a declaration had to be restored by hand the code still
@@ -106,7 +141,7 @@ original, only behaviourally equivalent as far as static inspection can tell.
 7. MainActivity_Scanner remains in the seam. JADX emits it as one file with 155 nested classes
    whose simple names collide after R8 (A, A0, B, B0, ... alongside a, a0, ...), and javac
    rejects the re-declared types. A flattening experiment was run and reverted; the class ships
-   as original smali like the other 9,754 seam classes, so its behaviour is exact but it is not
+   as original smali like the other 10,253 seam classes, so its behaviour is exact but it is not
    part of the editable Java tree.
 
 ## 7. Defects found in the shipped app (reproduced, not introduced)
@@ -122,9 +157,13 @@ here, including the defect. The app is also ARM64-only and cannot run on x86_64 
 
 ## 8. Unresolved
 
-- The APK was never executed. No Android device or ARM64 emulator was available in this
-  environment. Static checks (dex parity, manifest parity, component resolution, signature,
-  resource compilation) all pass, but the first launch on hardware is still untested.
+- Method-body equivalence. The 1,632 classes rebuilt from Java compile and pass member parity, but
+  their bodies are decompiler output; instruction-level equivalence is neither checked nor expected.
+  The device smoke test covered launch and the home screen, not every flow. Camera capture, billing,
+  settings and export have not been exercised systematically.
+- Silent override mismatches. Six deobfuscated-override call sites were repaired by hand (section 3).
+  A static audit comparing every symbolic call target in the tree bytecode against the original
+  smali would find any others; it has not been run.
 - Cross-half contracts. Classes in the seam are the original bytecode, so their logic is exact;
   what is not exercised is any reflection or JNI contract between seam classes and the rebuilt tree.
 - Stub freshness. seam/dex2jar-stubs.jar is generated from the seam dex. If the seam is regenerated,
@@ -141,13 +180,22 @@ here, including the defect. The app is also ARM64-only and cannot run on x86_64 
     python tools/splice_seam.py --apk app/build/outputs/apk/debug/iFING+Scanner-debug.apk \
            --seam ..\local-only\seam.dex --out ..\local-only\spliced.apk
 
+The resource IDs are pinned by app/stable-ids.txt, passed to AAPT2 by build.gradle.kts. The file
+holds 4,204 `package:type/name = 0x...` lines generated from the shipped resources.arsc by
+local-only/jc/gen_stable_ids.py. Do not edit resource ids in code; if a resource is renamed or
+removed, regenerate the pin file from the original APK. New resources can simply be added.
+
 The seam dex is produced by tools/SeamDex.java from a smali tree and is not rebuilt by Gradle: it
-needs the decompiled smali, which is verification material rather than source. That is the one step
-that cannot be re-run from this repository alone. To rebuild the seam for a modified tree, stage the
-smali files whose classes the tree does not already produce, then run SeamDex over that directory:
+needs the decompiled smali (local-only/seam-smali), which is verification material rather than
+source. The repository's .gitignore excludes /local-only/, so that tree is included in the delivery
+archive rather than in git; a bare clone needs the archive or the original APK to rebuild the seam.
+To rebuild the seam for a modified tree, stage the smali files whose classes the tree does not
+already produce, then run SeamDex over that directory:
 
     cd ifing\tools
     java -cp ..\..\local-only\tools\apktool_3.0.3.jar;. SeamDex <smali-root> <out.dex> 23
+
+If the seam changes, regenerate seam/dex2jar-stubs.jar too (section 8, stub freshness).
 
 ## 10. Build mechanics worth knowing
 
