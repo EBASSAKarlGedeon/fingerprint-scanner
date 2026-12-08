@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@color/color_background" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="2.0">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="8.0">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.3" />
+            <ImageView android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/image_btn_edit" android:layout_weight="1.0" android:scaleX="-0.8" android:scaleY="0.8" />
+            <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="3.0">
+                <EditText android:textColor="@color/color_text_4" android:gravity="bottom" android:id="@id/editText_tag" android:layout_width="match_parent" android:layout_height="0.0dp" android:selectAllOnFocus="true" android:maxLength="12" android:layout_weight="1.0" android:inputType="text" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="24.0sp" />
+                <TextView android:textColor="@color/color_text_6" android:gravity="top" android:id="@id/textView_tag_description" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="Male / 20대 이상" android:layout_weight="0.6" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+            </LinearLayout>
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="10.0">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <RelativeLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.0">
+            <RadioGroup android:orientation="horizontal" android:id="@id/radioGroup_gender" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_centerHorizontal="true">
+                <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_1" android:id="@id/radioButton_gender_male" android:layout_width="wrap_content" android:layout_height="match_parent" android:button="@drawable/selector_radio_button" android:text="@string/aerox_gender_1" android:paddingStart="10.0sp" android:layout_marginEnd="15.0dp" />
+                <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_1" android:id="@id/radioButton_gender_female" android:layout_width="wrap_content" android:layout_height="match_parent" android:button="@drawable/selector_radio_button" android:text="@string/aerox_gender_2" android:paddingStart="10.0sp" android:layout_marginStart="15.0dp" />
+            </RadioGroup>
+        </RelativeLayout>
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="3.0" android:layout_marginStart="30.0dp" android:layout_marginEnd="30.0dp">
+            <View android:background="@color/color_text_4" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_centerVertical="true" />
+        </RelativeLayout>
+        <RelativeLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="25.0">
+            <RadioGroup android:orientation="vertical" android:id="@id/radioGroup_age" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_centerHorizontal="true">
+                <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_1" android:id="@id/radioButton_age_6" android:layout_width="match_parent" android:layout_height="0.0dp" android:checked="true" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_6" android:layout_weight="20.0" android:paddingStart="10.0sp" />
+                <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_1" android:id="@id/radioButton_age_5" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_5" android:layout_weight="20.0" android:paddingStart="10.0sp" />
+                <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_1" android:id="@id/radioButton_age_4" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_4" android:layout_weight="20.0" android:paddingStart="10.0sp" />
+                <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_1" android:id="@id/radioButton_age_3" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_3" android:layout_weight="20.0" android:paddingStart="10.0sp" />
+                <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_1" android:id="@id/radioButton_age_2" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_2" android:layout_weight="20.0" android:paddingStart="10.0sp" />
+            </RadioGroup>
+        </RelativeLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <EditText android:textSize="16.0sp" android:textColor="@color/color_text_3" android:gravity="top" android:id="@id/editText_memo" android:background="@drawable/shape_memo_background" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16.0dp" android:layout_marginBottom="16.0dp" android:hint="@string/memo_task" android:maxLines="7" android:maxLength="100" android:layout_marginStart="16.0dp" android:layout_marginEnd="16.0dp" />
+            <TextView android:textSize="12.0sp" android:textColor="@color/color_text_6" android:gravity="end|bottom" android:id="@id/tv_memo_length" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0/100" android:layout_marginEnd="16.0dp" />
+        </RelativeLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.2">
+        <Button android:textSize="20.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:id="@id/button_confirm" android:background="@drawable/selector_navigation_bar" android:layout_width="match_parent" android:layout_height="match_parent" android:text="@string/aerox_navigation_bar_title_1" />
+    </LinearLayout>
+</LinearLayout>

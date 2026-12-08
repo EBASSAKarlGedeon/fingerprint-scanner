@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@drawable/system_message_bar_bg" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="3.5">
+            <TextView android:textSize="14.0sp" android:textColor="@color/color_text_4" android:gravity="center_vertical" android:id="@id/textView_system_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="System Message1" />
+            <TextView android:textSize="14.0sp" android:textColor="@color/color_text_4" android:gravity="center_vertical" android:id="@id/textView_system_message2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4.0dp" android:text="System Message2" />
+        </LinearLayout>
+        <RelativeLayout android:gravity="center" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0">
+            <Button android:textSize="12.0sp" android:textColor="@color/color_text_6" android:gravity="center_horizontal" android:id="@id/button_change_index" android:background="@drawable/button_finger_index" android:layout_width="80.0dp" android:layout_height="50.0dp" android:text="@string/aerox_change_finger_index" />
+        </RelativeLayout>
+    </LinearLayout>
+    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_6" android:gravity="center_vertical" android:id="@id/textView_system_message_ex" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3.0dp" android:text="System Message3" android:lineSpacingExtra="5.0dp" />
+</LinearLayout>

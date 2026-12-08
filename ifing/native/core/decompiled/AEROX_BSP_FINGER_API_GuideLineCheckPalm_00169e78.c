@@ -1,0 +1,20 @@
+
+undefined8 AEROX_BSP_FINGER_API_GuideLineCheckPalm(int param_1,int param_2,long param_3)
+
+{
+  undefined8 uVar1;
+  
+  if (DAT_00237828 == 0) {
+    uVar1 = 0xfffffffe;
+  }
+  else {
+    uVar1 = 0xffffffff;
+    if (((0 < param_1) && (0 < param_2)) && (param_3 != 0)) {
+      uVar1 = Aerox_GuideLine_Palm_Check(param_1);
+      return uVar1;
+    }
+  }
+  return uVar1;
+}
+
+

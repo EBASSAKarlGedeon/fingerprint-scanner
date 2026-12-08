@@ -1,0 +1,390 @@
+
+void Aerox_CoreAPI_Mem_Dec(void)
+
+{
+  uint uVar1;
+  uint uVar2;
+  byte *pbVar3;
+  byte *pbVar4;
+  ulong uVar5;
+  ulong uVar6;
+  long lVar7;
+  ulong uVar8;
+  uint uVar9;
+  int iVar10;
+  int iVar11;
+  int iVar12;
+  byte bVar13;
+  byte bVar15;
+  byte bVar16;
+  int iVar14;
+  byte bVar17;
+  byte bVar18;
+  byte bVar20;
+  byte bVar21;
+  int iVar19;
+  byte bVar22;
+  byte bVar23;
+  byte bVar25;
+  byte bVar26;
+  int iVar24;
+  byte bVar27;
+  byte bVar28;
+  byte bVar31;
+  byte bVar32;
+  int iVar29;
+  int iVar30;
+  byte bVar33;
+  int iVar34;
+  int iVar36;
+  undefined8 uVar35;
+  int iVar37;
+  int iVar38;
+  int iVar39;
+  int iVar40;
+  int iVar41;
+  int iVar42;
+  int iVar43;
+  int iVar44;
+  int iVar45;
+  int iVar46;
+  int iVar47;
+  int iVar48;
+  int iVar49;
+  int iVar50;
+  int iVar51;
+  int iVar52;
+  int iVar53;
+  int iVar54;
+  int iVar55;
+  int iVar56;
+  int iVar57;
+  int iVar58;
+  undefined8 uVar59;
+  undefined8 uVar60;
+  undefined8 uVar61;
+  
+  pbVar3 = DAT_0026c310;
+  uVar2 = DAT_0026c308;
+  uVar5 = (ulong)DAT_0026c308;
+  if ((int)DAT_0026c308 < 1 || DAT_0026c310 == (byte *)0x0) {
+    return;
+  }
+  if (DAT_0026c308 < 8) {
+    uVar6 = 0;
+    uVar9 = 0;
+LAB_001c0e04:
+    lVar7 = uVar5 - uVar6;
+    pbVar4 = DAT_0026c310 + uVar6;
+    do {
+      lVar7 = lVar7 + -1;
+      uVar9 = uVar9 + *pbVar4;
+      pbVar4 = pbVar4 + 1;
+    } while (lVar7 != 0);
+  }
+  else if (DAT_0026c308 < 0x20) {
+    uVar9 = 0;
+    uVar8 = 0;
+LAB_001c0dbc:
+    iVar11 = 0;
+    iVar12 = 0;
+    iVar14 = 0;
+    iVar19 = 0;
+    iVar24 = 0;
+    iVar30 = 0;
+    uVar6 = uVar5 & 0x7ffffff8;
+    iVar10 = 0;
+    lVar7 = uVar8 - uVar6;
+    pbVar4 = DAT_0026c310 + uVar8;
+    do {
+      uVar35 = *(undefined8 *)pbVar4;
+      lVar7 = lVar7 + 8;
+      bVar13 = (byte)((ulong)uVar35 >> 8);
+      bVar15 = (byte)((ulong)uVar35 >> 0x28);
+      iVar14 = iVar14 + (CONCAT12(bVar15,(ushort)(byte)((ulong)uVar35 >> 0x20)) & 0xffff);
+      iVar19 = iVar19 + (uint)bVar15;
+      iVar24 = iVar24 + (uint)(byte)((ulong)uVar35 >> 0x30);
+      iVar30 = iVar30 + (uint)(byte)((ulong)uVar35 >> 0x38);
+      uVar9 = uVar9 + ((CONCAT12(bVar13,(short)uVar35) & 0xff00ff) & 0xffff);
+      iVar10 = iVar10 + (uint)bVar13;
+      iVar11 = iVar11 + (uint)(byte)((ulong)uVar35 >> 0x10);
+      iVar12 = iVar12 + (uint)(byte)((ulong)uVar35 >> 0x18);
+      pbVar4 = pbVar4 + 8;
+    } while (lVar7 != 0);
+    uVar9 = uVar9 + iVar14 + iVar10 + iVar19 + iVar11 + iVar24 + iVar12 + iVar30;
+    if (uVar6 != uVar5) goto LAB_001c0e04;
+  }
+  else {
+    iVar10 = 0;
+    iVar11 = 0;
+    iVar12 = 0;
+    iVar14 = 0;
+    iVar34 = 0;
+    iVar36 = 0;
+    iVar37 = 0;
+    iVar38 = 0;
+    uVar6 = uVar5 & 0x7fffffe0;
+    iVar19 = 0;
+    iVar24 = 0;
+    iVar30 = 0;
+    iVar29 = 0;
+    iVar39 = 0;
+    iVar40 = 0;
+    iVar41 = 0;
+    iVar42 = 0;
+    pbVar4 = DAT_0026c310 + 0x10;
+    iVar43 = 0;
+    iVar44 = 0;
+    iVar45 = 0;
+    iVar46 = 0;
+    iVar51 = 0;
+    iVar52 = 0;
+    iVar53 = 0;
+    iVar54 = 0;
+    iVar47 = 0;
+    iVar48 = 0;
+    iVar49 = 0;
+    iVar50 = 0;
+    iVar55 = 0;
+    iVar56 = 0;
+    iVar57 = 0;
+    iVar58 = 0;
+    uVar8 = uVar6;
+    do {
+      uVar59 = *(undefined8 *)(pbVar4 + -8);
+      uVar35 = *(undefined8 *)(pbVar4 + -0x10);
+      uVar61 = *(undefined8 *)(pbVar4 + 8);
+      uVar60 = *(undefined8 *)pbVar4;
+      uVar8 = uVar8 - 0x20;
+      pbVar4 = pbVar4 + 0x20;
+      bVar16 = (byte)((ulong)uVar59 >> 0x28);
+      bVar13 = (byte)((ulong)uVar35 >> 8);
+      bVar17 = (byte)((ulong)uVar35 >> 0x28);
+      bVar18 = (byte)((ulong)uVar61 >> 0x28);
+      bVar15 = (byte)((ulong)uVar60 >> 8);
+      bVar20 = (byte)((ulong)uVar60 >> 0x28);
+      iVar39 = iVar39 + (CONCAT12(bVar16,(ushort)(byte)((ulong)uVar59 >> 0x20)) & 0xffff);
+      iVar40 = iVar40 + (uint)bVar16;
+      iVar41 = iVar41 + (uint)(byte)((ulong)uVar59 >> 0x30);
+      iVar42 = iVar42 + (uint)(byte)((ulong)uVar59 >> 0x38);
+      iVar19 = iVar19 + ((uint)uVar59 & 0xff);
+      iVar24 = iVar24 + (uint)(byte)((ulong)uVar59 >> 8);
+      iVar30 = iVar30 + (uint)(byte)((ulong)uVar59 >> 0x10);
+      iVar29 = iVar29 + (uint)(byte)((ulong)uVar59 >> 0x18);
+      iVar34 = iVar34 + (CONCAT12(bVar17,(ushort)(byte)((ulong)uVar35 >> 0x20)) & 0xffff);
+      iVar36 = iVar36 + (uint)bVar17;
+      iVar37 = iVar37 + (uint)(byte)((ulong)uVar35 >> 0x30);
+      iVar38 = iVar38 + (uint)(byte)((ulong)uVar35 >> 0x38);
+      iVar10 = iVar10 + ((CONCAT12(bVar13,(short)uVar35) & 0xff00ff) & 0xffff);
+      iVar11 = iVar11 + (uint)bVar13;
+      iVar12 = iVar12 + (uint)(byte)((ulong)uVar35 >> 0x10);
+      iVar14 = iVar14 + (uint)(byte)((ulong)uVar35 >> 0x18);
+      iVar55 = iVar55 + (CONCAT12(bVar18,(ushort)(byte)((ulong)uVar61 >> 0x20)) & 0xffff);
+      iVar56 = iVar56 + (uint)bVar18;
+      iVar57 = iVar57 + (uint)(byte)((ulong)uVar61 >> 0x30);
+      iVar58 = iVar58 + (uint)(byte)((ulong)uVar61 >> 0x38);
+      iVar47 = iVar47 + ((uint)uVar61 & 0xff);
+      iVar48 = iVar48 + (uint)(byte)((ulong)uVar61 >> 8);
+      iVar49 = iVar49 + (uint)(byte)((ulong)uVar61 >> 0x10);
+      iVar50 = iVar50 + (uint)(byte)((ulong)uVar61 >> 0x18);
+      iVar51 = iVar51 + (CONCAT12(bVar20,(ushort)(byte)((ulong)uVar60 >> 0x20)) & 0xffff);
+      iVar52 = iVar52 + (uint)bVar20;
+      iVar53 = iVar53 + (uint)(byte)((ulong)uVar60 >> 0x30);
+      iVar54 = iVar54 + (uint)(byte)((ulong)uVar60 >> 0x38);
+      iVar43 = iVar43 + ((CONCAT12(bVar15,(short)uVar60) & 0xff00ff) & 0xffff);
+      iVar44 = iVar44 + (uint)bVar15;
+      iVar45 = iVar45 + (uint)(byte)((ulong)uVar60 >> 0x10);
+      iVar46 = iVar46 + (uint)(byte)((ulong)uVar60 >> 0x18);
+    } while (uVar8 != 0);
+    uVar9 = iVar43 + iVar10 + iVar47 + iVar19 + iVar51 + iVar34 + iVar55 + iVar39 +
+            iVar44 + iVar11 + iVar48 + iVar24 + iVar52 + iVar36 + iVar56 + iVar40 +
+            iVar45 + iVar12 + iVar49 + iVar30 + iVar53 + iVar37 + iVar57 + iVar41 +
+            iVar46 + iVar14 + iVar50 + iVar29 + iVar54 + iVar38 + iVar58 + iVar42;
+    if (uVar6 != uVar5) {
+      uVar8 = uVar6;
+      if ((DAT_0026c308 & 0x18) == 0) goto LAB_001c0e04;
+      goto LAB_001c0dbc;
+    }
+  }
+  if ((DAT_0026c330 ^ uVar9) != 0xffffffff) {
+    __android_log_print(4,"AEROX_BSP_FINGER","AEROX_SECURE_MEMORY_MGR: Variable Changed !!!",0);
+    return;
+  }
+  if ((int)DAT_0026c308 < 5) {
+    return;
+  }
+  uVar9 = DAT_0026c308 - 5;
+  if (uVar9 < 0x1c) {
+    iVar10 = 0;
+    pbVar4 = DAT_0026c310;
+  }
+  else {
+    uVar1 = (uVar9 >> 2) + 1;
+    uVar5 = (ulong)uVar1;
+    if (uVar9 < 0x3c) {
+      uVar6 = 0;
+    }
+    else {
+      uVar6 = uVar5 & 0x7ffffff0;
+      uVar8 = uVar6;
+      pbVar4 = DAT_0026c310;
+      do {
+        bVar13 = pbVar4[1];
+        bVar15 = pbVar4[5];
+        bVar16 = pbVar4[9];
+        bVar17 = pbVar4[0xd];
+        bVar18 = pbVar4[0x11];
+        bVar20 = pbVar4[0x15];
+        bVar21 = pbVar4[0x19];
+        bVar22 = pbVar4[0x1d];
+        bVar23 = pbVar4[0x21];
+        bVar25 = pbVar4[0x25];
+        bVar26 = pbVar4[0x29];
+        bVar27 = pbVar4[0x2d];
+        bVar28 = pbVar4[0x31];
+        bVar31 = pbVar4[0x35];
+        bVar32 = pbVar4[0x39];
+        bVar33 = pbVar4[0x3d];
+        uVar8 = uVar8 - 0x10;
+        *pbVar4 = ~*pbVar4;
+        pbVar4[1] = pbVar4[2];
+        pbVar4[2] = bVar13;
+        pbVar4[3] = ~pbVar4[3];
+        pbVar4[4] = ~pbVar4[4];
+        pbVar4[5] = pbVar4[6];
+        pbVar4[6] = bVar15;
+        pbVar4[7] = ~pbVar4[7];
+        pbVar4[8] = ~pbVar4[8];
+        pbVar4[9] = pbVar4[10];
+        pbVar4[10] = bVar16;
+        pbVar4[0xb] = ~pbVar4[0xb];
+        pbVar4[0xc] = ~pbVar4[0xc];
+        pbVar4[0xd] = pbVar4[0xe];
+        pbVar4[0xe] = bVar17;
+        pbVar4[0xf] = ~pbVar4[0xf];
+        pbVar4[0x10] = ~pbVar4[0x10];
+        pbVar4[0x11] = pbVar4[0x12];
+        pbVar4[0x12] = bVar18;
+        pbVar4[0x13] = ~pbVar4[0x13];
+        pbVar4[0x14] = ~pbVar4[0x14];
+        pbVar4[0x15] = pbVar4[0x16];
+        pbVar4[0x16] = bVar20;
+        pbVar4[0x17] = ~pbVar4[0x17];
+        pbVar4[0x18] = ~pbVar4[0x18];
+        pbVar4[0x19] = pbVar4[0x1a];
+        pbVar4[0x1a] = bVar21;
+        pbVar4[0x1b] = ~pbVar4[0x1b];
+        pbVar4[0x1c] = ~pbVar4[0x1c];
+        pbVar4[0x1d] = pbVar4[0x1e];
+        pbVar4[0x1e] = bVar22;
+        pbVar4[0x1f] = ~pbVar4[0x1f];
+        pbVar4[0x20] = ~pbVar4[0x20];
+        pbVar4[0x21] = pbVar4[0x22];
+        pbVar4[0x22] = bVar23;
+        pbVar4[0x23] = ~pbVar4[0x23];
+        pbVar4[0x24] = ~pbVar4[0x24];
+        pbVar4[0x25] = pbVar4[0x26];
+        pbVar4[0x26] = bVar25;
+        pbVar4[0x27] = ~pbVar4[0x27];
+        pbVar4[0x28] = ~pbVar4[0x28];
+        pbVar4[0x29] = pbVar4[0x2a];
+        pbVar4[0x2a] = bVar26;
+        pbVar4[0x2b] = ~pbVar4[0x2b];
+        pbVar4[0x2c] = ~pbVar4[0x2c];
+        pbVar4[0x2d] = pbVar4[0x2e];
+        pbVar4[0x2e] = bVar27;
+        pbVar4[0x2f] = ~pbVar4[0x2f];
+        pbVar4[0x30] = ~pbVar4[0x30];
+        pbVar4[0x31] = pbVar4[0x32];
+        pbVar4[0x32] = bVar28;
+        pbVar4[0x33] = ~pbVar4[0x33];
+        pbVar4[0x34] = ~pbVar4[0x34];
+        pbVar4[0x35] = pbVar4[0x36];
+        pbVar4[0x36] = bVar31;
+        pbVar4[0x37] = ~pbVar4[0x37];
+        pbVar4[0x38] = ~pbVar4[0x38];
+        pbVar4[0x39] = pbVar4[0x3a];
+        pbVar4[0x3a] = bVar32;
+        pbVar4[0x3b] = ~pbVar4[0x3b];
+        pbVar4[0x3c] = ~pbVar4[0x3c];
+        pbVar4[0x3d] = pbVar4[0x3e];
+        pbVar4[0x3e] = bVar33;
+        pbVar4[0x3f] = ~pbVar4[0x3f];
+        pbVar4 = pbVar4 + 0x40;
+      } while (uVar8 != 0);
+      if (uVar6 == uVar5) {
+        return;
+      }
+      if ((uVar1 >> 3 & 1) == 0) {
+        iVar10 = (int)uVar6 << 2;
+        pbVar4 = pbVar3 + uVar6 * 4;
+        goto LAB_001c0f00;
+      }
+    }
+    uVar8 = uVar5 & 0x7ffffff8;
+    pbVar4 = pbVar3 + uVar8 * 4;
+    iVar10 = (int)uVar8 << 2;
+    pbVar3 = pbVar3 + uVar6 * 4;
+    lVar7 = uVar6 - uVar8;
+    do {
+      bVar13 = pbVar3[1];
+      bVar15 = pbVar3[5];
+      bVar16 = pbVar3[9];
+      bVar17 = pbVar3[0xd];
+      bVar18 = pbVar3[0x11];
+      bVar20 = pbVar3[0x15];
+      bVar21 = pbVar3[0x19];
+      bVar22 = pbVar3[0x1d];
+      lVar7 = lVar7 + 8;
+      *pbVar3 = ~*pbVar3;
+      pbVar3[1] = pbVar3[2];
+      pbVar3[2] = bVar13;
+      pbVar3[3] = ~pbVar3[3];
+      pbVar3[4] = ~pbVar3[4];
+      pbVar3[5] = pbVar3[6];
+      pbVar3[6] = bVar15;
+      pbVar3[7] = ~pbVar3[7];
+      pbVar3[8] = ~pbVar3[8];
+      pbVar3[9] = pbVar3[10];
+      pbVar3[10] = bVar16;
+      pbVar3[0xb] = ~pbVar3[0xb];
+      pbVar3[0xc] = ~pbVar3[0xc];
+      pbVar3[0xd] = pbVar3[0xe];
+      pbVar3[0xe] = bVar17;
+      pbVar3[0xf] = ~pbVar3[0xf];
+      pbVar3[0x10] = ~pbVar3[0x10];
+      pbVar3[0x11] = pbVar3[0x12];
+      pbVar3[0x12] = bVar18;
+      pbVar3[0x13] = ~pbVar3[0x13];
+      pbVar3[0x14] = ~pbVar3[0x14];
+      pbVar3[0x15] = pbVar3[0x16];
+      pbVar3[0x16] = bVar20;
+      pbVar3[0x17] = ~pbVar3[0x17];
+      pbVar3[0x18] = ~pbVar3[0x18];
+      pbVar3[0x19] = pbVar3[0x1a];
+      pbVar3[0x1a] = bVar21;
+      pbVar3[0x1b] = ~pbVar3[0x1b];
+      pbVar3[0x1c] = ~pbVar3[0x1c];
+      pbVar3[0x1d] = pbVar3[0x1e];
+      pbVar3[0x1e] = bVar22;
+      pbVar3[0x1f] = ~pbVar3[0x1f];
+      pbVar3 = pbVar3 + 0x20;
+    } while (lVar7 != 0);
+    if (uVar8 == uVar5) {
+      return;
+    }
+  }
+LAB_001c0f00:
+  do {
+    iVar10 = iVar10 + 4;
+    bVar13 = pbVar4[1];
+    pbVar4[1] = pbVar4[2];
+    pbVar4[2] = bVar13;
+    *pbVar4 = ~*pbVar4;
+    pbVar4[3] = ~pbVar4[3];
+    pbVar4 = pbVar4 + 4;
+  } while (iVar10 < (int)(uVar2 - 4));
+  return;
+}
+
+

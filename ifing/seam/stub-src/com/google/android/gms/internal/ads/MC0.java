@@ -1,0 +1,18 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+public abstract class MC0 {
+    private static com.google.android.gms.internal.ads.kM0 a;
+    private static com.google.android.gms.internal.ads.SE0 b;
+    private static com.google.android.gms.internal.ads.PE0 c;
+    private static com.google.android.gms.internal.ads.rE0 d;
+    private static com.google.android.gms.internal.ads.oE0 e;
+    public static int f;
+    public static void a(com.google.android.gms.internal.ads.LE0 p0) { throw new RuntimeException("seam stub"); }
+    static com.google.android.gms.internal.ads.iF0 b(com.google.android.gms.internal.ads.gB0 p0) { throw new RuntimeException("seam stub"); }
+    static com.google.android.gms.internal.ads.gB0 c(com.google.android.gms.internal.ads.iF0 p0) { throw new RuntimeException("seam stub"); }
+    static com.google.android.gms.internal.ads.hF0 d(com.google.android.gms.internal.ads.aB0 p0, com.google.android.gms.internal.ads.CA0 p1) { throw new RuntimeException("seam stub"); }
+    static com.google.android.gms.internal.ads.aB0 e(com.google.android.gms.internal.ads.hF0 p0, com.google.android.gms.internal.ads.CA0 p1) { throw new RuntimeException("seam stub"); }
+    private static com.google.android.gms.internal.ads.oI0 f(com.google.android.gms.internal.ads.fB0 p0) { throw new RuntimeException("seam stub"); }
+    private static com.google.android.gms.internal.ads.fB0 g(com.google.android.gms.internal.ads.oI0 p0) { throw new RuntimeException("seam stub"); }
+    private static com.google.android.gms.internal.ads.eH0 h(com.google.android.gms.internal.ads.gB0 p0) { throw new RuntimeException("seam stub"); }
+}

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="Disclaimer">Important Information and Disclaimer</string>
+    <string name="accuracy">Accuracy</string>
+    <string name="action_bar_title_agreement">Agreements</string>
+    <string name="action_bar_title_export">Export</string>
+    <string name="action_bar_title_image_browser">Image Browser</string>
+    <string name="action_bar_title_inspection">Image Inspection</string>
+    <string name="action_bar_title_personalize">Personalize</string>
+    <string name="action_bar_title_task_browser">Task List</string>
+    <string name="action_bar_title_top_menu">Top Menu</string>
+    <string name="add_new_image">Please add a image.</string>
+    <string name="aeroxScanner_cancel">Cancel</string>
+    <string name="aeroxScanner_confirm">OK</string>
+    <string name="aerox_action_bar_title_1">Enroll</string>
+    <string name="aerox_action_bar_title_12">Enroll palmprint</string>
+    <string name="aerox_action_bar_title_13">Verify palmprint</string>
+    <string name="aerox_action_bar_title_14">Enroll fingerprint</string>
+    <string name="aerox_action_bar_title_15">Verify fingerprint</string>
+    <string name="aerox_action_bar_title_16">Capture Successful</string>
+    <string name="aerox_action_bar_title_17">Capture Failed</string>
+    <string name="aerox_action_bar_title_18">Exercise</string>
+    <string name="aerox_action_bar_title_2">Capture Tutorial</string>
+    <string name="aerox_action_bar_title_4">Enrolling success</string>
+    <string name="aerox_age">Age</string>
+    <string name="aerox_age_1">Under 7 years</string>
+    <string name="aerox_age_2">8 ~ 10 years</string>
+    <string name="aerox_age_3">11 ~ 13 years</string>
+    <string name="aerox_age_4">14 ~ 16 years</string>
+    <string name="aerox_age_5">17 ~ 19 years</string>
+    <string name="aerox_age_6">Over 20 years</string>
+    <string name="aerox_cancel">Cancel</string>
+    <string name="aerox_change_finger_index">change</string>
+    <string name="aerox_change_palm_index">change</string>
+    <string name="aerox_confirm">Confirm</string>
+    <string name="aerox_create_key">Create key</string>
+    <string name="aerox_distance_info_close">Close</string>
+    <string name="aerox_distance_info_far">Far</string>
+    <string name="aerox_enroll_2_times_capture">Capturing 2 times</string>
+    <string name="aerox_enroll_3_times_capture">Capturing 3 times</string>
+    <string name="aerox_enroll_4_times_capture">Capturing 4 times</string>
+    <string name="aerox_enroll_sub_title_2">Be careful not to get any foreign matter</string>
+    <string name="aerox_enroll_sub_title_3">Keep your hands position while watching the guidelines</string>
+    <string name="aerox_enroll_sub_title_4">Move after 3seconds</string>
+    <string name="aerox_enroll_sub_title_7_finger">Make sure the center of the fingerprint is clearly visible</string>
+    <string name="aerox_enroll_sub_title_9_palm">Align your hand horizontally to the screen.</string>
+    <string name="aerox_enroll_title_1_finger">Select finger to enroll</string>
+    <string name="aerox_enroll_title_1_palm">Select hand to enroll</string>
+    <string name="aerox_enroll_title_2">"Clean
+the rear camera lens"</string>
+    <string name="aerox_enroll_title_3">"Keep 10cm distance
+between camera and hand"</string>
+    <string name="aerox_enroll_title_4_finger">Start fingerprint verification</string>
+    <string name="aerox_enroll_title_4_palm">Start palmprint verification</string>
+    <string name="aerox_enroll_title_5_new">Select gender and age</string>
+    <string name="aerox_enroll_title_7">Keep your fingers together and align to the guide</string>
+    <string name="aerox_enroll_title_7_1finger">Spread your fingers</string>
+    <string name="aerox_enroll_title_7_2finger">Put your 4-fingers together</string>
+    <string name="aerox_enroll_title_8">Be careful not to shake the camera</string>
+    <string name="aerox_enroll_title_9_finger">If your fingers are out of the guideline, shooting may fail</string>
+    <string name="aerox_enroll_title_9_palm">If your palm are out of the guideline, shooting may fail</string>
+    <string name="aerox_face_move_down">Move down</string>
+    <string name="aerox_face_move_left">Move left</string>
+    <string name="aerox_face_move_right">Move right</string>
+    <string name="aerox_face_move_up">Move up</string>
+    <string name="aerox_face_not_detected">Align your face</string>
+    <string name="aerox_face_ok">Good!</string>
+    <string name="aerox_face_too_small">Move closer</string>
+    <string name="aerox_gender">Gender</string>
+    <string name="aerox_gender_1">Male</string>
+    <string name="aerox_gender_2">Female</string>
+    <string name="aerox_index_finger">Index Finger</string>
+    <string name="aerox_information_1">Palmprint Registration Info.</string>
+    <string name="aerox_information_2">"A palmprint is already registered on this device.
+
+
+Please start the palm scan
+for authentication."</string>
+    <string name="aerox_information_3">"The old palmprint is deleted and newly registered.
+The deleted palmprint is no longer available to financial companies."</string>
+    <string name="aerox_information_4">Fingerprint Registration Info.</string>
+    <string name="aerox_information_5">"A fingerprint is already registered on this device.
+
+
+Please start the finger scan
+for authentication."</string>
+    <string name="aerox_information_6">"The old fingerprint is deleted and newly registered.
+The deleted fingerprint is no longer available to financial companies."</string>
+    <string name="aerox_information_7">If authentication fails repeatedly, delete and re-register.</string>
+    <string name="aerox_issue_and_save">"There are some issues to check.
+Do you want to save?"</string>
+    <string name="aerox_left_hand">Left hand</string>
+    <string name="aerox_left_index_finger">Left Index Finger</string>
+    <string name="aerox_left_little_finger">Left Little Finger</string>
+    <string name="aerox_left_middle_finger">Left Middle Finger</string>
+    <string name="aerox_left_ring_finger">Left Ring Finger</string>
+    <string name="aerox_left_thumb_finger">Left Thumb Finger</string>
+    <string name="aerox_little_finger">Little Finger</string>
+    <string name="aerox_message_2_debug_2">"Don't shake the camera"</string>
+    <string name="aerox_message_2_debug_2_finger">Set your finger to guidelines</string>
+    <string name="aerox_message_2_debug_2_palm">Set your palm to guidelines</string>
+    <string name="aerox_message_2_debug_3">Set your palm horizontally</string>
+    <string name="aerox_message_2_debug_4_finger">Quality Check…</string>
+    <string name="aerox_message_2_debug_4_palm">Quality Check…</string>
+    <string name="aerox_message_2_debug_5">Quality Check OK</string>
+    <string name="aerox_message_4">Enrolling</string>
+    <string name="aerox_message_5">Matching</string>
+    <string name="aerox_message_6">Checking</string>
+    <string name="aerox_middle_finger">Middle Finger</string>
+    <string name="aerox_navigation_bar_title_1">Next</string>
+    <string name="aerox_navigation_bar_title_2">Capture</string>
+    <string name="aerox_navigation_bar_title_3">Verify palmprint</string>
+    <string name="aerox_navigation_bar_title_4">Verify fingerprint</string>
+    <string name="aerox_not_supported_with_spec">"This device is not supported.
+(Main Camera : 8M Pixels, Flash, AF Required)"</string>
+    <string name="aerox_reenroll">Reenroll</string>
+    <string name="aerox_right_hand">Right hand</string>
+    <string name="aerox_right_index_finger">Right Index Finger</string>
+    <string name="aerox_right_little_finger">Right Little Finger</string>
+    <string name="aerox_right_middle_finger">Right Middle Finger</string>
+    <string name="aerox_right_ring_finger">Right Ring Finger</string>
+    <string name="aerox_right_thumb_finger">Right Thumb Finger</string>
+    <string name="aerox_ring_finger">Ring Finger</string>
+    <string name="aerox_select_finger_to_capture">Select a finger to capture</string>
+    <string name="aerox_select_palm_to_capture">Select a palm to capture</string>
+    <string name="aerox_start_auth">Start</string>
+    <string name="aerox_tamper_and_remove">"The data has been tampered with.
+Do you want to delete the data for safety?"</string>
+    <string name="aerox_thumb_finger">Thumb Finger</string>
+    <string name="aerox_to_exit">Do you want to exit?</string>
+    <string name="aerox_toast_message_10">Too far.</string>
+    <string name="aerox_toast_message_11">"Set the device screen to 'Auto Rotate'."</string>
+    <string name="aerox_toast_message_12">No fingers detected.</string>
+    <string name="aerox_toast_message_15">Avoid backlight reflection.</string>
+    <string name="aerox_toast_message_16">4-fingers together and wait a moment</string>
+    <string name="aerox_toast_message_19">Align your palm horizontally</string>
+    <string name="aerox_toast_message_2">Image quality is poor.</string>
+    <string name="aerox_toast_message_20">Look at the center of a fingerprint</string>
+    <string name="aerox_toast_message_21">Detecting your face…</string>
+    <string name="aerox_toast_message_23">Use a simple, dark background</string>
+    <string name="aerox_toast_message_3_finger">Take pictures of the same finger.</string>
+    <string name="aerox_toast_message_3_palm">Take pictures of the same palm.</string>
+    <string name="aerox_toast_message_5">"Verify failed.
+Take a picture once again."</string>
+    <string name="aerox_toast_message_6">"Timed out.
+Please check the capture guide and try again."</string>
+    <string name="aerox_toast_message_7">Do not have access to the camera.</string>
+    <string name="aerox_toast_message_8">This device is not supported.</string>
+    <string name="aerox_toast_message_9">Too close.</string>
+    <string name="aerox_toast_message_enroll_step1">Good!</string>
+    <string name="aerox_toast_message_enroll_step2">Good, once more!</string>
+    <string name="aerox_toast_message_enroll_step3">Once more!</string>
+    <string name="aerox_toast_message_enroll_step4">Last!</string>
+    <string name="aerox_toast_message_enroll_step5">Validation…</string>
+    <string name="agreements_1">This app takes pictures of your fingers with your camera, produces fingerprint images, but does not collect any other personal information.</string>
+    <string name="agreements_2">A Gender/age code is set for personalization of the shooting environment, but this code cannot identify a specific person and is not sent outside the app.</string>
+    <string name="agreements_3">"Users can take pictures of other people's fingerprints, but the app does not know who provides the fingerprint information."</string>
+    <string name="agreements_4">The fingerprint image is your exclusive property and no party other than you has legal access to the data stored in the app.</string>
+    <string name="agreements_5">"Sharing fingerprint images via e-mail, social media, etc. is at the user's complete and exclusive discretion (Set the file access password before sending fingerprint information)."</string>
+    <string name="agreements_6">The quality and clarity of the fingerprint image depends on a number of situations, including skin characteristics and shooting conditions.</string>
+    <string name="camera_button">Camera</string>
+    <string name="create_new_task">Please create a new task.</string>
+    <string name="delete2">Delete</string>
+    <string name="delete_all">Delete all data</string>
+    <string name="delete_all_confirm">"Do you want to delete all data?
+(Deleted data cannot be recovered)"</string>
+    <string name="delete_and_restore">Are you sure you want to discard the changes and restore the original?</string>
+    <string name="delete_confirm">Do you want to delete it?</string>
+    <string name="delete_task">Delete</string>
+    <string name="description_info1">There is no image to share. Please add a fingerprint image to the camera.</string>
+    <string name="description_info2">You can still add fingerprint images or modify notes by shooting with a camera.</string>
+    <string name="description_info3">Encrypted fingerprint information can be transmitted outside the app. (Camera shooting is impossible)</string>
+    <string name="duplicated_name">"It's a duplicate name."</string>
+    <string name="edit2">Edit</string>
+    <string name="enroll">Enroll</string>
+    <string name="enroll_title_1">Select Biometrics</string>
+    <string name="enter_id">Enter your id</string>
+    <string name="enter_password">Enter your 8-digit password</string>
+    <string name="enter_password_again">Please re-enter your password.</string>
+    <string name="enter_password_hint">8-digit</string>
+    <string name="error_access_delay_time_check_fail">Try again</string>
+    <string name="exit">Exit</string>
+    <string name="exit_without_saving">Do you want to end without saving the changes?</string>
+    <string name="export_task">Export</string>
+    <string name="fail_to_create_zip">Creating an encryption file(Zip) failed</string>
+    <string name="file_naming_rule">Not allowed characters</string>
+    <string name="finger">Fingerprint</string>
+    <string name="fingertip_positioning">Touch the fingerprint icon.</string>
+    <string name="how_to_use">How to use</string>
+    <string name="id_length_min">Please enter at least 3 digits.</string>
+    <string name="image_browser_info">You can scan new fingerprints(palmprints) and view or edit images.</string>
+    <string name="important_information">Important Information</string>
+    <string name="list_button">List</string>
+    <string name="locked">Locked</string>
+    <string name="match_password">Passwords do not match</string>
+    <string name="measure_fingertip">Measure the thickness of a real fingertip.</string>
+    <string name="memo_task">Memo</string>
+    <string name="min_tag_name_length">Please enter at least 3 letters.</string>
+    <string name="new_task">New Task</string>
+    <string name="no">No</string>
+    <string name="no_app_for_export">No applications (e-mail, SNS, etc.) could be found for export operations.</string>
+    <string name="notice">"This app takes pictures of your fingers with your camera, produces fingerprint images, but does not collect any other personal information. Users can take pictures of other people's fingerprints, but the app does not know who provides the fingerprint information. The fingerprint image is your exclusive property and no party other than you has legal access to the data stored in the app. Sharing fingerprint images via e-mail, social media, etc. is at the user's complete and exclusive discretion (Set the file access password before sending fingerprint information). The quality and clarity of the fingerprint image depends on a number of situations, including skin characteristics and shooting conditions."</string>
+    <string name="original_perspective">Original (Perspective)</string>
+    <string name="palm">Palmprint</string>
+    <string name="password">Password</string>
+    <string name="password_error">Invalid Password.</string>
+    <string name="payment_message">Do you want to pay?</string>
+    <string name="perspective">Perspective</string>
+    <string name="perspective_corrected">Flat (Perspective corrected)</string>
+    <string name="please_wait">Please wait…</string>
+    <string name="purchase_complete">Your purchase has been completed.</string>
+    <string name="recent_record">Recent Record</string>
+    <string name="remove">Remove</string>
+    <string name="remove_message">Are you sure you want to delete it?</string>
+    <string name="repeat">Repeat</string>
+    <string name="reset">Reset</string>
+    <string name="reset_message">It will be reset to the default value.</string>
+    <string name="reshoot_to_apply">Reshoot to apply finger width measurement results.</string>
+    <string name="restart_edit">Restart editing the image.</string>
+    <string name="restore2">Restore</string>
+    <string name="restore_confirm">Do you wand to restore the original image?</string>
+    <string name="scan_task">Scan</string>
+    <string name="search_id">Search</string>
+    <string name="select_share_target">Select a target to share the image with.</string>
+    <string name="send_test">"Antes de pagar,
+haz una prueba de transferencia usando SNS,
+correo electrónico, etc."</string>
+    <string name="sensitivity">Sensitivity</string>
+    <string name="sharable">Sharable</string>
+    <string name="share_info">You can now send encrypted fingerprints.</string>
+    <string name="share_task">Share</string>
+    <string name="simple_password">"It's a simple password."</string>
+    <string name="slogan">"No H/W,
+No Touch,
+No Cable"</string>
+    <string name="subscribe">Subscribe</string>
+    <string name="task_list">Task List</string>
+    <string name="total">Total</string>
+    <string name="total_images">Total images</string>
+    <string name="turn_left_right">Turn</string>
+    <string name="tutorial">Capture guide</string>
+    <string name="unlock_message">Are you sure you want to unlock it?</string>
+    <string name="unlocked_message">It has been unlocked.</string>
+    <string name="unsupported_device">This device is not supported</string>
+    <string name="verify">Verify</string>
+    <string name="verify_title_1">Verify Success</string>
+    <string name="verify_title_2">Verify Fail</string>
+    <string name="wrong_password">You must combine letters and numbers.</string>
+    <string name="yes">Yes</string>
+</resources>

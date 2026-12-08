@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:background="@color/color_background" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_centerInParent="true">
+        <View android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="2.4" />
+        <ImageView android:layout_gravity="center" android:id="@id/imageView_action_bar_1" android:layout_width="0.0dp" android:layout_height="wrap_content" android:src="@drawable/selector_back_button" android:layout_weight="7.6" android:contentDescription="Back" />
+        <View android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="90.0" />
+    </LinearLayout>
+    <TextView android:textSize="16.0sp" android:textStyle="bold" android:textColor="@color/color_text_1" android:id="@id/textView_action_bar_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="title" android:layout_centerInParent="true" />
+    <View android:orientation="horizontal" android:id="@id/view_border_action_bar_1" android:background="@color/color_border" android:layout_width="match_parent" android:layout_height="2.0dp" android:layout_alignParentBottom="true" />
+</RelativeLayout>

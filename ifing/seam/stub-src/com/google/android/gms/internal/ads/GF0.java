@@ -1,0 +1,10 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+public final class GF0 implements com.google.android.gms.internal.ads.gF0 {
+    private static com.google.android.gms.internal.ads.GF0 a;
+    GF0() { super(); }
+    static void d() { throw new RuntimeException("seam stub"); }
+    public java.lang.Class a() { throw new RuntimeException("seam stub"); }
+    public java.lang.Class b() { throw new RuntimeException("seam stub"); }
+    public java.lang.Object c(com.google.android.gms.internal.ads.tA0 p0, com.google.android.gms.internal.ads.fF0 p1) { throw new RuntimeException("seam stub"); }
+}

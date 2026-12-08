@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/imageView_palm_line" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/image_palm_line_normal" android:scaleType="fitXY" />
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="30.0" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="10.0">
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="9.5" />
+            <TextView android:textSize="8.0sp" android:textColor="#aa99ccff" android:gravity="center" android:id="@id/textView_palm_guide_logo" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="WINNING.I AEROX" android:layout_weight="10.0" />
+            <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="4.0" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="11.0" />
+    </LinearLayout>
+</RelativeLayout>

@@ -1,0 +1,33 @@
+package G;
+
+import android.view.View;
+
+/* JADX INFO: loaded from: C:\Users\Gedeon\Documents\Coding\fingerprint-scanner\local-only\classes.dex */
+public interface B {
+
+    public static abstract class a {
+    }
+
+    public static final class b extends a {
+    }
+
+    public static final class c extends a {
+    }
+
+    public static final class d extends a {
+    }
+
+    public static final class e extends a {
+    }
+
+    public static final class f extends a {
+    }
+
+    public static final class g extends a {
+    }
+
+    public static final class h extends a {
+    }
+
+    boolean a(View view, a aVar);
+}

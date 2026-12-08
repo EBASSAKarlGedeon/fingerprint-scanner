@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:textSize="19.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/textView_1_navigation_bar_2" android:background="@drawable/selector_navigation_bar_gray" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="navigation_bar" android:layout_weight="39.5" />
+    <LinearLayout android:background="@color/color_border" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+    <TextView android:textSize="19.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/textView_2_navigation_bar_2" android:background="@drawable/selector_navigation_bar" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="navigation_bar" android:layout_weight="59.5" />
+</LinearLayout>

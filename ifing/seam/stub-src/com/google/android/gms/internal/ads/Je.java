@@ -1,0 +1,8 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+public final class Je extends com.google.android.gms.internal.ads.Oe {
+    private static java.lang.Long h;
+    private static java.lang.Object i;
+    public Je(com.google.android.gms.internal.ads.Yd p0, java.lang.String p1, java.lang.String p2, com.google.android.gms.internal.ads.Ib p3, int p4, int p5) { super((com.google.android.gms.internal.ads.Yd) null, (java.lang.String) null, (java.lang.String) null, (com.google.android.gms.internal.ads.Ib) null, 0, 0); }
+    protected void a() { throw new RuntimeException("seam stub"); }
+}

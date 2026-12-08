@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+        <TextView android:textColor="@color/color_text_4" android:gravity="center|bottom" android:id="@id/textView_title_2" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="10.0dp" android:text="Fingerprint" android:layout_centerInParent="true" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="24.0sp" />
+    </RelativeLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="11.0">
+        <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.2" />
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="5.0" android:scaleX="1.1" android:scaleY="1.1">
+            <ImageView android:id="@id/imageView_fingerprint" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/icon_fingerprint" android:scaleType="fitCenter" />
+            <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleX="0.9" android:scaleY="0.9">
+                <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                    <ImageButton android:id="@id/button_finger_restore" android:background="@android:color/transparent" android:padding="3.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:src="@drawable/selector_restore_icon" android:scaleType="fitCenter" android:layout_weight="1.0" android:scaleX="0.5" android:scaleY="0.5" />
+                    <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="3.0" />
+                </LinearLayout>
+                <TextView android:textColor="#aaddeeff" android:gravity="center" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/copy_protection" android:layout_weight="3.0" android:autoSizeTextType="uniform" />
+                <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+            </LinearLayout>
+        </RelativeLayout>
+        <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="3.0">
+            <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.5" />
+            <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView android:gravity="center" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="Low ( - )" android:layout_weight="1.0" />
+                <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
+                <TextView android:gravity="center" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="High ( + )" android:layout_weight="1.0" />
+            </LinearLayout>
+            <SeekBar android:id="@id/seekBar_finger_edit" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_marginLeft="16.0dp" android:layout_marginRight="16.0dp" android:max="100" android:progress="50" android:layout_weight="1.0" />
+            <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.5" />
+            <LinearLayout android:gravity="center" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.0">
+                <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                    <TextView android:textColor="@color/select_text_view_color" android:gravity="center|top" android:id="@id/tv_finger_edit_thickness" android:paddingTop="6.0dp" android:paddingBottom="6.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:text="THICK" android:paddingVertical="6.0dp" />
+                    <ImageButton android:gravity="center|top" android:id="@id/button_finger_edit_thickness" android:background="@android:color/transparent" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/selector_edit_thickness_button" android:scaleType="fitCenter" android:scaleX="0.4" android:scaleY="0.4" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+                </RelativeLayout>
+                <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                    <TextView android:textColor="@color/select_text_view_color" android:gravity="center|top" android:id="@id/tv_finger_edit_sharpness" android:paddingTop="6.0dp" android:paddingBottom="6.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:text="SHARP" android:paddingVertical="6.0dp" />
+                    <ImageButton android:gravity="center|top" android:id="@id/button_finger_edit_sharpness" android:background="@android:color/transparent" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/selector_edit_sharpness_button" android:scaleType="fitCenter" android:scaleX="0.5" android:scaleY="0.5" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+                </RelativeLayout>
+                <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                    <TextView android:textColor="@color/select_text_view_color" android:gravity="center|top" android:id="@id/tv_finger_edit_rotation" android:paddingTop="6.0dp" android:paddingBottom="6.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:text="ROTATE" android:paddingVertical="6.0dp" />
+                    <ImageButton android:gravity="center|top" android:id="@id/button_finger_edit_rotation" android:background="@android:color/transparent" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/selector_edit_rotation_button" android:scaleType="fitCenter" android:scaleX="0.4" android:scaleY="0.4" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+                </RelativeLayout>
+                <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+                    <TextView android:textColor="@color/select_text_view_color" android:gravity="center|top" android:id="@id/tv_finger_edit_resize" android:paddingTop="6.0dp" android:paddingBottom="6.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:text="RESIZE" android:paddingVertical="6.0dp" />
+                    <ImageButton android:gravity="center|top" android:id="@id/button_finger_edit_resize" android:background="@android:color/transparent" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/selector_edit_resizing_button" android:scaleType="fitCenter" android:scaleX="0.4" android:scaleY="0.4" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+                </RelativeLayout>
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.2">
+        <Button android:textSize="20.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:id="@id/button_confirm" android:background="@drawable/selector_navigation_bar" android:layout_width="match_parent" android:layout_height="match_parent" android:text="@string/aeroxScanner_confirm" />
+    </LinearLayout>
+</LinearLayout>

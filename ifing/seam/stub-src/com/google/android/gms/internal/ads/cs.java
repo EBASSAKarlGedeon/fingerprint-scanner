@@ -1,0 +1,65 @@
+// compile-only seam stub, generated from smali
+package com.google.android.gms.internal.ads;
+public final class cs extends Object {
+    public static android.os.Parcelable.Creator CREATOR;
+    public java.util.List A;
+    public java.lang.String B;
+    public com.google.android.gms.internal.ads.Rk C;
+    public java.util.List D;
+    public long E;
+    public java.lang.String F;
+    public float G;
+    public int H;
+    public int I;
+    public boolean J;
+    public java.lang.String K;
+    public boolean L;
+    public java.lang.String M;
+    public boolean N;
+    public int O;
+    public android.os.Bundle P;
+    public java.lang.String Q;
+    public Object R;
+    public boolean S;
+    public android.os.Bundle T;
+    public java.lang.String U;
+    public java.lang.String V;
+    public java.lang.String W;
+    public boolean X;
+    public java.util.List Y;
+    public java.lang.String Z;
+    public java.util.List a0;
+    public int b0;
+    public boolean c0;
+    public boolean d0;
+    public int e;
+    public boolean e0;
+    public android.os.Bundle f;
+    public java.util.ArrayList f0;
+    public Object g;
+    public java.lang.String g0;
+    public Object h;
+    public com.google.android.gms.internal.ads.Wn h0;
+    public java.lang.String i;
+    public java.lang.String i0;
+    public android.content.pm.ApplicationInfo j;
+    public android.os.Bundle j0;
+    public android.content.pm.PackageInfo k;
+    public java.lang.String l;
+    public java.lang.String m;
+    public java.lang.String n;
+    public Object o;
+    public android.os.Bundle p;
+    public int q;
+    public java.util.List r;
+    public android.os.Bundle s;
+    public boolean t;
+    public int u;
+    public int v;
+    public float w;
+    public java.lang.String x;
+    public long y;
+    public java.lang.String z;
+    cs(int p0, android.os.Bundle p1, Object p2, Object p3, java.lang.String p4, android.content.pm.ApplicationInfo p5, android.content.pm.PackageInfo p6, java.lang.String p7, java.lang.String p8, java.lang.String p9, Object p10, android.os.Bundle p11, int p12, java.util.List p13, android.os.Bundle p14, boolean p15, int p16, int p17, float p18, java.lang.String p19, long p20, java.lang.String p21, java.util.List p22, java.lang.String p23, com.google.android.gms.internal.ads.Rk p24, java.util.List p25, long p26, java.lang.String p27, float p28, boolean p29, int p30, int p31, boolean p32, java.lang.String p33, java.lang.String p34, boolean p35, int p36, android.os.Bundle p37, java.lang.String p38, Object p39, boolean p40, android.os.Bundle p41, java.lang.String p42, java.lang.String p43, java.lang.String p44, boolean p45, java.util.List p46, java.lang.String p47, java.util.List p48, int p49, boolean p50, boolean p51, boolean p52, java.util.ArrayList p53, java.lang.String p54, com.google.android.gms.internal.ads.Wn p55, java.lang.String p56, android.os.Bundle p57) { super(); }
+    public void writeToParcel(android.os.Parcel p0, int p1) { throw new RuntimeException("seam stub"); }
+}

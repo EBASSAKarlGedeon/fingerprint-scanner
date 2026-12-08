@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@color/color_background" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.0" />
+    <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.0" />
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="12.0">
+        <TextView android:textSize="22.0sp" android:textStyle="bold" android:textColor="@color/color_text_4" android:gravity="center" android:id="@id/textView_title_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="title2" android:layout_centerInParent="true" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
+    </RelativeLayout>
+    <View android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.5" />
+    <RelativeLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.0">
+        <RadioGroup android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_centerHorizontal="true">
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_gender_male" android:layout_width="wrap_content" android:layout_height="match_parent" android:button="@drawable/selector_radio_button" android:text="male" android:layout_marginEnd="15.0dp" />
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_gender_female" android:layout_width="wrap_content" android:layout_height="match_parent" android:button="@drawable/selector_radio_button" android:text="female" android:layout_marginStart="15.0dp" />
+        </RadioGroup>
+    </RelativeLayout>
+    <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.5" />
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.5" android:layout_marginStart="30.0dp" android:layout_marginEnd="30.0dp">
+        <View android:id="@id/view_separated_line" android:background="@color/color_text_4" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_centerVertical="true" />
+    </RelativeLayout>
+    <View android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="6.5" />
+    <RelativeLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="36.0">
+        <RadioGroup android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_centerHorizontal="true">
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_age_6" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_6" android:layout_weight="20.0" />
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_age_5" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_5" android:layout_weight="20.0" />
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_age_4" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_4" android:layout_weight="20.0" />
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_age_3" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_3" android:layout_weight="20.0" />
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_age_2" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_2" android:layout_weight="20.0" />
+            <RadioButton android:textSize="18.0sp" android:textColor="@color/color_text_3" android:id="@id/radioButton_age_1" android:layout_width="match_parent" android:layout_height="0.0dp" android:button="@drawable/selector_radio_button" android:text="@string/aerox_age_1" android:layout_weight="20.0" />
+        </RadioGroup>
+    </RelativeLayout>
+    <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="18.5" />
+</LinearLayout>
