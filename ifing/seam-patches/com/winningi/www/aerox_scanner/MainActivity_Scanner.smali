@@ -16459,32 +16459,8 @@
 
     .line 726
     :cond_6
-    iget-boolean v6, v1, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->h0:Z
+    invoke-static {v1}, Lcom/dactyl/scanner/DactylUi;->primaryTextColor(Landroid/content/Context;)I
 
-    .line 727
-    .line 728
-    if-eqz v6, :cond_7
-
-    .line 729
-    .line 730
-    sget v6, Le2/u;->i:I
-
-    .line 731
-    .line 732
-    goto :goto_7
-
-    .line 733
-    :cond_7
-    sget v6, Le2/u;->l:I
-
-    .line 734
-    .line 735
-    :goto_7
-    invoke-virtual {v1, v6}, Landroid/content/Context;->getColor(I)I
-
-    .line 736
-    .line 737
-    .line 738
     move-result v6
 
     .line 739
