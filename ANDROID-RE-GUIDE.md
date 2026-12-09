@@ -10,6 +10,34 @@ This guide is project-agnostic. For the concrete versions, paths and command lin
 build one reconstruction on one machine, see `ifing/TOOLING.md` - that file is the worked
 instance, this one is the method.
 
+## Contents
+
+0. Scope and the one rule
+1. The artifact model
+2. First hour: fingerprint, preserve, record  (Appendix C: getting the artifact)
+3. Inventory: what the app is, before what it does
+4. Decide the fidelity you need
+5. Decompilation, and how it lies  (includes the governing rule)
+6. Resources: where reconstruction breaks silently
+7. Native code, hidden code, and the parts that resist reading
+8. Obfuscation changes strategy, not possibility
+9. Runtime evidence decides arguments
+10. The seam method: a buildable reconstruction that does not lie
+11. Verification gates
+12. What to hand over
+13. Environment notes
+14. Failure to cause
+15. Working with the model
+16. One-paragraph case study
+
+Appendix A: question to command - Appendix B: the runbook - Appendix D: minimum toolset
+
+```text
+read-only study:  1 -> 3 -> 5 -> 9
+security review:  1 -> 3 -> 5 -> 7 -> 9 -> 11
+reconstruction:   1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 10 -> 11 -> 12
+```
+
 ## 0. Scope and the one rule
 
 The work is legal in most jurisdictions when it serves interoperability, security review,
@@ -53,7 +81,8 @@ the union, or you will report a missing string that is merely in another file.
 
 ## 2. First hour: fingerprint, preserve, record
 
-Before analysis, make the artifact immutable and the setup reproducible. Everything
+If you do not have the artifact yet, Appendix C. Otherwise, before analysis, make it
+immutable and the setup reproducible. Everything
 afterwards is worthless if you cannot say which bytes you analyzed.
 
 ```bash
@@ -453,4 +482,52 @@ finding to report, not a step to skip.
 [ ] install on a device; launch; walk every screen; read crash logs
 [ ] write the report: observed / inferred / unknown
 ```
+
+## Appendix C: getting the artifact
+
+Section 2 assumes you already have bytes. If the app is installed on a device you control,
+pull it from the device rather than trusting a mirror.
+
+```bash
+adb shell pm list packages | grep -i <name>
+adb shell pm path <pkg>                 # one line per split on a modern device
+adb pull /data/app/.../base.apk         # repeat for each split path printed above
+```
+
+Reassemble the splits for analysis: the base APK alone is not the app. A device dump also
+gives you the exact build that is running, which a store download may not.
+
+Other sources, in decreasing order of trustworthiness: the vendor's own distribution channel;
+a build bundle (`bundletool build-apks --mode=universal` turns an AAB into an installable
+APK); a public mirror, which may be stale, modified, or a different build than its label says.
+Whichever you use, the sha256 in section 2 is what your findings are anchored to, so record
+where the bytes came from.
+
+If the goal is to study a paid or region-locked app, get it legitimately - an entitled
+install, a vendor-provided build - rather than by circumventing the gate. That line is section
+0, and it applies to acquisition first.
+
+## Appendix D: minimum toolset
+
+You do not need a lab. This list covers the static work; the last two rows cover what static
+analysis cannot.
+
+| Need | Tool | Ships with |
+| --- | --- | --- |
+| Java source view | `jadx` (or `jadx-gui` for interactive work) | its own release |
+| smali, resources, repackaging | `apktool` | its own jar |
+| second opinion on bytecode | `dex2jar` + any Java decompiler, or `baksmali` | its own release |
+| manifest, resource table, ids | `aapt2`, `dexdump` | Android SDK build-tools |
+| assemble/dex | `d8` (or `dx` on ancient targets) | Android SDK build-tools |
+| align and sign | `zipalign`, `apksigner` | Android SDK build-tools |
+| native code | Ghidra (headless acceptable) | its own release |
+| runtime evidence | `adb` | Android SDK platform-tools |
+| traffic, if the question needs it | a proxy you control | - |
+
+Pin versions. A reconstruction is reproducible only if the tools are, and decompiler output
+changes between releases in ways that matter at the class level.
+
+On Windows the `build-tools` directory is the practical place to start, since `aapt2`,
+`dexdump`, `d8`, `zipalign` and `apksigner` all live there and all expect `JAVA_HOME`.
+
 
