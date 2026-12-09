@@ -1,5 +1,9 @@
 # Toolchain: how to run this analysis again
 
+For the project-agnostic version of the method - artifact model, decompiler failure modes,
+resource pinning, the seam algorithm, verification gates - see `../ANDROID-RE-GUIDE.md`.
+That file is reusable; this one is this machine.
+
 This is the operator's manual for the reverse-engineering setup used to build this
 reconstruction. REPORT.md records what was found; this file records how to get the
 same tools, in the same versions, doing the same thing - including the traps that cost
