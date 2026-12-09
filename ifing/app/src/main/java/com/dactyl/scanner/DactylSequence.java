@@ -1,18 +1,9 @@
 package com.dactyl.scanner;
 
 import android.app.Activity;
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 
@@ -22,15 +13,12 @@ import java.lang.ref.WeakReference;
  *
  * <p>Every step presses the app's own tile button instead of reimplementing the capture setup:
  * the tile click is what fills in the side, the finger slot and the label before the camera is
- * started. A tile that already holds a print opens the viewer instead, which comes back without
- * a capture result; the run then moves on to the next finger.</p>
- *
- * <p>The small chip is also the manual fallback: if a tap does not reach the camera, the chip
- * offers the pending finger as a one-tap step, and a press-and-hold stops the run.</p>
+ * started. The AUTO control lives in the grid header ({@link DactylAutoButton}); a press starts
+ * the run, a press while a step is pending starts that step by hand, and a press and hold stops.</p>
  */
-public final class DactylSequence {
+final class DactylSequence {
 
-    /** Tile buttons in capture order, with the short names the chip shows. */
+    /** Tile buttons in capture order, with the short names the control shows. */
     private static final String[][] SLOTS = {
             {"button_left_thumb_finger", "L thumb"},
             {"button_left_index_finger", "L index"},
@@ -54,10 +42,6 @@ public final class DactylSequence {
     /** How long to wait before deciding a press did not reach the camera screen. */
     private static final long LAUNCH_CHECK_MS = 1600L;
 
-    private static final long HOLD_MS = 600L;
-
-    private static final String PREFS = "DactylSequence";
-
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static boolean running;
@@ -69,18 +53,31 @@ public final class DactylSequence {
     private static int scheduledFor = -1;
 
     private static WeakReference<Activity> host;
-    private static TextView chip;
 
     private DactylSequence() {
     }
 
+    static boolean isRunning() {
+        return running;
+    }
+
+    /** What the AUTO control says: where the run is, or whether it can start. */
+    static String autoLabel() {
+        if (!running) {
+            return complete ? "AUTO \u2713" : "AUTO";
+        }
+        String name = SLOTS[Math.min(index, SLOTS.length - 1)][1];
+        String label = (index + 1) + "/" + SLOTS.length + " " + name;
+        return manual ? label + " \u25B8" : label;
+    }
+
     /** Called from the seam activity's {@code onResume}. */
-    public static void onResumed(Activity activity) {
+    static void onResumed(Activity activity) {
         if (activity == null) {
             return;
         }
         host = new WeakReference<>(activity);
-        attachChip(activity);
+        DactylAutoButton.attach(activity);
         if (running && awaiting && launchedFor == index) {
             // Back from a tile that had nothing to capture: the viewer opened, so move on.
             final Activity resumed = activity;
@@ -101,7 +98,7 @@ public final class DactylSequence {
     }
 
     /** Called from the seam activity's {@code onActivityResult}. */
-    public static void onResult(Activity activity, int requestCode, int resultCode, int slot) {
+    static void onResult(Activity activity, int requestCode, int resultCode, int slot) {
         if (!running || (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B)) {
             return;
         }
@@ -117,6 +114,30 @@ public final class DactylSequence {
             }
         }
         advance(activity);
+    }
+
+    /** The AUTO control was pressed. */
+    static void onAutoPressed(Activity activity) {
+        if (!running) {
+            start(activity);
+            return;
+        }
+        if (manual) {
+            manual = false;
+            refresh();
+            launch(activity, index);
+            return;
+        }
+        if (awaiting) {
+            return;
+        }
+        advance(activity);
+    }
+
+    /** The AUTO control was held: stop where the run is. */
+    static void stopByHand() {
+        stop();
+        refresh();
     }
 
     // ---------------------------------------------------------------- run control
@@ -246,181 +267,10 @@ public final class DactylSequence {
         return false;
     }
 
-    // ---------------------------------------------------------------- the chip
-
-    private static void attachChip(Activity activity) {
-        ViewGroup root = activity.findViewById(android.R.id.content);
-        if (root == null) {
-            return;
-        }
-        if (chip != null && chip.getParent() == root) {
-            style(activity);
-            return;
-        }
-        final Context context = activity;
-        final TextView view = new TextView(context);
-        view.setTextSize(13f);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setGravity(Gravity.CENTER);
-        view.setPadding(dp(context, 14), dp(context, 9), dp(context, 14), dp(context, 9));
-        view.setElevation(dp(context, 6));
-
-        final FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.gravity = Gravity.BOTTOM | Gravity.END;
-        params.setMargins(dp(context, 14), dp(context, 14), dp(context, 14), dp(context, 26));
-        if (chip != null && chip.getParent() instanceof ViewGroup) {
-            ((ViewGroup) chip.getParent()).removeView(chip);
-        }
-        root.addView(view, params);
-        chip = view;
-        installTouch(activity, view, params);
-        style(activity);
-    }
-
-    private static void installTouch(final Activity activity, final TextView view,
-                                     final FrameLayout.LayoutParams params) {
-        view.setOnTouchListener(new View.OnTouchListener() {
-            private float downX;
-            private float downY;
-            private int startLeft;
-            private int startTop;
-            private boolean moved;
-            private boolean held;
-            private final Runnable hold = new Runnable() {
-                @Override
-                public void run() {
-                    held = true;
-                    stop();
-                    refresh();
-                }
-            };
-
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        downX = event.getRawX();
-                        downY = event.getRawY();
-                        startLeft = params.leftMargin;
-                        startTop = params.topMargin;
-                        moved = false;
-                        held = false;
-                        MAIN.postDelayed(hold, HOLD_MS);
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        MAIN.removeCallbacks(hold);
-                        float dx = event.getRawX() - downX;
-                        float dy = event.getRawY() - downY;
-                        if (Math.abs(dx) > dp(activity, 8) || Math.abs(dy) > dp(activity, 8)) {
-                            moved = true;
-                        }
-                        if (moved) {
-                            View parent = (View) v.getParent();
-                            if ((params.gravity & Gravity.BOTTOM) != 0) {
-                                params.gravity = Gravity.TOP | Gravity.START;
-                                params.leftMargin = startLeft;
-                                params.topMargin = Math.max(0,
-                                        parent.getHeight() - v.getHeight() - dp(activity, 40));
-                            }
-                            params.leftMargin = Math.max(0, startLeft + (int) dx);
-                            params.topMargin = Math.max(0, startTop + (int) dy);
-                            v.setLayoutParams(params);
-                        }
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        MAIN.removeCallbacks(hold);
-                        if (moved) {
-                            remember(activity, params.leftMargin, params.topMargin);
-                        } else if (!held) {
-                            onTap(activity);
-                        }
-                        return true;
-                    case MotionEvent.ACTION_CANCEL:
-                        MAIN.removeCallbacks(hold);
-                        return true;
-                    default:
-                        return false;
-                }
-            }
-        });
-    }
-
-    private static void onTap(Activity activity) {
-        if (!running) {
-            start(activity);
-            return;
-        }
-        if (manual) {
-            manual = false;
-            refresh();
-            launch(activity, index);
-            return;
-        }
-        if (awaiting) {
-            return;
-        }
-        advance(activity);
-    }
-
-    private static void remember(Context context, int left, int top) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        prefs.edit().putInt("left", left).putInt("top", top).apply();
-    }
-
-    private static void restore(Context context, FrameLayout.LayoutParams params) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (!prefs.contains("left")) {
-            return;
-        }
-        params.gravity = Gravity.TOP | Gravity.START;
-        params.leftMargin = prefs.getInt("left", 0);
-        params.topMargin = prefs.getInt("top", 0);
-    }
-
-    private static void style(Activity activity) {
-        if (chip == null) {
-            return;
-        }
-        int text = DactylUi.primaryTextColor(activity);
-        chip.setTextColor(text);
-        chip.setAlpha(0.94f);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(DactylUi.tagCardColor(chip, running));
-        background.setCornerRadius(dp(activity, 22));
-        background.setStroke(dp(activity, 1), withAlpha(text, 0.35f));
-        chip.setBackground(background);
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) chip.getLayoutParams();
-        restore(activity, params);
-        chip.setLayoutParams(params);
-    }
-
     private static void refresh() {
         Activity activity = host == null ? null : host.get();
-        if (chip == null) {
-            return;
-        }
-        String label;
-        if (!running) {
-            label = complete ? "SEQ \u2713" : "SEQ \u25B8";
-        } else {
-            String name = SLOTS[Math.min(index, SLOTS.length - 1)][1];
-            label = (index + 1) + "/" + SLOTS.length + " " + name;
-            if (manual) {
-                label = label + " \u25B8";
-            }
-        }
-        chip.setText(label);
         if (activity != null) {
-            style(activity);
+            DactylAutoButton.style(activity);
         }
-    }
-
-    private static int withAlpha(int color, float alpha) {
-        return (color & 0x00ffffff) | (((int) (alpha * 255f)) << 24);
-    }
-
-    private static int dp(Context context, int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 }
