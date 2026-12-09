@@ -253,6 +253,13 @@
     .line 31
     aget-object p1, p2, p3
 
+    # Dactyl: the captured-print tiles carried an SDK warning glyph; keep the overlay hidden.
+    const/16 p2, 0x8
+
+    invoke-virtual {p1, p2}, Landroid/widget/ImageView;->setVisibility(I)V
+
+    return-void
+
     .line 32
     .line 33
     iget-object v0, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner$a1$a;->f:Lcom/winningi/www/aerox_scanner/MainActivity_Scanner$a1;
