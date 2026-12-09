@@ -9,12 +9,18 @@ The output directory is synced in place, never deleted and recreated: smali tree
 project can carry the NTFS case-sensitive attribute (the dex has both L2 and l2, u1/K and
 u1/k), and recreating the directory silently loses it, which then drops classes.
 
+Seam classes that Dactyl actually changes live in ifing/seam-patches, mirroring the seam
+tree. They are applied after the copy, so a patch is always a whole-file replacement of a
+class that still belongs to the seam - the tree still wins anything it compiles.
+
 usage: rebuild_seam.py --smali local-only/smali-cs/full/smali
                        --tree-classes app/build/tree-classes
-                       --out local-only/seam-smali [--dry-run]
+                       --out local-only/seam-smali
+                       [--patches ifing/seam-patches] [--dry-run]
 """
 import argparse
 import os
+import shutil
 import sys
 
 
@@ -45,6 +51,7 @@ def main():
     parser.add_argument("--smali", required=True, help="complete smali tree")
     parser.add_argument("--tree-classes", required=True, help="javac output of the Java tree")
     parser.add_argument("--out", required=True, help="seam directory, synced in place")
+    parser.add_argument("--patches", help="directory of replacement .smali files applied after the copy")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -75,6 +82,25 @@ def main():
                 if not args.dry_run:
                     os.remove(full)
     print("%s %d stale files" % ("would remove" if args.dry_run else "removed", removed))
+
+    if args.patches:
+        applied = 0
+        for base, _, files in os.walk(args.patches):
+            for name in files:
+                if not name.endswith(".smali"):
+                    continue
+                src = os.path.join(base, name)
+                rel = os.path.relpath(src, args.patches)
+                dest = os.path.join(args.out, rel)
+                if os.path.normcase(dest) not in wanted:
+                    print("patch has no seam class: %s" % rel)
+                    continue
+                applied += 1
+                if args.dry_run:
+                    continue
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.copyfile(src, dest)
+        print("%s %d seam patches" % ("would apply" if args.dry_run else "applied", applied))
     return 0
 
 

@@ -202,7 +202,8 @@ cd ifing; .\gradlew.bat :app:compileTree --offline; cd ..
 
 # 2. rebuild the seam as (all smali) minus (classes the tree produced)
 python -I ifing\tools\rebuild_seam.py --smali local-only\smali-cs\full\smali `
-       --tree-classes ifing\app\build\tree-classes --out local-only\seam-smali
+       --tree-classes ifing\app\build\tree-classes --out local-only\seam-smali `
+       --patches ifing\seam-patches
 
 # 3. assemble the seam into one dex
 cd ifing\tools
@@ -212,6 +213,15 @@ cd ..\..
 
 `SeamDex` uses the smali assembler that ships inside apktool, so no extra dependency is
 needed; `23` is the API level, matching `minSdk 23`.
+
+`ifing/seam-patches` is the only sanctioned way to change a class that belongs to the
+seam. It mirrors the seam tree: each file is a whole replacement for the class at the same
+path, applied after the copy, and the script refuses to write a file that has no seam
+class behind it. Patches exist because the seam is regenerated from pristine smali, so a
+hand edit in `local-only/seam-smali` would be erased by the next rebuild. Today the
+directory holds five files: `MainActivity_Scanner` (theme hook plus the tag prefix),
+`MainActivity_Scanner$p1` (identity-card colour and displayed name) and three inner
+classes that build the same prefix.
 
 `rebuild_seam.py` syncs the output directory in place instead of deleting and recreating
 it. That is deliberate: the seam directory carries the NTFS case-sensitive attribute, and a
