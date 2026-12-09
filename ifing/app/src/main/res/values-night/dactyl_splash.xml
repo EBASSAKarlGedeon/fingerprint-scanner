@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.App.Starting" parent="@style/Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">@drawable/dactyl_splash_dark</item>
+        <item name="android:colorPrimaryDark">#0B1220</item>
+        <item name="postSplashScreenTheme">@style/DactylThemeAzure</item>
+        <item name="dactylBorder">#27354A</item>
+        <item name="dactylTopBackground">@drawable/top_page_azure_dark</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_light</item>
+        <item name="dactylNavBackground">#3F6BC4</item>
+        <item name="dactylNavBackgroundPressed">#2C4F99</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item><item name="dactylNavBackgroundPressed">#2C4F99</item>    </style>
+</resources>

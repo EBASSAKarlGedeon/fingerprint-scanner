@@ -1760,4 +1760,12 @@
     <declare-styleable name="waveVariesBy">
         <attr name="waveVariesBy" />
     </declare-styleable>
+
+    <!-- Dactyl palette attributes. -->
+    <attr name="dactylBorder" format="color" />
+    <attr name="dactylTopBackground" format="reference" />
+    <attr name="dactylLogoWordmark" format="reference" />
+    <attr name="dactylNavBackground" format="color" />
+    <attr name="dactylNavBackgroundPressed" format="color" />
+    <attr name="dactylNavSelector" format="reference" />
 </resources>

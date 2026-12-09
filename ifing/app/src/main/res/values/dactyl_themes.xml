@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Dactyl light palettes. Each palette is a complete MaterialComponents theme, so the
+         appearance screen can switch without recreating the resource table. -->
+
+    <style name="DactylThemeAzure" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowBackground">#F4F7FB</item>
+        <item name="android:colorBackground">#F4F7FB</item>
+        <item name="android:colorPrimary">#2D6CDF</item>
+        <item name="android:colorPrimaryDark">#1B4FB0</item>
+        <item name="android:colorAccent">#2D6CDF</item>
+        <item name="colorPrimary">#2D6CDF</item>
+        <item name="colorPrimaryVariant">#1B4FB0</item>
+        <item name="colorSecondary">#4C8DFF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnSecondary">#06101F</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#12233D</item>
+        <item name="colorOnBackground">#12233D</item>
+        <item name="android:textColorPrimary">#12233D</item>
+        <item name="android:textColorSecondary">#53657D</item>
+        <item name="android:statusBarColor">#F4F7FB</item>
+        <item name="android:navigationBarColor">#F4F7FB</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:alertDialogTheme">@style/DactylDialogAzure</item>
+        <item name="dactylNavBackground">#2D6CDF</item>
+        <item name="dactylNavBackgroundPressed">#1B4FB0</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item>
+        <item name="dactylBorder">#C9D6E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_azure_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+    <style name="DactylThemeRidge" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowBackground">#F5F2E9</item>
+        <item name="android:colorBackground">#F5F2E9</item>
+        <item name="android:colorPrimary">#2F5D50</item>
+        <item name="android:colorPrimaryDark">#1E3A32</item>
+        <item name="android:colorAccent">#2F5D50</item>
+        <item name="colorPrimary">#2F5D50</item>
+        <item name="colorPrimaryVariant">#1E3A32</item>
+        <item name="colorSecondary">#C97B4A</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnSecondary">#1B211C</item>
+        <item name="colorSurface">#FFFDF7</item>
+        <item name="colorOnSurface">#1B211C</item>
+        <item name="colorOnBackground">#1B211C</item>
+        <item name="android:textColorPrimary">#1B211C</item>
+        <item name="android:textColorSecondary">#5B665E</item>
+        <item name="android:statusBarColor">#F5F2E9</item>
+        <item name="android:navigationBarColor">#F5F2E9</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:alertDialogTheme">@style/DactylDialogRidge</item>
+        <item name="dactylNavBackground">#2F5D50</item>
+        <item name="dactylNavBackgroundPressed">#1E3A32</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_ridge</item>
+        <item name="dactylBorder">#D6D0C0</item>
+        <item name="dactylTopBackground">@drawable/top_page_ridge_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+    <style name="DactylThemeGraphite" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowBackground">#F5F6F7</item>
+        <item name="android:colorBackground">#F5F6F7</item>
+        <item name="android:colorPrimary">#37474F</item>
+        <item name="android:colorPrimaryDark">#1C262B</item>
+        <item name="android:colorAccent">#37474F</item>
+        <item name="colorPrimary">#37474F</item>
+        <item name="colorPrimaryVariant">#1C262B</item>
+        <item name="colorSecondary">#607D8B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#15191C</item>
+        <item name="colorOnBackground">#15191C</item>
+        <item name="android:textColorPrimary">#15191C</item>
+        <item name="android:textColorSecondary">#5F6B72</item>
+        <item name="android:statusBarColor">#F5F6F7</item>
+        <item name="android:navigationBarColor">#F5F6F7</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:alertDialogTheme">@style/DactylDialogGraphite</item>
+        <item name="dactylNavBackground">#37474F</item>
+        <item name="dactylNavBackgroundPressed">#1C262B</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_graphite</item>
+        <item name="dactylBorder">#D3D9DE</item>
+        <item name="dactylTopBackground">@drawable/top_page_graphite_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+    <style name="DactylThemeAmethyst" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowBackground">#F8F5FC</item>
+        <item name="android:colorBackground">#F8F5FC</item>
+        <item name="android:colorPrimary">#6A4C93</item>
+        <item name="android:colorPrimaryDark">#4B326F</item>
+        <item name="android:colorAccent">#6A4C93</item>
+        <item name="colorPrimary">#6A4C93</item>
+        <item name="colorPrimaryVariant">#4B326F</item>
+        <item name="colorSecondary">#C77DFF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnSecondary">#1D1726</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#1D1726</item>
+        <item name="colorOnBackground">#1D1726</item>
+        <item name="android:textColorPrimary">#1D1726</item>
+        <item name="android:textColorSecondary">#665C75</item>
+        <item name="android:statusBarColor">#F8F5FC</item>
+        <item name="android:navigationBarColor">#F8F5FC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:alertDialogTheme">@style/DactylDialogAmethyst</item>
+        <item name="dactylNavBackground">#6A4C93</item>
+        <item name="dactylNavBackgroundPressed">#4B326F</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_amethyst</item>
+        <item name="dactylBorder">#DCD3E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_amethyst_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+    <!-- Platform AlertDialog themes used by the original code (it passes theme 0, so the
+         activity-level alertDialogTheme is resolved). -->
+
+    <style name="DactylDialogAzure" parent="@android:style/Theme.Material.Light.Dialog.MinWidth">
+        <item name="android:windowBackground">@drawable/dactyl_dialog_bg_light</item>
+        <item name="android:colorAccent">#2D6CDF</item>
+        <item name="colorAccent">#2D6CDF</item>
+        <item name="colorPrimary">#2D6CDF</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#12233D</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#12233D</item>
+        <item name="android:textColorSecondary">#53657D</item>
+        <item name="dactylBorder">#C9D6E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_azure_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+    <style name="DactylDialogRidge" parent="@android:style/Theme.Material.Light.Dialog.MinWidth">
+        <item name="android:windowBackground">@drawable/dactyl_dialog_bg_light</item>
+        <item name="android:colorAccent">#2F5D50</item>
+        <item name="colorAccent">#2F5D50</item>
+        <item name="colorPrimary">#2F5D50</item>
+        <item name="colorSurface">#FFFDF7</item>
+        <item name="colorOnSurface">#1B211C</item>
+        <item name="android:colorBackground">#FFFDF7</item>
+        <item name="android:textColorPrimary">#1B211C</item>
+        <item name="android:textColorSecondary">#5B665E</item>
+        <item name="dactylBorder">#D6D0C0</item>
+        <item name="dactylTopBackground">@drawable/top_page_ridge_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+    <style name="DactylDialogGraphite" parent="@android:style/Theme.Material.Light.Dialog.MinWidth">
+        <item name="android:windowBackground">@drawable/dactyl_dialog_bg_light</item>
+        <item name="android:colorAccent">#37474F</item>
+        <item name="colorAccent">#37474F</item>
+        <item name="colorPrimary">#37474F</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#15191C</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#15191C</item>
+        <item name="android:textColorSecondary">#5F6B72</item>
+        <item name="dactylBorder">#D3D9DE</item>
+        <item name="dactylTopBackground">@drawable/top_page_graphite_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+    <style name="DactylDialogAmethyst" parent="@android:style/Theme.Material.Light.Dialog.MinWidth">
+        <item name="android:windowBackground">@drawable/dactyl_dialog_bg_light</item>
+        <item name="android:colorAccent">#6A4C93</item>
+        <item name="colorAccent">#6A4C93</item>
+        <item name="colorPrimary">#6A4C93</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#1D1726</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#1D1726</item>
+        <item name="android:textColorSecondary">#665C75</item>
+        <item name="dactylBorder">#DCD3E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_amethyst_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+    </style>
+
+</resources>
