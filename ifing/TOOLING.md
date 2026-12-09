@@ -1,0 +1,324 @@
+# Toolchain: how to run this analysis again
+
+This is the operator's manual for the reverse-engineering setup used to build this
+reconstruction. REPORT.md records what was found; this file records how to get the
+same tools, in the same versions, doing the same thing - including the traps that cost
+the most time.
+
+Everything below was run on Windows 11 with PowerShell 5.1. Paths are relative to the
+repository root (the directory holding `ifing/` and `local-only/`).
+
+## 0. What is installed, and what is not
+
+| Component | Path | Version | Status |
+| --- | --- | --- | --- |
+| REA skill (instructions) | `C:\Users\Gedeon\.agents\skills\reverse-engineer-anything` | - | Present: `SKILL.md` plus six reference files. Instructions only; it does not register a server. |
+| rea-agents CLI | `local-only\tools\npm-cache` (npx cache) | 6.7.0 | Vendored offline. `rea` is **not** on PATH; it is not installed globally. |
+| REA Android provider | `local-only\tools\jadx-headless-mcp-0.7.1-all.jar` | 0.7.1 | Present, sha256 `6e5eacf500b64292bfb73c49797c1958f6ee44646e43e868039ae7feb573ff75`. Not wired to a client. |
+| JADX | `local-only\tools\jadx\bin\jadx.bat` | 1.5.7 | Present |
+| apktool | `local-only\tools\apktool_3.0.3.jar` | 3.0.3 (smali 3.0.9-dev) | Present |
+| dex2jar | `local-only\d2j\dex-tools-v2.4` | 2.4 | Present |
+| Ghidra | `local-only\tools\ghidra_12.2.zip` | 12.2 | Zip only, not extracted. Its output is already committed under `ifing/native/`. |
+| JDK | `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot` | Temurin 21.0.12 | Present |
+| Android SDK | `%LOCALAPPDATA%\Android\Sdk` | platform 36, build-tools 34.0.0 and 35.0.0 | Present |
+| Gradle | `ifing\gradlew.bat` | 8.14 | Wrapper |
+
+Observed, not inferred: no MCP registration exists for REA on this machine
+(`.claude.json` and `.claude\settings.json` contain no `rea` entry; there is no
+`.codex\config.toml`, no Claude Desktop config, no Cursor `mcp.json`). So in this
+project's sessions the REA MCP tools were never in the tool list, and every static
+result was produced by calling the CLI tools directly. Sections 2 and 3 below cover both
+paths: section 2 is how to switch the MCP form on, section 3 is what was actually run.
+
+## 1. Environment block
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:PATH = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\build-tools\35.0.0;$env:ANDROID_HOME\platform-tools;$env:PATH"
+```
+
+`JAVA_HOME` is not optional: `jadx.bat` and the Gradle build both pick it up, and without
+it they may find an unrelated JRE. Build tools 35.0.0 supply `d8`, `aapt2`, `zipalign`,
+`apksigner`; 34.0.0 is present from earlier attempts and is not needed.
+
+## 2. If you want the REA MCP server itself
+
+The vendored npm cache lets these commands run without network access:
+
+```powershell
+# inspect registration; read-only
+npx --cache local-only\tools\npm-cache -y rea-agents@6.7.0 doctor --json
+
+# show the exact config files, backups and skill replacement a setup would touch
+npx --cache local-only\tools\npm-cache -y rea-agents@6.7.0 setup --client claude_code --dry-run --json
+```
+
+Read the dry-run output before applying it: setup writes client configuration and
+replaces the bundled skill. `--install-hopper` is only for Hopper work and installs an
+application, so leave it out. After a successful setup the client must be restarted
+before the tools appear.
+
+REA's Android tool family needs the separate JADX MCP jar that is already vendored:
+
+```powershell
+$env:REA_JADX_MCP_JAR = (Resolve-Path local-only\tools\jadx-headless-mcp-0.7.1-all.jar).Path
+$env:REA_JADX_HEAP_MIB = '2048'          # optional; large APKs need room
+$env:REA_JADX_OPERATION_TIMEOUT_MS = '300000'  # optional; per-operation deadline
+```
+
+Routing for an Android target, once the server is connected: `inspect_android_package`
+first (identity, manifest, coverage), then `search_android_classes`, then
+`inspect_android_class` / `inspect_android_method` (pass `overload_index` from the class
+inventory when a method is ambiguous), and `trace_android_references` for callers.
+Archive member inventory - listing what is inside the APK/XAPK - is a different family:
+`open_binary` on the file, then `inspect_artifact`.
+
+Static output from any of these is an observation, not proof of execution, and not
+policy enforcement.
+
+## 3. The CLI pipeline that was actually used
+
+### 3.1 Unpack the XAPK
+
+An XAPK is a zip of a base APK plus config splits. Extract it, then keep the base APK as
+the analysis input and the splits only for resources:
+
+```powershell
+Expand-Archive 'C:\Users\Gedeon\Downloads\iFING+Scanner_1.2.1_APKPure.xapk' -DestinationPath local-only\rea-ifing
+```
+
+`local-only\orig\orig.apk` is the base APK that everything below refers to: 29 MB, one
+`classes.dex` of 7,869,976 bytes holding 11,886 classes. The merged APK is the one that
+stops being a single dex assumption - verify per artifact, not per project.
+
+### 3.2 Decompile with JADX
+
+```powershell
+local-only\tools\jadx\bin\jadx.bat -r -j 8 --no-imports -d local-only\jadx-full local-only\orig\orig.apk
+```
+
+`-r` skips resources (apktool does those better), `--no-imports` keeps fully qualified
+names so a moved class never silently changes meaning, `-j 8` for a 12k-class app.
+Useful extras while debugging a single class: `--single-class <fqcn>`,
+`-m fallback` for raw instruction-level output, `--show-bad-code` to see what JADX could
+not restructure.
+
+JADX silently drops some declarations rather than emitting broken Java. Treat
+"JADX produced it" as a lower bar than "it compiles": the seam method in section 4 exists
+because of exactly that.
+
+### 3.3 Decode resources with apktool
+
+```powershell
+java -jar local-only\tools\apktool_3.0.3.jar d -f -s local-only\orig\orig.apk -o local-only\rea-ifing\apktool-base
+```
+
+`-s` keeps dex files out of the output (JADX and dex2jar handle those). The decoded
+`res/` and `AndroidManifest.xml` are the source for the reconstruction's resources and for
+the manifest parity check.
+
+### 3.4 Recover a readable half from the dex
+
+```powershell
+local-only\d2j\dex-tools-v2.4\d2j-dex2jar.bat local-only\orig\orig.apk -o local-only\orig\orig.jar --force
+```
+
+This is a second opinion on JADX and the source of the `.class` inventory used to build
+compile-only stubs. It does not replace JADX for reading code.
+
+### 3.5 Native libraries
+
+Extract `lib/arm64-v8a/*.so` from the APK, then in Ghidra run `local-only\tools\ghidra-scripts\DumpNative.java`
+over each library to export functions, symbols and strings. The committed exports under
+`ifing/native/core` and `ifing/native/ndk` (`functions.tsv`, `symbols.tsv`, `strings.tsv`,
+`exports.txt`, `decompiled/`) mean Ghidra does not need to be reinstalled to read them.
+
+## 4. The seam method
+
+This project splits the app in two and keeps both halves honest:
+
+- **tree** - `ifing/app/src/main/java`: Java that javac accepts, recompiled by Gradle.
+- **seam** - `local-only/seam-smali`: everything else, kept as the original smali, so
+  those classes are the shipped bytecode rather than a decompiler's guess.
+
+The seam is defined as the *complement* of what the tree compiles to. Never maintain it by
+hand; regenerate it:
+
+```powershell
+# 1. compile the Java tree, which also emits a class inventory at build\tree-classes
+cd ifing; .\gradlew.bat :app:compileTree --offline; cd ..
+
+# 2. rebuild the seam as (all smali) minus (classes the tree produced)
+python -I ifing\tools\rebuild_seam.py --smali local-only\smali-cs\full\smali `
+       --tree-classes ifing\app\build\tree-classes --out local-only\seam-smali
+
+# 3. assemble the seam into one dex
+cd ifing\tools
+java -cp '..\..\local-only\tools\apktool_3.0.3.jar;.' SeamDex '..\..\local-only\seam-smali' '..\..\local-only\seam.dex' 23
+cd ..\..
+```
+
+`SeamDex` uses the smali assembler that ships inside apktool, so no extra dependency is
+needed; `23` is the API level, matching `minSdk 23`.
+
+`rebuild_seam.py` syncs the output directory in place instead of deleting and recreating
+it. That is deliberate: the seam directory carries the NTFS case-sensitive attribute, and a
+recreated directory loses it. It also removes files the tree has since taken over, so the
+seam cannot drift upward.
+
+Then build the APK and splice the seam back in:
+
+```powershell
+cd ifing
+.\gradlew.bat :app:assembleDebug --console=plain --offline
+python tools\splice_seam.py --apk app\build\outputs\apk\debug\iFING+Scanner-debug.apk `
+       --seam ..\local-only\seam.dex --out ..\local-only\spliced.apk
+```
+
+Splicing runs `d8 --min-api 23 --no-desugaring` over the tree's dex files plus the seam,
+so the result is a single `classes.dex`, then `zipalign -p -f 4`, then `apksigner` with the
+debug key. `local-only\spliced.apk` is the artifact to install and test.
+
+Number as of the last run: 11,886 original classes, 1,647 classes from the tree, 10,254
+smali files in the seam, and a merged dex of 11,924 classes - every original descriptor
+plus 38 compiler-generated extras (`R`/`R$*`, `$1`, `-IA`, `-CC`,
+`$$ExternalSyntheticBackportWithForwarding0`). Zero originals missing.
+
+## 5. Verification gates
+
+Run these after any change to the tree, the seam, or resources. Each one has a specific
+failure it catches.
+
+```powershell
+# a. class coverage: merged artifact versus the original APK (exits non-zero on a miss)
+python -I ifing\tools\compare_classes.py local-only\spliced.apk
+
+# b. every seam class has a compile-only stub, so the tree type-checks against it
+cd ifing; python -I tools\check_stubs.py; cd ..   # "stubs 11886, seam classes 10254, missing 0"
+
+# c. resource ids still match the numbers baked into the original bytecode
+"$env:ANDROID_HOME\build-tools\35.0.0\aapt2.exe" dump resources `
+    ifing\app\build\outputs\apk\debug\iFING+Scanner-debug.apk > local-only\rt-check\resources.txt
+python -I ifing\tools\check_resource_ids.py local-only\rt-check\resources.txt `
+       --pins ifing\app\stable-ids.txt   # 4,204 pins; exits non-zero on drift
+
+# d. signature and install
+"$env:ANDROID_HOME\build-tools\35.0.0\apksigner.bat" verify --print-certs local-only\spliced.apk
+adb install -r local-only\spliced.apk
+```
+
+Gate (c) matters more than it looks. The original bytecode contains literal resource ids
+(`0x7f0b00af` and friends). If AAPT2 renumbers a resource - which it does as soon as one is
+added or removed - the seam starts asking for the wrong drawable or layout, at runtime, in
+the one half of the app that has no source to fix. `ifing/app/stable-ids.txt` pins every
+original name to its original number; the Gradle build passes it to AAPT2 automatically.
+Adding resources is safe. Renaming or removing one requires regenerating the pin file.
+
+### Runtime verification on device
+
+Static checks cannot catch an inflate failure, and the seam only runs on a device. The
+loop that found real bugs was:
+
+```powershell
+adb logcat -c
+adb shell am start -n com.dactyl.scanner/com.winningi.www.aerox_scanner.MainActivity_Scanner
+adb shell input tap 945 2199                 # drive the actual screen
+adb logcat -d -b crash | Select-Object -First 60
+adb shell uiautomator dump /sdcard/ui.xml; adb shell cat /sdcard/ui.xml   # what is on screen
+adb shell run-as com.dactyl.scanner cat shared_prefs/<file>.xml           # what it persisted
+```
+
+`uiautomator dump` gives resource ids and bounds, which is how a layout that inflated but
+placed the wrong widget gets caught; `-b crash` gives the real cause line under the
+`InflateException` noise.
+
+## 6. Windows traps that cost the most time
+
+1. **Case-insensitive directories.** The dex has `L2` and `l2`, `u1/K` and `u1/k`. NTFS
+   folds them, so one file silently overwrites another and the class count drops. Fix:
+   `fsutil file setCaseSensitiveInfo <dir> enable` on each such directory, then never
+   recreate it with a tool that does not preserve the attribute. `local-only\seam-smali`
+   and `local-only\jadx-excluded` are protected this way - do not delete them recursively.
+2. **BOM on write.** Windows PowerShell 5.1 `Set-Content -Encoding utf8` writes a byte
+   order mark; a source file or a name list that starts with it will fail to parse or will
+   mismatch every line. Use `-Encoding utf8NoBOM`, or write from Python with
+   `encoding='utf-8', newline='\n'`.
+3. **Quoting `-XDshould-stop.ifError=GENERATE`.** Passed unquoted to javac through
+   PowerShell it splits and javac never sees it. Always single-quote it.
+4. **Multi-clause `-Command` strings.** Nested quotes inside `pwsh -Command` break in ways
+   that look like tool failures. Write a `.py` or `.ps1` file and run that instead - nearly
+   every script in `local-only\jc` exists for this reason.
+5. **`Sort-Object -Unique` is case-insensitive.** It will merge `La;` and `LA;`. Use
+   `Sort-Object -CaseSensitive -Unique`, or sort in Python.
+6. **`aapt2 dump resources` has no `--values` flag.** Plain
+   `aapt2 dump resources <apk>` prints the table including every style's resolved items.
+7. **Some name dumps carry the dex length prefix.** `dexinfo.py --names` writes clean
+   descriptors, but `local-only\apkdex\orig-names.txt` (produced by a different extractor)
+   prefixes each line with its uleb128 byte length, so `line.strip()` and even a `L[^;]*;`
+   regex compare garbage - for a 76-character name the prefix is the printable byte `L`.
+   `compare_classes.py` therefore reads class_defs from the APKs directly; treat those dumps
+   as historical evidence, not as ground truth.
+8. **`MSYS_NO_PATHCONV=1`** is required in Git Bash before `adb shell ... /sdcard/...`, or
+   the path is rewritten into a Windows path.
+9. **Console encoding.** Printing `uiautomator` text that contains non-ASCII (U+24D2, CJK)
+   raises `UnicodeEncodeError` under cp1252. Print `ascii(...)` or write UTF-8 to a file.
+10. **Long paths.** `local-only\` keeps working paths short on purpose; a deep staged
+    package path plus a nested class name can exceed 260 characters.
+
+## 7. Traps specific to this app
+
+1. **JADX drops declarations.** Package-private siblings such as `o1` and `q1` are never
+   emitted as their own files, yet `MainActivity_Scanner` references them. They are
+   top-level types in the same package, so they must be referenced as `o1`, never as
+   `MainActivity_Scanner.o1`.
+2. **Nested classes are emitted at the wrong brace level.** JADX closes inner blocks early,
+   so a class file that is really `Outer$Inner$Deeper` appears nested inside `Outer`'s body
+   at the wrong depth, and compiled as-is it reports `class a is already defined`. Either
+   rename the outer copy or move the duplicate to a flat top-level class with the full
+   binary name.
+3. **`?attr/` inside a drawable.** A `StateListDrawable` that references `?attr/...`
+   resolves against the theme of whatever inflates it. Inflated from a context without
+   that attribute it throws `UnsupportedOperationException: Failed to resolve attribute at
+   index 0`, which surfaces as a `Resources$NotFoundException` and a full
+   `InflateException`. The fix used here: one static selector per palette
+   (`selector_dactyl_nav_<palette>.xml`), pointed at by a theme attribute
+   (`dactylNavSelector`), never `?attr/` from inside a drawable.
+4. **R8 renamed the library packages.** There is no `androidx.*` source to import; library
+   classes appear under short names (`i2`, `x2`, `h`). Do not "fix" an import by adding a
+   real library dependency - it will not match the ids and classes the seam calls.
+5. **Some rewrite scripts are stale.** `local-only\tools\normalize-merged-values.ps1` was
+   superseded by later passes; it is kept as evidence only. Its copy inside `ifing\tools` was
+   removed so nothing in the deliverable looks runnable when it is not.
+
+## 8. Reproducing from nothing
+
+Order that works, with the gates from section 5 between the steps:
+
+1. Unpack the XAPK, keep the base APK as `local-only\orig\orig.apk`.
+2. apktool decode -> resources and manifest.
+3. JADX decompile -> the Java candidate pool; dex2jar -> second opinion and `.class`
+   inventory.
+4. Select the classes the tree will own; move everything else out of the deliverable.
+5. Build stubs for the seam (`ifing/seam/dex2jar-stubs.jar`) so the tree type-checks.
+6. Compile the tree; every javac error is either a missing stub or a JADX defect - fix the
+   stub or move the class back to the seam, do not paper over it.
+7. Regenerate the seam as the complement (`rebuild_seam.py`), assemble it (`SeamDex`),
+   splice (`splice_seam.py`).
+8. Verify: class coverage, stub coverage, resource pins, signature.
+9. Run on a device and drive the screens; treat every crash log as a finding, not noise.
+
+Steps 4 to 6 are the expensive part and are the reason the numbers in REPORT.md exist.
+
+## 9. Hygiene
+
+- `local-only/` is git-ignored and holds the raw material: the original APK, the smali
+  trees, the seam dex, the spliced APK, 400-odd scratch files. It is evidence. Do not
+  delete it to "clean up"; delete only what a specific run produced.
+- Never remove `local-only\seam-smali` or `local-only\jadx-excluded` recursively. Both
+  carry the NTFS case-sensitive attribute; recreating them loses it, and the next seam
+  build silently drops classes.
+- Scratch output belongs in `local-only\`, never in `ifing\`, which is the deliverable.
+- The debug APK is signed with the local debug key. The shipped key is gone; an APK signed
+  with a different key cannot update an installed copy.
+
