@@ -931,7 +931,8 @@
     .line 74
     .line 75
     .line 76
-    invoke-virtual {p0}, Lcom/winningi/aerox/aeroxsdk/view/a;->Z0()V
+    # Dactyl: the 150 s session cap must not close a capture the user still has open.
+    return-void
 
     .line 77
     .line 78
@@ -6308,21 +6309,9 @@
     .line 441
     .line 442
     .line 443
-    const-string p2, "TIME_OUT"
-
-    .line 444
-    .line 445
-    invoke-virtual {p1, p2}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
-
-    .line 446
-    .line 447
-    .line 448
-    invoke-virtual {p0, v0, p1}, Landroid/app/Activity;->setResult(ILandroid/content/Intent;)V
-
-    .line 449
-    .line 450
-    .line 451
-    invoke-virtual {p0}, Lcom/winningi/aerox/aeroxsdk/view/a;->Z0()V
+    # Dactyl: the frame state machine used to close the capture here, one frame after
+    # the "no fingers detected" notice. The preview stays up until the user cancels.
+    return-void
 
     .line 452
     .line 453
