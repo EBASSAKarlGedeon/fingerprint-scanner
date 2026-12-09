@@ -2,6 +2,8 @@ package com.dactyl.scanner;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.util.TypedValue;
 import android.view.View;
 
@@ -84,6 +86,57 @@ public final class DactylUi {
         }
         return 0xffe6f2ec;
     }
+
+    /**
+     * Recolours a decoded print so it belongs on a themed surface.
+     *
+     * <p>Every graphics shortcut fails here: a {@code ColorFilter} on the finished drawable only
+     * sees a flattened copy, and both a colour matrix and a {@code PorterDuff} mask applied to
+     * the decoded bitmap came out unchanged on device. So the pixels are mapped directly. A
+     * print is two-tone (white field, dark ridges), so luminance is blended from the surface
+     * colour towards the ink until the two clusters meet, leaving the field as the surface and
+     * the ridges in ink. The stored file is never touched.</p>
+     */
+    public static Bitmap themedPrint(Bitmap source, Context context, int ink) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int[] pixels = new int[width * height];
+        source.getPixels(pixels, 0, width, 0, 0, width, height);
+        float red = ((ink >> 16) & 0xff) / 255.0f;
+        float green = ((ink >> 8) & 0xff) / 255.0f;
+        float blue = (ink & 0xff) / 255.0f;
+        for (int index = 0; index < pixels.length; index++) {
+            int pixel = pixels[index];
+            float luma = (0.213f * ((pixel >> 16) & 0xff) + 0.715f * ((pixel >> 8) & 0xff) + 0.072f * (pixel & 0xff)) / 255.0f;
+            // 1 at the empty field, 0 at a solid ridge.
+            float coverage = (FIELD_LUMA - luma) / (FIELD_LUMA - RIDGE_LUMA);
+            coverage = coverage < 0f ? 0f : coverage > 1f ? 1f : coverage;
+            int alpha = Math.round(coverage * 255);
+            int outRed = Math.round(red * 255);
+            int outGreen = Math.round(green * 255);
+            int outBlue = Math.round(blue * 255);
+            pixels[index] = (alpha << 24) | (outRed << 16) | (outGreen << 8) | outBlue;
+        }
+        Bitmap themed = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        themed.setPixels(pixels, 0, width, 0, 0, width, height);
+        return themed;
+    }
+
+    /**
+     * Replaces a print drawable's bitmap with its themed version.
+     *
+     * <p>Called where the SDK has just resolved the ink colour, so both the pixels and the
+     * colour are known at the same place.</p>
+     */
+    public static void themeDrawable(BitmapDrawable drawable, Context context, int ink) {
+        drawable.setBitmap(themedPrint(drawable.getBitmap(), context, ink));
+    }
+
+    /** Luminance at or above which a print pixel counts as empty field. */
+    private static final float FIELD_LUMA = 0.92f;
+
+    /** Luminance at or below which a print pixel counts as a solid ridge. */
+    private static final float RIDGE_LUMA = 0.12f;
 
     private static int resolve(View view, String attribute, int fallback) {
         return resolve(view.getContext(), attribute, fallback);
