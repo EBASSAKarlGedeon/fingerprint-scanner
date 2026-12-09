@@ -212,9 +212,11 @@ reconstruction that rebuilds resources must pin ids.
 aapt2 dump resources app.apk > original-resources.txt
 ```
 
-Feed that table to AAPT2 as a stable-ids file (`--stable-ids`) so rebuilt resources keep
-their numbers. Then verify after every build: dump the new APK's resources and diff the id
-table against the original. Added resources are fine; moved ones are a runtime bug.
+Convert that dump into AAPT2's stable-ids form - one line per resource, `package:type/name =
+0x7f0b0000` - and pass the file to AAPT2 at link time with `--stable-ids`, so rebuilt
+resources keep their numbers. Then verify after every build: dump the new APK's resources and
+diff the id table against the original. Added resources are fine; moved ones are a runtime
+bug.
 
 Three more resource traps:
 
