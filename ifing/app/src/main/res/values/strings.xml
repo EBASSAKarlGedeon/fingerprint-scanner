@@ -212,7 +212,7 @@ Please check the capture guide and try again."</string>
     <string name="common_open_on_phone">Open on phone</string>
     <string name="common_signin_button_text">Sign in</string>
     <string name="common_signin_button_text_long">Sign in with Google</string>
-    <string name="copy_protection">ⓒ 2026 Dactyl. All Rights Reserved. ⓒ 2026 Dactyl. all rights reserved. ⓒ 2026 Dactyl. all rights reserved. ⓒ 2026 Dactyl. all rights reserved. ⓒ 2026 Dactyl. all rights reserved. ⓒ 2026 Dactyl. all rights reserved. ⓒ 2026 Dactyl. all rights reserved.</string>
+    <string name="copy_protection"></string>
     <string name="create_new_task">Please create a new task.</string>
     <string name="delete2">Delete</string>
     <string name="delete_all">Delete all data</string>
@@ -381,7 +381,7 @@ No Cable"</string>
     <string name="verify_title_1">Verify Success</string>
     <string name="verify_title_2">Verify Fail</string>
     <string name="watermark_label_prefix">"AdMob - "</string>
-    <string name="winningi_copyright">ⓒ 2026 Dactyl. Engine by Winning.i.</string>
+    <string name="winningi_copyright">ⓒ 2026 Dactyl.</string>
     <string name="wrong_password">You must combine letters and numbers.</string>
     <string name="yes">Yes</string>
 </resources>
