@@ -8,6 +8,30 @@ the most time.
 Everything below was run on Windows 11 with PowerShell 5.1. Paths are relative to the
 repository root (the directory holding `ifing/` and `local-only/`).
 
+## Quick start
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+
+cd ifing
+.\gradlew.bat :app:assembleDebug --console=plain --offline   # tree -> Dactyl-debug.apk
+python -I tools\rebuild_seam.py --smali ..\local-only\smali-cs\full\smali `
+       --tree-classes app\build\tree-classes --out ..\local-only\seam-smali
+cd tools
+java -cp '..\..\local-only\tools\apktool_3.0.3.jar;.' SeamDex `
+        '..\..\local-only\seam-smali' '..\..\local-only\seam.dex' 23
+cd ..
+python tools\splice_seam.py --apk app\build\outputs\apk\debug\Dactyl-debug.apk `
+       --seam ..\local-only\seam.dex --out ..\local-only\spliced.apk
+python -I tools\compare_classes.py ..\local-only\spliced.apk   # must print missing 0
+adb install -r ..\local-only\spliced.apk
+```
+
+If `compare_classes.py` prints anything but `missing 0`, the seam and the tree disagree and
+nothing below will explain it: check that the case-sensitive directories still carry their
+attribute (section 6, item 1) before anything else.
+
 ## 0. What is installed, and what is not
 
 | Component | Path | Version | Status |
@@ -18,7 +42,7 @@ repository root (the directory holding `ifing/` and `local-only/`).
 | JADX | `local-only\tools\jadx\bin\jadx.bat` | 1.5.7 | Present |
 | apktool | `local-only\tools\apktool_3.0.3.jar` | 3.0.3 (smali 3.0.9-dev) | Present |
 | dex2jar | `local-only\d2j\dex-tools-v2.4` | 2.4 | Present |
-| Ghidra | `local-only\tools\ghidra_12.2.zip` | 12.2 | Zip only, not extracted. Its output is already committed under `ifing/native/`. |
+| Ghidra | `C:\Users\Gedeon\Documents\Coding\ghidra_12.1.4_PUBLIC` | 12.1.4 | Installed and healthy; `support\analyzeHeadless.bat` works. `local-only\tools\ghidra_12.2.zip` is a vendored 12.2 that was never extracted. |
 | JDK | `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot` | Temurin 21.0.12 | Present |
 | Android SDK | `%LOCALAPPDATA%\Android\Sdk` | platform 36, build-tools 34.0.0 and 35.0.0 | Present |
 | Gradle | `ifing\gradlew.bat` | 8.14 | Wrapper |
@@ -77,6 +101,19 @@ Archive member inventory - listing what is inside the APK/XAPK - is a different 
 Static output from any of these is an observation, not proof of execution, and not
 policy enforcement.
 
+### Reading doctor's output
+
+Verified on this machine: `doctor` reports `jadx: false` until `REA_JADX_MCP_JAR` is set in
+the environment, and `jadx: true` with `detail` naming the validated jar once it is. Putting
+`jadx.bat` on PATH does **not** satisfy that check - it validates the provider jar, not a CLI.
+
+The other false entries are not defects and need no action: `hopper` is macOS-only,
+`ida-registration` needs an IDA MCP config, `kuna-installation` needs an external `kuna`
+binary, and `registration:claude_code` / `registration:dsh` are false because setup was never
+run (section 2's `setup` is what flips them). Ghidra is detected on its own, including its
+headless launcher, native decompiler and JDK - which is why `ifing/native/` could be
+generated without installing anything else.
+
 ## 3. The CLI pipeline that was actually used
 
 ### 3.1 Unpack the XAPK
@@ -121,7 +158,7 @@ the manifest parity check.
 ### 3.4 Recover a readable half from the dex
 
 ```powershell
-local-only\d2j\dex-tools-v2.4\d2j-dex2jar.bat local-only\orig\orig.apk -o local-only\orig\orig.jar --force
+local-only\d2j\dex-tools-v2.4\d2j-dex2jar.bat local-only\orig\orig.apk -o local-only\jc\dex2jar.jar --force
 ```
 
 This is a second opinion on JADX and the source of the `.class` inventory used to build
@@ -129,8 +166,18 @@ compile-only stubs. It does not replace JADX for reading code.
 
 ### 3.5 Native libraries
 
-Extract `lib/arm64-v8a/*.so` from the APK, then in Ghidra run `local-only\tools\ghidra-scripts\DumpNative.java`
-over each library to export functions, symbols and strings. The committed exports under
+Extract `lib/arm64-v8a/*.so` from the APK, then run the script in `local-only\tools\ghidra-scripts`
+with Ghidra's installed headless launcher over each library to export functions, symbols and
+strings. The app ships exactly two: `libAEROX_BSP_FINGER.so` and `libAEROX_BSP_FINGER_NDK.so`,
+both arm64-v8a only.
+
+```powershell
+& 'C:\Users\Gedeon\Documents\Coding\ghidra_12.1.4_PUBLIC\support\analyzeHeadless.bat' `
+    local-only\ghidra-proj IFing -import libAEROX_BSP_FINGER.so `
+    -postScript DumpNative.java -scriptPath local-only\tools\ghidra-scripts
+```
+
+The committed exports under
 `ifing/native/core` and `ifing/native/ndk` (`functions.tsv`, `symbols.tsv`, `strings.tsv`,
 `exports.txt`, `decompiled/`) mean Ghidra does not need to be reinstalled to read them.
 
@@ -172,7 +219,7 @@ Then build the APK and splice the seam back in:
 ```powershell
 cd ifing
 .\gradlew.bat :app:assembleDebug --console=plain --offline
-python tools\splice_seam.py --apk app\build\outputs\apk\debug\iFING+Scanner-debug.apk `
+python tools\splice_seam.py --apk app\build\outputs\apk\debug\Dactyl-debug.apk `
        --seam ..\local-only\seam.dex --out ..\local-only\spliced.apk
 ```
 
@@ -199,7 +246,7 @@ cd ifing; python -I tools\check_stubs.py; cd ..   # "stubs 11886, seam classes 1
 
 # c. resource ids still match the numbers baked into the original bytecode
 "$env:ANDROID_HOME\build-tools\35.0.0\aapt2.exe" dump resources `
-    ifing\app\build\outputs\apk\debug\iFING+Scanner-debug.apk > local-only\rt-check\resources.txt
+    ifing\app\build\outputs\apk\debug\Dactyl-debug.apk > local-only\rt-check\resources.txt
 python -I ifing\tools\check_resource_ids.py local-only\rt-check\resources.txt `
        --pins ifing\app\stable-ids.txt   # 4,204 pins; exits non-zero on drift
 
