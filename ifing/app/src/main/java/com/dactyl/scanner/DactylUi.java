@@ -64,6 +64,27 @@ public final class DactylUi {
         return resolve(context, "colorSurface", android.R.attr.colorBackground);
     }
 
+    /**
+     * Body text colour for the SDK screens that hard-code black.
+     *
+     * <p>{@code @color/color_text_1} is {@code #000000} in every palette, so the image browser
+     * printed the identity name in black on a dark surface. The theme's
+     * {@code textColorPrimary} is the same colour the rest of the app uses.</p>
+     */
+    public static int primaryTextColor(Context context) {
+        TypedValue value = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.textColorPrimary, value, true)) {
+            if (value.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                    && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+                return value.data;
+            }
+            if (value.resourceId != 0) {
+                return context.getColor(value.resourceId);
+            }
+        }
+        return 0xffe6f2ec;
+    }
+
     private static int resolve(View view, String attribute, int fallback) {
         return resolve(view.getContext(), attribute, fallback);
     }
