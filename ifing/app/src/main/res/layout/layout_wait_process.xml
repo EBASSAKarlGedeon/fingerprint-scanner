@@ -3,6 +3,6 @@
   xmlns:android="http://schemas.android.com/apk/res/android">
     <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
         <ImageView android:layout_gravity="center" android:id="@id/iv_wait_icon" android:padding="16.0dp" android:layout_width="100.0dp" android:layout_height="100.0dp" android:src="@drawable/icon_progresswhell" />
-        <TextView android:textSize="20.0sp" android:textColor="@color/color_text_1" android:gravity="center" android:padding="16.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/please_wait" />
+        <TextView android:textSize="20.0sp" android:textColor="?android:attr/textColorPrimary" android:gravity="center" android:padding="16.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/please_wait" />
     </LinearLayout>
 </RelativeLayout>

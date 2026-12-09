@@ -8,8 +8,19 @@
         <item name="android:colorAccent">@color/colorAccent</item>
         <item name="android:statusBarColor">@android:color/white</item>
         <item name="windowNoTitle">true</item>
-    </style>
-    <style name="Aerox_SDK_Theme" parent="@android:style/Theme.Material.Light.NoActionBar" />
+        <item name="dactylBorder">#C9D6E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_azure_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+        <item name="dactylNavBackground">#2D6CDF</item>
+        <item name="dactylNavBackgroundPressed">#1B4FB0</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item><item name="dactylNavBackgroundPressed">#1B4FB0</item>    </style>
+    <style name="Aerox_SDK_Theme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="dactylBorder">#C9D6E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_azure_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+        <item name="dactylNavBackground">#2D6CDF</item>
+        <item name="dactylNavBackgroundPressed">#1B4FB0</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item><item name="dactylNavBackgroundPressed">#1B4FB0</item>    </style>
     <style name="AlertDialog.AppCompat" parent="@style/Base.AlertDialog.AppCompat" />
     <style name="AlertDialog.AppCompat.Light" parent="@style/Base.AlertDialog.AppCompat.Light" />
     <style name="AlertDialogCustom" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
@@ -1976,8 +1987,13 @@
     <style name="Theme.App.Starting" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/drawable_splash</item>
         <item name="android:colorPrimaryDark">@android:color/white</item>
-        <item name="postSplashScreenTheme">@style/AeroxScanner_AppTheme</item>
-    </style>
+        <item name="postSplashScreenTheme">@style/DactylThemeAzure</item>
+        <item name="dactylBorder">#C9D6E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_azure_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+        <item name="dactylNavBackground">#2D6CDF</item>
+        <item name="dactylNavBackgroundPressed">#1B4FB0</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item><item name="dactylNavBackgroundPressed">#1B4FB0</item>    </style>
     <style name="Theme.AppCompat" parent="@style/Base.Theme.AppCompat" />
     <style name="Theme.AppCompat.CompactMenu" parent="@style/Base.Theme.AppCompat.CompactMenu" />
     <style name="Theme.AppCompat.DayNight" parent="@style/Theme.AppCompat.Light" />

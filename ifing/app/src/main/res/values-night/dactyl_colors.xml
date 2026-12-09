@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dactyl_divider">#33FFFFFF</color>
+    <color name="dactyl_field_border">#27354A</color>
+    <color name="dactyl_memo_surface">#141D2E</color>
+    <color name="dactyl_nav_azure">#3F6BC4</color>
+    <color name="dactyl_nav_azure_pressed">#2C4F99</color>
+    <color name="dactyl_nav_ridge">#3E7763</color>
+    <color name="dactyl_nav_ridge_pressed">#315E4E</color>
+    <color name="dactyl_nav_graphite">#455A64</color>
+    <color name="dactyl_nav_graphite_pressed">#37474F</color>
+    <color name="dactyl_nav_amethyst">#7B59B3</color>
+    <color name="dactyl_nav_amethyst_pressed">#5E4389</color>
+</resources>

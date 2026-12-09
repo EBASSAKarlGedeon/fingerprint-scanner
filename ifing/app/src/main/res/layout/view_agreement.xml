@@ -1,38 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent"
   xmlns:android="http://schemas.android.com/apk/res/android">
-    <LinearLayout android:orientation="vertical" android:background="@color/color_background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:orientation="vertical" android:background="?android:attr/colorBackground" android:layout_width="match_parent" android:layout_height="match_parent">
         <RelativeLayout android:gravity="center" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="2.0">
-            <TextView android:textSize="24.0sp" android:textColor="@color/color_text_4" android:gravity="center" android:id="@id/textView_title" android:padding="20.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/Disclaimer" />
+            <TextView android:textSize="24.0sp" android:textColor="?attr/colorAccent" android:gravity="center" android:id="@id/textView_title" android:padding="20.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/Disclaimer" />
         </RelativeLayout>
         <ScrollView android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="10.0">
             <LinearLayout android:orientation="vertical" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="wrap_content">
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="1." android:layout_weight="2.0" />
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_1" android:layout_weight="20.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="1." android:layout_weight="2.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_1" android:layout_weight="20.0" />
                 </LinearLayout>
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="2." android:layout_weight="2.0" />
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_2" android:layout_weight="20.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="2." android:layout_weight="2.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_2" android:layout_weight="20.0" />
                 </LinearLayout>
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="3." android:layout_weight="2.0" />
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_3" android:layout_weight="20.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="3." android:layout_weight="2.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_3" android:layout_weight="20.0" />
                 </LinearLayout>
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="4." android:layout_weight="2.0" />
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_4" android:layout_weight="20.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="4." android:layout_weight="2.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_4" android:layout_weight="20.0" />
                 </LinearLayout>
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="5." android:layout_weight="2.0" />
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_5" android:layout_weight="20.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="5." android:layout_weight="2.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_5" android:layout_weight="20.0" />
                 </LinearLayout>
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="6." android:layout_weight="2.0" />
-                    <TextView android:textSize="14.0sp" android:textColor="@color/color_text_3" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_6" android:layout_weight="20.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="6." android:layout_weight="2.0" />
+                    <TextView android:textSize="14.0sp" android:textColor="?android:attr/textColorSecondary" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/agreements_6" android:layout_weight="20.0" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
-        <Button android:textSize="20.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/button_confirm" android:background="@drawable/selector_navigation_bar" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/aerox_confirm" android:layout_weight="1.2" style="?android:borderlessButtonStyle" />
+        <Button android:textSize="20.0sp" android:textStyle="bold" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/button_confirm" android:background="?attr/dactylNavSelector" android:layout_width="match_parent" android:layout_height="0.0dp" android:text="@string/aerox_confirm" android:layout_weight="1.2" style="?android:borderlessButtonStyle" />
     </LinearLayout>
 </RelativeLayout>

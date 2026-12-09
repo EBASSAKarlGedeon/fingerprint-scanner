@@ -8,8 +8,13 @@
         <item name="android:windowSplashScreenBackground">@android:color/white</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/drawable_splash_icon</item>
         <item name="android:windowSplashScreenAnimationDuration">1000</item>
-        <item name="postSplashScreenTheme">@style/AeroxScanner_AppTheme</item>
-    </style>
+        <item name="postSplashScreenTheme">@style/DactylThemeAzure</item>
+        <item name="dactylBorder">#C9D6E8</item>
+        <item name="dactylTopBackground">@drawable/top_page_azure_light</item>
+        <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
+        <item name="dactylNavBackground">#2D6CDF</item>
+        <item name="dactylNavBackgroundPressed">#1B4FB0</item>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item><item name="dactylNavBackgroundPressed">#1B4FB0</item>    </style>
     <style name="Theme.SplashScreen" parent="@style/Base.Theme.SplashScreen.DayNight">
         <item name="android:windowSplashScreenBackground">?windowSplashScreenBackground</item>
         <item name="android:windowSplashScreenAnimatedIcon">?windowSplashScreenAnimatedIcon</item>

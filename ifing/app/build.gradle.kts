@@ -101,12 +101,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.winningi.www.aerox_scanner"
+        applicationId = "com.dactyl.scanner"
         minSdk = 23
         targetSdk = 36
-        versionCode = 50
-        versionName = "1.2.1"
-        setProperty("archivesBaseName", "iFING+Scanner")
+        versionCode = 1
+        versionName = "1.0.0"
+        setProperty("archivesBaseName", "Dactyl")
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
