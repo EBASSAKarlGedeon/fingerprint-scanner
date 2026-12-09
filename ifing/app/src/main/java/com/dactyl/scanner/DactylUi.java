@@ -1,5 +1,6 @@
 package com.dactyl.scanner;
 
+import android.content.Context;
 import android.content.res.Configuration;
 import android.util.TypedValue;
 import android.view.View;
@@ -52,13 +53,28 @@ public final class DactylUi {
         return blend(surface, accent, night ? 0.26f : 0.14f);
     }
 
+    /**
+     * The theme surface as a plain colour, for seam code that can only call a static helper.
+     *
+     * <p>The SDK inflates several screens from layouts that hard-code
+     * {@code @color/color_background}, which is white in every palette. Passing the surface
+     * here repaints those containers with whatever the active theme uses.</p>
+     */
+    public static int surfaceColor(Context context) {
+        return resolve(context, "colorSurface", android.R.attr.colorBackground);
+    }
+
     private static int resolve(View view, String attribute, int fallback) {
+        return resolve(view.getContext(), attribute, fallback);
+    }
+
+    private static int resolve(Context context, String attribute, int fallback) {
         TypedValue value = new TypedValue();
-        int id = view.getResources().getIdentifier(attribute, "attr", view.getContext().getPackageName());
-        if (id != 0 && view.getContext().getTheme().resolveAttribute(id, value, true)) {
+        int id = context.getResources().getIdentifier(attribute, "attr", context.getPackageName());
+        if (id != 0 && context.getTheme().resolveAttribute(id, value, true)) {
             return value.data;
         }
-        if (view.getContext().getTheme().resolveAttribute(fallback, value, true)) {
+        if (context.getTheme().resolveAttribute(fallback, value, true)) {
             return value.data;
         }
         return 0xffffffff;

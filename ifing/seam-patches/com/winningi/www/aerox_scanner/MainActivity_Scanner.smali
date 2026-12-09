@@ -6824,6 +6824,10 @@
     .line 56
     iget-object v3, p1, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner$q1;->d:Ljava/lang/String;
 
+    invoke-static {v3}, Lcom/dactyl/scanner/DactylUi;->displayTagName(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v3
+
     .line 57
     .line 58
     invoke-virtual {v1, v3}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
@@ -9171,11 +9175,10 @@
 
     .line 2
     .line 3
-    sget v1, Li2/j;->d:I
+    invoke-static {p0}, Lcom/dactyl/scanner/DactylUi;->surfaceColor(Landroid/content/Context;)I
 
     .line 4
     .line 5
-    invoke-static {p0, v1}, Landroidx/core/content/a;->b(Landroid/content/Context;I)I
 
     .line 6
     .line 7
@@ -16415,6 +16418,10 @@
     .line 706
     .line 707
     iget-object v6, v1, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->m0:Ljava/lang/String;
+
+    invoke-static {v6}, Lcom/dactyl/scanner/DactylUi;->displayTagName(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v6
 
     .line 708
     .line 709
