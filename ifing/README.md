@@ -39,7 +39,10 @@ readable Java or the exact original bytecode; nothing in between.
       rebuild/                      resource id snapshots and apktool decode metadata
       app/stable-ids.txt            original resource name -> id pins, passed to AAPT2
       seam/                         compile-only stub jars for the smali half
-      tools/                        SeamDex.java, splice_seam.py, dexinfo.py
+      tools/                        SeamDex.java, splice_seam.py, rebuild_seam.py,
+                                    compare_classes.py, check_stubs.py,
+                                    check_resource_ids.py, dexinfo.py
+      TOOLING.md                    how to run the reverse-engineering toolchain again
       ../local-only/seam-smali/     original smali classes that make up the seam
       ../local-only/seam.dex        assembled seam (rebuildable from seam-smali)
       REPORT.md                     what is known, inferred and unknown
