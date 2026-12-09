@@ -21941,6 +21941,10 @@
 
     .line 1
     invoke-super {p0, p1, p2, p3}, Landroidx/fragment/app/j;->onActivityResult(IILandroid/content/Intent;)V
+    # Dactyl: report the capture result to the sequencer (request, result, finger slot).
+    iget v0, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->d0:I
+
+    invoke-static {p0, p1, p2, v0}, Lcom/dactyl/scanner/DactylSequence;->onResult(Landroid/app/Activity;III)V
 
     .line 2
     .line 3
@@ -22676,6 +22680,8 @@
 
     .line 1
     invoke-super {p0}, Landroidx/fragment/app/j;->onResume()V
+    # Dactyl: refresh the capture-sequence chip, and resume a pending relaunch.
+    invoke-static {p0}, Lcom/dactyl/scanner/DactylSequence;->onResumed(Landroid/app/Activity;)V
 
     .line 2
     .line 3

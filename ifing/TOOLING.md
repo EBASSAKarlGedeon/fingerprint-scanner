@@ -350,7 +350,18 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
    real library dependency - it will not match the ids and classes the seam calls.
 5. **Some rewrite scripts are stale.** `local-only\tools\normalize-merged-values.ps1` was
    superseded by later passes; it is kept as evidence only. Its copy inside `ifing\tools` was
-   removed so nothing in the deliverable looks runnable when it is not.
+   removed so nothing in the deliverable looks runnable when it is not.6. **`C2(I)` and `C1(...)` are not the way in.** `C2` builds the camera request and calls
+   `startActivityForResult`, which looks like a clean entry point for a scripted capture
+   run, but the tile click handler (`MainActivity_Scanner$a1$a$a$a`) does real work first:
+   `m1(activity, true)`, `Z0(activity, slot)` (which writes the `d0` finger slot), the
+   analytics event, and the `m0` label read from the grid model. Calling `C2` directly
+   captures with whatever slot and label the activity still holds. A sequence must
+   therefore press the tile itself (`performClick` on the view inflated from
+   `@id/button_<side>_<finger>_finger`), which runs the whole handler.
+7. **A tile with a saved print opens the viewer.** Its handler checks the label for
+   `"none"` before capturing, so a press can return `onActivityResult` with
+   `RESULT_CANCELED` and no capture at all. Treat a canceled result per tile, not per run,
+   and never key progress on the result code.
 
 ## 8. Reproducing from nothing
 
