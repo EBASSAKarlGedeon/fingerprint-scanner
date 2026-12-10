@@ -205,7 +205,7 @@
     .line 2
     .line 3
     .line 4
-    const-string v0, "AeroxSDK_iFING_Scanner"
+    const-string v0, "DactylScanner"
 
     .line 5
     .line 6
@@ -213,7 +213,7 @@
 
     .line 7
     .line 8
-    const-string v0, "AeroxSDK_Scanner"
+    const-string v0, "DactylSdk"
 
     .line 9
     .line 10
@@ -9613,7 +9613,7 @@
     .line 9
     :cond_0
     :try_start_1
-    const-string v0, "AeroxSDK_Scanner"
+    const-string v0, "DactylSdk"
 
     .line 10
     .line 11
@@ -9914,7 +9914,7 @@
 
     .line 150
     .line 151
-    const-string v0, "AeroxSDK_iFING_Scanner"
+    const-string v0, "DactylScanner"
 
     .line 152
     .line 153
@@ -11243,7 +11243,7 @@
     move-result-object v0
 
     .line 240
-    const-string v2, "AeroxSDK_iFING_Scanner"
+    const-string v2, "DactylScanner"
 
     .line 241
     .line 242
@@ -21211,7 +21211,7 @@
 
     .line 40
     .line 41
-    const-string v2, "winningi.aerox.ifing."
+    const-string v2, "dactyl."
 
     .line 42
     .line 43
