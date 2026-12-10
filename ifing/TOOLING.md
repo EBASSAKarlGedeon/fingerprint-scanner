@@ -362,6 +362,13 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
    `"none"` before capturing, so a press can return `onActivityResult` with
    `RESULT_CANCELED` and no capture at all. Treat a canceled result per tile, not per run,
    and never key progress on the result code.
+8. **The viewer is an in-activity screen, so it returns no result at all.** It replaces the
+   grid inside `MainActivity_Scanner`; nothing is delivered to `onActivityResult` when it is
+   dismissed. A run that presses such a tile has to close it (`onBackPressed`) and step on by
+   itself. Detect it by the grid disappearing; do not wait for a result.
+9. **Cancel and the viewer are not the same canceled result.** The camera is another
+   activity, so it takes the window focus: polling `hasWindowFocus()` after the press tells
+   a real cancel (stop the run) from the viewer (skip the tile).
 
 ## 8. Reproducing from nothing
 

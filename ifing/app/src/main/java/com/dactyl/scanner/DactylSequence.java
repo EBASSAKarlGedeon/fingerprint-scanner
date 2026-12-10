@@ -244,12 +244,29 @@ public final class DactylSequence {
         activity.getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (running && awaiting && launchedFor == slot && activity.hasWindowFocus()) {
-                    awaiting = false;
-                    launchedFor = -1;
-                    manual = true;
-                    refresh();
+                if (!running || !awaiting || launchedFor != slot || cameraSeen) {
+                    return;
                 }
+                if (findTile(activity, slot) == null) {
+                    // The grid was replaced: the tile held a print and opened its viewer.
+                    // That screen lives inside this activity, so no result comes back for it:
+                    // close it and step on by hand.
+                    activity.onBackPressed();
+                    activity.getWindow().getDecorView().postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (running && awaiting && launchedFor == slot) {
+                                awaiting = false;
+                                advance(activity);
+                            }
+                        }
+                    }, 700L);
+                    return;
+                }
+                awaiting = false;
+                launchedFor = -1;
+                manual = true;
+                refresh();
             }
         }, LAUNCH_CHECK_MS);
     }

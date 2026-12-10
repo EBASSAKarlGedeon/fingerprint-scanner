@@ -55,8 +55,10 @@ final class DactylAutoButton {
             @Override
             public void onLayoutChange(View view, int left, int top, int right, int bottom,
                                        int oldLeft, int oldTop, int oldRight, int oldBottom) {
-                if (attached(activity) || tryAttach(activity)) {
-                    view.removeOnLayoutChangeListener(this);
+                // Kept for the life of the content view: saving a print rebuilds the grid,
+                // and the control has to come back into the new row.
+                if (!attached(activity)) {
+                    tryAttach(activity);
                 }
             }
         });
