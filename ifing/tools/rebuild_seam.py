@@ -49,7 +49,7 @@ def smali_names(root):
 
 
 def _is_renamed(rel, prefixes):
-    return any(rel == p or rel.startswith(p + "$") for p in prefixes)
+    return any(rel == p or rel.startswith(p + "$") or rel.startswith(p + "/") for p in prefixes)
 
 
 def _widen_access(out, new_prefixes, dry_run):
@@ -161,7 +161,8 @@ def _widen_access(out, new_prefixes, dry_run):
 def apply_renames(out, spec, dry_run):
     """Rename seam classes after patches: OLD=NEW descriptor prefixes (no leading L).
 
-    Moves matching .smali files (exact class or $-inners) and rewrites every
+    Moves matching .smali files (exact class, $-inners, or a whole package
+    prefix) and rewrites every
     LOLD... descriptor reference (plus the dotted form, e.g. Class.forName
     strings) in the assembled tree. Patches stay in original coordinates;
     this pass runs last, so it is idempotent across rebuilds.
@@ -181,11 +182,13 @@ def apply_renames(out, spec, dry_run):
                 continue
             full = os.path.join(base, name)
             rel = os.path.relpath(full, out).replace(os.sep, "/")[:-len(".smali")]
+            new_rel = rel
             for old, new in pairs:
-                if rel == old or rel.startswith(old + "$"):
-                    dest = os.path.join(out, (new + rel[len(old):] + ".smali").replace("/", os.sep))
-                    moves.append((full, dest))
-                    break
+                if new_rel == old or new_rel.startswith(old + "$") or new_rel.startswith(old + "/"):
+                    new_rel = new + new_rel[len(old):]
+            if new_rel != rel:
+                dest = os.path.join(out, (new_rel + ".smali").replace("/", os.sep))
+                moves.append((full, dest))
     for srcp, dest in moves:
         if not dry_run:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -216,6 +219,42 @@ def apply_renames(out, spec, dry_run):
     _widen_access(out, [new for _, new in pairs], dry_run)
 
 
+def apply_literals(out, spec, dry_run):
+    """Rewrite exact quoted string literals across the assembled seam tree.
+
+    Pairs are OLD=NEW string contents (no quotes); the pass replaces the
+    quoted byte forms "OLD" -> "NEW", which anchors matches to whole
+    const-string operands. Runs after patches, like the rename pass, so
+    patch files stay in pristine coordinates.
+    """
+    pairs = []
+    for part in spec.split(","):
+        part = part.strip()
+        if part:
+            # No strip() on the split sides: spaces inside a literal
+            # (e.g. a trailing space before the closing quote) are significant.
+            old, new = part.split("=", 1)
+            pairs.append((old, new))
+    total = 0
+    for base, _, files in os.walk(out):
+        for name in files:
+            if not name.endswith(".smali"):
+                continue
+            full = os.path.join(base, name)
+            with open(full, "rb") as fh:
+                data = fh.read()
+            new_data = data
+            for old, new in pairs:
+                old_b = ('"' + old + '"').encode()
+                new_b = ('"' + new + '"').encode()
+                total += new_data.count(old_b)
+                new_data = new_data.replace(old_b, new_b)
+            if new_data != data and not dry_run:
+                with open(full, "wb") as fh:
+                    fh.write(new_data)
+    print("%s %d literal replacements" % ("would rewrite" if dry_run else "rewrote", total))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--smali", required=True, help="complete smali tree")
@@ -223,12 +262,34 @@ def main():
     parser.add_argument("--out", required=True, help="seam directory, synced in place")
     parser.add_argument("--patches", help="directory of replacement .smali files applied after the copy")
     parser.add_argument("--renames", help="comma-separated OLD=NEW seam class descriptor prefixes (no leading L), applied after patches")
+    parser.add_argument("--literals", help="comma-separated OLD=NEW quoted string-literal contents, applied after patches")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     tree = class_names(args.tree_classes)
+    rename_pairs = []
+    if args.renames:
+        for part in args.renames.split(","):
+            part = part.strip()
+            if part:
+                old, new = part.split("=", 1)
+                rename_pairs.append((old.strip().replace("/", "."), new.strip().replace("/", ".")))
+        rename_pairs.sort(key=lambda p: -len(p[0]))
+
+    def owned_by_tree(name):
+        # A pristine class whose renamed target the tree compiles is tree-owned
+        # under its new name: excluding only literal name matches would let the
+        # old smali survive the rename and duplicate the tree class in the dex.
+        if name in tree:
+            return True
+        for old, new in rename_pairs:
+            if name == old or name.startswith(old + "$") or name.startswith(old + "."):
+                if new + name[len(old):] in tree:
+                    return True
+        return False
+
     entries = smali_names(args.smali)
-    keep = [(name, full, rel) for name, full, rel in entries if name not in tree]
+    keep = [(name, full, rel) for name, full, rel in entries if not owned_by_tree(name)]
     print("smali files %d, tree classes %d, seam files %d, owned by tree %d"
           % (len(entries), len(tree), len(keep), len(entries) - len(keep)))
 
@@ -275,6 +336,8 @@ def main():
 
     if args.renames:
         apply_renames(args.out, args.renames, args.dry_run)
+    if args.literals:
+        apply_literals(args.out, args.literals, args.dry_run)
     return 0
 
 
