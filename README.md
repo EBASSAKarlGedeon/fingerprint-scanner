@@ -1,6 +1,6 @@
-# Dactyl450 — fingerprint scanner
+# Dactyl — fingerprint scanner
 
-Dactyl450 is a buildable, modifiable reconstruction of a shipped Android fingerprint
+Dactyl is a buildable, modifiable reconstruction of a shipped Android fingerprint
 scanner app, fully rebranded (package `com.dactyl.scanner`). The readable Java half
 (~1,664 classes) and the original-bytecode smali seam (10,254 classes) are merged back
 into a single signed APK that runs on device: enroll/capture fingers and palms,
