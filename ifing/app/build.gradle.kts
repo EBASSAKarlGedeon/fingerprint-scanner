@@ -3,7 +3,7 @@ import java.io.File
 plugins {
     id("com.android.application")
 }
-// Reconstructed 1:1 build description of com.winningi.www.aerox_scanner 1.2.1 (versionCode 50).
+// Reconstructed 1:1 build description of the original scanner app 1.2.1 (versionCode 50).
 //
 // There are deliberately NO library dependencies. The shipped dex contains the complete
 // application code *plus* every library class it was linked against (AndroidX, Material,
@@ -97,7 +97,7 @@ val treeJar = tasks.register<Jar>("treeJar") {
 }
 
 android {
-    namespace = "com.winningi.www.aerox_scanner"
+    namespace = "com.dactyl.scanner"
     compileSdk = 36
 
     defaultConfig {

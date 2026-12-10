@@ -40,7 +40,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <permission android:name="com.dactyl.scanner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature"/>
     <uses-permission android:name="com.dactyl.scanner.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
-    <application android:name="com.dactyl.scanner.DactylApp" android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="false" android:hardwareAccelerated="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:largeHeap="true" android:requestLegacyExternalStorage="true" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/AeroxScanner_AppTheme">
+    <application android:name="com.dactyl.scanner.DactylApp" android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="false" android:hardwareAccelerated="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:largeHeap="true" android:requestLegacyExternalStorage="true" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/DactylScanner_AppTheme">
         <provider android:authorities="com.dactyl.scanner.fileprovider" android:exported="false" android:grantUriPermissions="true" android:name="androidx.core.content.FileProvider">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
         </provider>
@@ -51,10 +51,10 @@
             </intent-filter>
         </activity>
         <activity android:exported="false" android:label="Appearance" android:name="com.dactyl.scanner.AppearanceActivity" android:theme="@style/DactylThemeAzure"/>
-        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.DactylEnrollActivity" android:theme="@style/Aerox_SDK_Theme"/>
-        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.DactylFingerCameraActivity" android:theme="@style/Aerox_SDK_Theme"/>
-        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.DactylPalmCameraActivity" android:theme="@style/Aerox_SDK_Theme"/>
-        <meta-data android:name="preference_name" android:value="@string/aerox_preference_name"/>
+        <activity android:configChanges="locale|orientation|screenSize" android:name="com.dactyl.scanner.aeroxsdk.view.DactylEnrollActivity" android:theme="@style/Dactyl_SDK_Theme"/>
+        <activity android:configChanges="locale|orientation|screenSize" android:name="com.dactyl.scanner.aeroxsdk.view.DactylFingerCameraActivity" android:theme="@style/Dactyl_SDK_Theme"/>
+        <activity android:configChanges="locale|orientation|screenSize" android:name="com.dactyl.scanner.aeroxsdk.view.DactylPalmCameraActivity" android:theme="@style/Dactyl_SDK_Theme"/>
+        <meta-data android:name="preference_name" android:value="@string/dactyl_preference_name"/>
         <meta-data android:name="com.google.android.play.billingclient.version" android:value="8.3.0"/>
         <activity android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize" android:exported="false" android:name="com.android.billingclient.api.ProxyBillingActivity" tools:replace="android:configChanges" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <activity android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize" android:exported="false" android:name="com.android.billingclient.api.ProxyBillingActivityV2" tools:replace="android:configChanges" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>

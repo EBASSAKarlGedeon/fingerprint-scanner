@@ -15,16 +15,13 @@ import java.util.WeakHashMap;
  *
  * <p>Resource IDs referenced by the reconstructed smali are pinned to their original values
  * by {@code app/stable-ids.txt}. The resource table package follows the application id, so
- * style lookups use {@code getPackageName()} first and only fall back to the historical
- * reconstruction package.</p>
+ * style lookups use {@code getPackageName()}.</p>
  *
  * <p>The original activities do not use AppCompatDelegate (it is not present in the dex), so
  * night mode is implemented by wrapping the activity base context with an overridden
  * {@code uiMode}. The palette itself is a style resource, selected at runtime.</p>
  */
 public final class ThemeManager {
-
-    public static final String LEGACY_RES_PACKAGE = "com.winningi.www.aerox_scanner";
 
     public static final String PREFS = "dactyl_appearance";
     public static final String KEY_THEME = "theme";
@@ -113,9 +110,6 @@ public final class ThemeManager {
         String theme = getTheme(context);
         String name = "DactylTheme" + capitalize(theme);
         int id = context.getResources().getIdentifier(name, "style", context.getPackageName());
-        if (id == 0) {
-            id = context.getResources().getIdentifier(name, "style", LEGACY_RES_PACKAGE);
-        }
         if (id == 0) {
             id = context.getResources().getIdentifier(
                     "DactylThemeAzure", "style", context.getPackageName());

@@ -1,4 +1,4 @@
-package com.winningi.aerox.aeroxsdk.view;
+package com.dactyl.scanner.aeroxsdk.view;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -8,12 +8,12 @@ import android.util.AttributeSet;
 import android.widget.FrameLayout;
 
 /* JADX INFO: loaded from: C:\Users\Gedeon\Documents\Coding\fingerprint-scanner\local-only\classes.dex */
-public class AeroxRoundedFrameLayout extends FrameLayout {
+public class DactylRoundedFrameLayout extends FrameLayout {
     private float d;
     private Path e;
     private RectF f;
 
-    public AeroxRoundedFrameLayout(Context context, AttributeSet attributeSet) {
+    public DactylRoundedFrameLayout(Context context, AttributeSet attributeSet) {
         super(context, attributeSet);
         this.e = new Path();
         this.f = new RectF();
