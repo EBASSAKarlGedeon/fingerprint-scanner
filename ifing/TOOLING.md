@@ -380,6 +380,16 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     uses that to skip finished fingers without pressing them (including ones done out of
     order); the press-and-viewer walk of traps 7-9 remains only as a fallback for tiles
     whose state cannot be decided that way.
+11. **The SDK closes live captures on tilt.** `AeroxFingerCameraActivity`'s
+    `OrientationEventListener` (`a$d`) posts `a$d$a` 300 ms after the phone leaves the
+    portrait zone (outside 36-325 degrees); that runnable used to set an
+    `UNSUPPORTED_ORIENTATION` canceled result and exit through `a.Z0()`. Holding the phone
+    at a natural angle trips it within a second of opening, while a phone flat on a desk
+    reports unknown orientation and never does - which is why desk tests pass and hand
+    tests fail. Patched out in `seam-patches/.../a$d$a.smali` (listener teardown kept,
+    exit dropped), the same treatment as the timeout self-closes in `3f8f6ae`. The
+    `DactylDiag.markExit` tracing in `a.Z0()` is what identifies the caller: entries via
+    `$k.onClick` are the Cancel button, entries via `a$d$a` are this watcher.
 
 ## 8. Reproducing from nothing
 
