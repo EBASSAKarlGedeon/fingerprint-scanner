@@ -39,3 +39,7 @@ local.properties
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# --- Repo-root scratch (never commit; the app lives in ifing/) ---
+/app/
+/dist/

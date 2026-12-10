@@ -4,6 +4,15 @@ This file states what is known, what is inferred and what is unknown about the r
 directory. Every number below was produced by a command in the tools directory or by the build
 itself; the originals those numbers describe are the shipped split APKs.
 
+> **Historical report.** Everything below describes the reconstruction as originally built,
+> under the original identity (`com.winningi.www.aerox_scanner`, iFING+ Scanner 1.2.1). The
+> app has since been fully rebranded as **Dactyl** (`com.dactyl.scanner`, versionName 1.0.0):
+> Tier 1-3 renames, ads/vendor links removed, four palettes x light/dark, a Settings screen,
+> and JPG/WSQ default-format seeding (16 seam patches). Where the text below names Winningi
+> identifiers, `iFING+Scanner-debug.apk`, or 4,204 pins, read the addendum at the end of this
+> file and `TOOLING.md` for the current state. The reconstruction findings themselves
+> (artifact, fidelity split, unknowns) are unchanged.
+
 ## 1. The shipped artifact (observed)
 
 | Item | Value |
@@ -211,4 +220,38 @@ case (l2.h and L2.h, u1.K and u1.k):
    a node to itself). The tree is therefore packaged into tree.jar before AGP dexes it.
 
 None of these steps is needed on a case-sensitive file system; all of them are harmless there.
+
+## 11. Addendum - current state (2026-12-10)
+
+Everything in sections 1-10 describes the reconstruction under its original identity. Since
+then, on top of that rebuild:
+
+- **Rebrand (Tiers 1-3).** Package, classes, resources and literals renamed to Dactyl
+  (`com.dactyl.scanner`, versionName 1.0.0 / versionCode 1, `archivesBaseName` `Dactyl`, so
+  the tree APK is `Dactyl-debug.apk`). Vendor ads and outbound links removed. 339 original
+  descriptors were renamed; the merged dex therefore holds 11,942 classes and
+  `compare_classes.py` reporting `missing 339, extra 395` is the expected steady state
+  (TOOLING.md section 5), not a regression.
+- **Resources.** 4,205 pins in `app/stable-ids.txt` (the original 4,204 plus 3 for the
+  Settings gears/id). All ids unchanged; a resource rename keeps its number under the new
+  key.
+- **Themes and Settings.** Four palettes (Azure, Ridge, Graphite, Amethyst) x light/dark,
+  switched at runtime by `ThemeManager`. A general Settings screen (gear in the shared
+  action bar and on the first screen) holds appearance plus the default JPG/WSQ format for
+  new tags; the grid header toggle is hidden and AUTO took its place. Format seeding lives
+  in seam patches (Task-Browser `V3()` and Personalize confirm `MainActivity$F0`, patch 16)
+  and must seed the session flag `j0`, not just the record field - TOOLING.md trap 15.
+- **Seam patches: 16** whole-file replacements in `ifing/seam-patches/` (pristine
+  coordinates; renames/literals run after them). `local-only/seam-smali` is regenerated
+  evidence; never hand-edit it.
+- **Verification (2026-12-10).** `check_stubs.py`: missing 0. Resource-pin gate: 4,205/4,205.
+  On device (Samsung SM-G998U): a same-name WSQ-vs-JPG creation pair first differs at
+  ciphertext block 2 (the `wsq` byte), proving the Settings default seeds new tags; an edit
+  made under the opposite pref first differs at block 7 (`time`), proving stored formats
+  survive edits (TOOLING.md trap 16). Still unverifiable without a real finger on the
+  sensor: capture-save in WSQ-default mode and AUTO advancing after a manual capture; the
+  neutralized vendor-link tap-through remains dex-verified only.
+- **Deliberate exceptions.** A few identifiers stay verbatim because device data or the
+  native engine embeds them (`.so` library names, keystore aliases, SDK data directory,
+  template filenames). See TOOLING.md section 7 before "fixing" any of them.
 
