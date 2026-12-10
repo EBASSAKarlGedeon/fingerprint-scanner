@@ -4096,7 +4096,7 @@
 
     .line 149
     .line 150
-    const-string v0, "ver 1.0.0"
+    const-string v0, "ver 1.0.1"
 
     .line 151
     .line 152
