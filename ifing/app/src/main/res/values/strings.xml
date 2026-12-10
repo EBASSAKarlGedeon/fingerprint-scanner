@@ -42,7 +42,6 @@
     <string name="aerox_action_bar_title_18">Exercise</string>
     <string name="aerox_action_bar_title_2">Capture Tutorial</string>
     <string name="aerox_action_bar_title_4">Enrolling success</string>
-    <string name="aerox_aerox">AEROX</string>
     <string name="aerox_age">Age</string>
     <string name="aerox_age_1">Under 7 years</string>
     <string name="aerox_age_2">8 ~ 10 years</string>
@@ -176,7 +175,6 @@ Please check the capture guide and try again."</string>
     <string name="aerox_toast_message_enroll_step3">Once more!</string>
     <string name="aerox_toast_message_enroll_step4">Last!</string>
     <string name="aerox_toast_message_enroll_step5">Validation…</string>
-    <string name="aerox_winning_i">winning i</string>
     <string name="agreements_1">This app takes pictures of your fingers with your camera, produces fingerprint images, but does not collect any other personal information.</string>
     <string name="agreements_2">A Gender/age code is set for personalization of the shooting environment, but this code cannot identify a specific person and is not sent outside the app.</string>
     <string name="agreements_3">"Users can take pictures of other people's fingerprints, but the app does not know who provides the fingerprint information."</string>
