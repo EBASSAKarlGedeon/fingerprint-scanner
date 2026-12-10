@@ -1,34 +1,42 @@
 # Dactyl450 — fingerprint scanner
 
-Dactyl450 is a buildable, modifiable reconstruction of a shipped Android fingerprint
-scanner app, fully rebranded (package `com.dactyl.scanner`). The readable Java half
-(~1,664 classes) and the original-bytecode smali seam (10,254 classes) are merged back
-into a single signed APK that runs on device: enroll/capture fingers and palms,
-AUTO-sequenced scanning that skips finished slots, four palettes (Azure, Ridge,
-Graphite, Amethyst) in light and dark, and a general Settings screen (appearance and
-the default JPG/WSQ image format for new tags).
+Android application for fingerprint and palm enrollment and capture, driven by a
+hardware scanner SDK: 10 fingers + both palms, guided capture screens, and encrypted
+tag records stored on device.
 
-**This repository is private.** It contains a reconstruction of third-party
-commercial software — including the vendor's prebuilt ARM64 native engine — for
-personal study and modification. Not licensed for redistribution.
+Dactyl450 was rebuilt from the shipped app binary into a fully buildable, modifiable
+source tree and rebranded end-to-end as **Dactyl** (package `com.dactyl.scanner`):
+roughly 1,664 readable Java classes plus the original bytecode seam (10,254 classes),
+merged back into a single installable APK.
 
-## Documents
+## Features
+
+- Finger and palm enrollment/capture with guided screens and live feedback
+- **AUTO sequencing** — automatic advance to the next slot, skipping already-captured fingers
+- Four interface palettes (Azure, Ridge, Graphite, Amethyst), each in light and dark, switchable at runtime
+- Settings screen: appearance plus the default image format (JPG/WSQ) applied to new tags
+- Encrypted on-device tag records, captured through the ARM64 native scanner engine
+
+## Status
+
+Builds end-to-end and verified on a Samsung Galaxy S21 Ultra (SM-G998U, Android 15).
+Demo builds are signed with a local debug key; full end-to-end capture verification
+requires the physical scanner hardware.
+
+## Repository map
 
 | File | What it is |
 | --- | --- |
-| [`ifing/README.md`](ifing/README.md) | Project deep-dive: layout, build shape, where to start in the code |
-| [`ifing/TOOLING.md`](ifing/TOOLING.md) | The build handbook: exact commands, rename/literal specs, verification gates, traps |
-| [`ifing/REPORT.md`](ifing/REPORT.md) | The original reconstruction report (historical; banner notes what has since changed) |
-| [`ANDROID-RE-GUIDE.md`](ANDROID-RE-GUIDE.md) | The project-agnostic reverse-engineering field guide this app was rebuilt with |
+| [`ifing/README.md`](ifing/README.md) | Technical overview: source layout and where to find things |
+| [`ifing/TOOLING.md`](ifing/TOOLING.md) | Complete build and verification handbook |
+| [`ifing/REPORT.md`](ifing/REPORT.md) | Reconstruction report: fidelity, coverage, open questions |
+| [`ANDROID-RE-GUIDE.md`](ANDROID-RE-GUIDE.md) | The reverse-engineering method used for the rebuild |
 
 ## Building
 
-Requires JDK 17+ (tested 21), Android SDK platform 36 + build-tools 35.0.0, and the
-git-ignored `local-only/` evidence tree (pristine smali from the original APK). The
-full command sequence — Gradle tree build, seam rebuild, dex assembly, splice — is in
-[`ifing/TOOLING.md`](ifing/TOOLING.md) (quick start). The runnable artifact is
-`local-only/spliced.apk`; it is signed with a local debug key and cannot update an
-install of the original app.
+Requires JDK 17+ (tested with 21) and Android SDK platform 36 / build-tools 35.0.0.
+The exact sequence — Gradle tree build, seam assembly, splice into one APK — is in
+[`ifing/TOOLING.md`](ifing/TOOLING.md) (quick start), with background in
+[`ifing/README.md`](ifing/README.md).
 
-Status: verified on a Samsung SM-G998U (Android 15). Native capture is ARM64-only;
-some capture paths still need a real finger to confirm end-to-end.
+*Private repository.*
