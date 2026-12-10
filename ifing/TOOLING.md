@@ -538,10 +538,13 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
 19. **The AUTO run's SKIP control is hung on the application lifecycle, not a resume hook.**
     The finger camera is a separate seam activity, so `DactylSequence.onResumed` never sees
     it. `DactylApp`'s lifecycle callbacks call `DactylSequence.onCameraResumed`, which adds a
-    SKIP pill to the camera decor view only while a run is awaiting that camera. SKIP closes
-    the camera with a cancelled result plus the `skipRequested` flag, and `onResult` checks
+    SKIP pill to the camera decor view only while a run is awaiting that camera. SKIP sets
+    the `skipRequested` flag and clicks the camera's own Cancel control (`onResult` checks
     the flag before the cancel-stops-the-run rule, so the run steps on with the tile left
-    empty. Manual (non-AUTO) captures never see the control.
+    empty). The close must go through Cancel, never a bare `finish()`: every seam camera exit
+    funnels through its Z0 cleanup, and bypassing it leaves the grid's tiles ignoring taps
+    until the process restarts (device-verified 2026-12-10). Manual (non-AUTO) captures
+    never see the control.
 
 ## 8. Reproducing from nothing
 
