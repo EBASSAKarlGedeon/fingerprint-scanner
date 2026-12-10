@@ -19,22 +19,29 @@ $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot'
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 
 cd ifing
-.\gradlew.bat :app:assembleDebug --console=plain --offline   # tree -> Dactyl-debug.apk
+.\gradlew.bat :app:compileTree --console=plain   # tree classes -> build\tree-classes inventory
+# Full rename/literal specs are in section 4; pass them here exactly as written there.
 python -I tools\rebuild_seam.py --smali ..\local-only\smali-cs\full\smali `
-       --tree-classes app\build\tree-classes --out ..\local-only\seam-smali
+       --tree-classes app\build\tree-classes --out ..\local-only\seam-smali `
+       --patches seam-patches --renames "<7 pairs, section 4>" --literals "<7 pairs, section 4>"
 cd tools
 java -cp '..\..\local-only\tools\apktool_3.0.3.jar;.' SeamDex `
         '..\..\local-only\seam-smali' '..\..\local-only\seam.dex' 23
 cd ..
-python tools\splice_seam.py --apk app\build\outputs\apk\debug\Dactyl-debug.apk `
+.\gradlew.bat :app:assembleDebug --console=plain --rerun-tasks   # tree -> Dactyl-debug.apk
+python -I tools\splice_seam.py --apk app\build\outputs\apk\debug\Dactyl-debug.apk `
        --seam ..\local-only\seam.dex --out ..\local-only\spliced.apk
-python -I tools\compare_classes.py ..\local-only\spliced.apk   # must print missing 0
+python -I tools\compare_classes.py ..\local-only\spliced.apk   # missing 339 = renamed originals (section 5)
 adb install -r ..\local-only\spliced.apk
 ```
 
-If `compare_classes.py` prints anything but `missing 0`, the seam and the tree disagree and
-nothing below will explain it: check that the case-sensitive directories still carry their
-attribute (section 6, item 1) before anything else.
+`compare_classes.py` exits non-zero whenever `missing` is non-zero. Since the Tier 2/3
+renames, `missing 339` is the *expected* steady state: every missing class is an original
+`com.winningi...` descriptor whose renamed equivalent is in `extra` (extra = missing + 53
+pre-existing Dactyl/synthetic classes). If `missing` shows anything that is not a renamed
+original, the seam and the tree disagree and nothing below will explain it: check that the
+case-sensitive directories still carry their attribute (section 6, item 1) before anything
+else.
 
 ## 0. What is installed, and what is not
 
@@ -198,12 +205,12 @@ hand; regenerate it:
 
 ```powershell
 # 1. compile the Java tree, which also emits a class inventory at build\tree-classes
-cd ifing; .\gradlew.bat :app:compileTree --offline; cd ..
+cd ifing; .\gradlew.bat :app:compileTree; cd ..
 
 # 2. rebuild the seam as (all smali) minus (classes the tree produced)
 python -I ifing\tools\rebuild_seam.py --smali local-only\smali-cs\full\smali `
        --tree-classes ifing\app\build\tree-classes --out local-only\seam-smali `
-       --patches ifing\seam-patches
+       --patches ifing\seam-patches --renames "<below>" --literals "<below>"
 
 # 3. assemble the seam into one dex
 cd ifing\tools
@@ -218,10 +225,10 @@ needed; `23` is the API level, matching `minSdk 23`.
 seam. It mirrors the seam tree: each file is a whole replacement for the class at the same
 path, applied after the copy, and the script refuses to write a file that has no seam
 class behind it. Patches exist because the seam is regenerated from pristine smali, so a
-hand edit in `local-only/seam-smali` would be erased by the next rebuild. Today the
-directory holds five files: `MainActivity_Scanner` (theme hook plus the tag prefix),
-`MainActivity_Scanner$p1` (identity-card colour and displayed name) and three inner
-classes that build the same prefix.
+hand edit in `local-only/seam-smali` would be erased by the next rebuild. The directory
+holds 15 patch files (grid title, version string, neutralized vendor link, log tags,
+keystore alias, SDK data directory name, the two live-capture self-close fixes, and the
+MainActivity hooks).
 
 `rebuild_seam.py` syncs the output directory in place instead of deleting and recreating
 it. That is deliberate: the seam directory carries the NTFS case-sensitive attribute, and a
@@ -232,7 +239,7 @@ Then build the APK and splice the seam back in:
 
 ```powershell
 cd ifing
-.\gradlew.bat :app:assembleDebug --console=plain --offline
+.\gradlew.bat :app:assembleDebug --console=plain --rerun-tasks
 python tools\splice_seam.py --apk app\build\outputs\apk\debug\Dactyl-debug.apk `
        --seam ..\local-only\seam.dex --out ..\local-only\spliced.apk
 ```
@@ -241,10 +248,61 @@ Splicing runs `d8 --min-api 23 --no-desugaring` over the tree's dex files plus t
 so the result is a single `classes.dex`, then `zipalign -p -f 4`, then `apksigner` with the
 debug key. `local-only\spliced.apk` is the artifact to install and test.
 
-Number as of the last run: 11,886 original classes, 1,647 classes from the tree, 10,254
-smali files in the seam, and a merged dex of 11,924 classes - every original descriptor
-plus 38 compiler-generated extras (`R`/`R$*`, `$1`, `-IA`, `-CC`,
-`$$ExternalSyntheticBackportWithForwarding0`). Zero originals missing.
+Number as of the last run: 11,886 original classes, 1,661 classes from the tree, 10,254
+smali files in the seam, and a merged dex of 11,939 classes - 339 original descriptors
+renamed away (Tier 2/3, each replaced by its new-name equivalent) plus 53 compiler/Dactyl
+extras (`R`/`R$*`, `$1`, `-IA`, `-CC`, `$$ExternalSyntheticBackportWithForwarding0`, and the
+Dactyl-only classes).
+
+### The rename and literal passes (Tier 2/3 rebrand)
+
+`rebuild_seam.py` finishes with two rewriting passes over the assembled seam tree. Both run
+*after* the patches, so patch files always stay in pristine coordinates:
+
+- `--renames OLD=NEW,...` (slash-form descriptor prefixes, no leading `L`): moves matching
+  `.smali` files and byte-rewrites every `LOLD...` descriptor plus the dotted form in all
+  seam files. A pair matches an exact class, its `$` inners, or a **whole package prefix**.
+  Pairs apply longest-first and **chain**: a class matching an exact pair and then a package
+  pair is moved by both. Package moves break package-private access, so renamed classes are
+  blanket-widened to `public` (class + members), and package-private/protected members of
+  *other* seam classes that renamed classes reference are widened on demand (`private`
+  members and `<clinit>` are never touched). The tree-exclusion step is rename-aware: a
+  pristine class whose *renamed target* is in the tree-classes inventory is excluded even
+  though its own name is not, so the rebuild works before or after the tree files move.
+- `--literals OLD=NEW,...` (string contents, no quotes): rewrites exact quoted literals
+  (`"OLD"` -> `"NEW"`) across the seam - log tags, the SDK init-failure toast. Spaces inside
+  a literal are significant; the parser does not strip the split sides.
+
+The current spec (also archived as `local-only/jc/renames-tier3.txt` and
+`local-only/jc/literals-tier3.txt`; every rebuild starts from pristine smali, so the spec
+must always carry *all* tiers' pairs):
+
+```
+com/winningi/www/aerox_scanner/MainActivity_Scanner=com/dactyl/scanner/MainActivity
+com/winningi/aerox/aeroxsdk/view/AeroxEnrollActivity=com/winningi/aerox/aeroxsdk/view/DactylEnrollActivity
+com/winningi/aerox/aeroxsdk/view/AeroxFingerCameraActivity=com/winningi/aerox/aeroxsdk/view/DactylFingerCameraActivity
+com/winningi/aerox/aeroxsdk/view/AeroxPalmCameraActivity=com/winningi/aerox/aeroxsdk/view/DactylPalmCameraActivity
+com/winningi/aerox/aeroxsdk/view/AeroxRoundedFrameLayout=com/dactyl/scanner/aeroxsdk/view/DactylRoundedFrameLayout
+com/winningi/www/aerox_scanner=com/dactyl/scanner
+com/winningi/aerox/aeroxsdk=com/dactyl/scanner/aeroxsdk
+```
+
+```
+AeroxSDK Version: =Dactyl SDK Version: ,AeroxSDK Init Fail.=Dactyl SDK Init Fail.,AEROX_BSP_SDK=DACTYL_BSP_SDK,AEROX_CAMERA2_THREAD=DACTYL_CAMERA2_THREAD,AeroxKeyStore=DactylKeyStore,AeroxCreateKey=DactylCreateKey,AeroxFingerIndexDialog=DactylFingerIndexDialog
+```
+
+Steady-state output of the full command: `renamed 336`, `rewrote descriptor rewrites in 377
+files`, `widened 1669`, `rewrote 18 literal replacements`.
+
+After renaming seam classes, the tree no longer compiles until the stubs jar matches.
+`ifing/seam/dex2jar-stubs.jar` is the *original full-coverage* jar (11,886 classes) with
+renames applied incrementally per tier by `local-only/jc/rewrite_stubs_jar.py` (renames zip
+entries - with the same chaining - and rewrites `CONSTANT_Utf8` payloads in slash and dotted
+form, correcting lengths; everything else is copied verbatim). **Never** substitute a fresh
+dex2jar of the seam alone: a seam-only jar lacks the ~1,632 tree-owned classes/members and
+mass-breaks `compileTree`. For a tier that only adds package moves, apply just the new pairs
+to the current jar (Tier 3 used the last three rename lines). `ifing/seam/stub-src` is
+unreferenced legacy; leave it as a pristine-name reference.
 
 ## 5. Verification gates
 
@@ -262,7 +320,7 @@ cd ifing; python -I tools\check_stubs.py; cd ..   # "stubs 11886, seam classes 1
 "$env:ANDROID_HOME\build-tools\35.0.0\aapt2.exe" dump resources `
     ifing\app\build\outputs\apk\debug\Dactyl-debug.apk > local-only\rt-check\resources.txt
 python -I ifing\tools\check_resource_ids.py local-only\rt-check\resources.txt `
-       --pins ifing\app\stable-ids.txt   # 4,204 pins; exits non-zero on drift
+       --pins ifing\app\stable-ids.txt   # 4,202 pins; exits non-zero on drift
 
 # d. signature and install
 "$env:ANDROID_HOME\build-tools\35.0.0\apksigner.bat" verify --print-certs local-only\spliced.apk
@@ -283,7 +341,8 @@ loop that found real bugs was:
 
 ```powershell
 adb logcat -c
-adb shell am start -n com.dactyl.scanner/com.winningi.www.aerox_scanner.MainActivity_Scanner
+adb shell am start -n com.dactyl.scanner/com.dactyl.scanner.MainActivity
+# camera components are now under com.dactyl.scanner.aeroxsdk.view.Dactyl*Activity
 adb shell input tap 945 2199                 # drive the actual screen
 adb logcat -d -b crash | Select-Object -First 60
 adb shell uiautomator dump /sdcard/ui.xml; adb shell cat /sdcard/ui.xml   # what is on screen
@@ -326,6 +385,11 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
    raises `UnicodeEncodeError` under cp1252. Print `ascii(...)` or write UTF-8 to a file.
 10. **Long paths.** `local-only\` keeps working paths short on purpose; a deep staged
     package path plus a nested class name can exceed 260 characters.
+11. **Gradle `--offline` needs a warm cache.** AGP/plugin resolution fails outright on a
+    cold `~/.gradle` cache. Run online by default; `--offline` only once the same
+    configuration has already resolved.
+12. **`python3` may be a broken Store stub.** On this machine `python3` can exit 49
+    without running anything. Use plain `python` (with `-I`).
 
 ## 7. Traps specific to this app
 
@@ -380,7 +444,7 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     uses that to skip finished fingers without pressing them (including ones done out of
     order); the press-and-viewer walk of traps 7-9 remains only as a fallback for tiles
     whose state cannot be decided that way.
-11. **The SDK closes live captures on tilt.** `AeroxFingerCameraActivity`'s
+11. **The SDK closes live captures on tilt.** `DactylFingerCameraActivity`'s
     `OrientationEventListener` (`a$d`) posts `a$d$a` 300 ms after the phone leaves the
     portrait zone (outside 36-325 degrees); that runnable used to set an
     `UNSUPPORTED_ORIENTATION` canceled result and exit through `a.Z0()`. Holding the phone
@@ -404,6 +468,23 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     green-tinted surface. When a dark screen shows a
     hard white shape, suspect a hardcoded `@android:color/white` in a drawable before
     suspecting the theme.
+13. **Renaming or deleting a resource: the seam references ids numerically.** Layout and
+    Java by-name searches are not enough. The obfuscated `e2/*` R-clone classes hold
+    `public static final int` fields equal to the resource ids, and seam code reads fields
+    like `Le2/z;->p1:I` to fetch strings the layouts also hardcode as placeholders. Two
+    strings deleted as "dead" in Tier 1 (`aerox_aerox`, `aerox_winning_i`) were in fact the
+    finger/palm camera brand lines and crashed camera launch with
+    `Resources$NotFoundException` until restored (values neutralized, IDs pinned). Before
+    deleting *or renaming* any resource, grep the pristine smali for its numeric id
+    (`= 0x7f...` field definitions), and grep code for `getIdentifier` string literals of
+    its name. Renames are safe iff the stable-ID pin keeps the same number under the new
+    key (the Tier 3 script `local-only/jc/rename_resources_tier3.py` does exactly this and
+    asserts the pin multiset is unchanged); deletions are safe only when both greps are
+    clean.
+14. **Changing the Gradle namespace** is safe here only because the manifest has no
+    `package=` attribute and no relative (`android:name="."`) component names, and the tree
+    has no symbolic `R` references to the old namespace (all resource access is via pinned
+    ints or by-name lookup). Verify all three before touching `namespace`.
 
 ## 8. Reproducing from nothing
 
@@ -415,6 +496,8 @@ Order that works, with the gates from section 5 between the steps:
    inventory.
 4. Select the classes the tree will own; move everything else out of the deliverable.
 5. Build stubs for the seam (`ifing/seam/dex2jar-stubs.jar`) so the tree type-checks.
+   If classes are renamed later, rewrite the jar's entries/constant pools instead of
+   regenerating it (section 4).
 6. Compile the tree; every javac error is either a missing stub or a JADX defect - fix the
    stub or move the class back to the seam, do not paper over it.
 7. Regenerate the seam as the complement (`rebuild_seam.py`), assemble it (`SeamDex`),
