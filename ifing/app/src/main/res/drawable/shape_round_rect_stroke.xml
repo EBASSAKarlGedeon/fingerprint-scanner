@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Dactyl: strokes are transparent. These frames overlay the palm buttons in
+     view_image_browser; a white stroke was invisible on the original light surface
+     but showed as a thick white border around each hand icon in dark palettes. -->
 <layer-list
   xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape>
             <solid android:color="@android:color/transparent" />
-            <stroke android:width="15.0dp" android:color="@android:color/white" />
+            <stroke android:width="15.0dp" android:color="@android:color/transparent" />
         </shape>
     </item>
     <item android:id="@android:id/background">
         <shape>
             <solid android:color="@android:color/transparent" />
-            <stroke android:width="15.0dp" android:color="@android:color/white" />
+            <stroke android:width="15.0dp" android:color="@android:color/transparent" />
             <corners android:topLeftRadius="30.0dp" android:topRightRadius="30.0dp" android:bottomLeftRadius="30.0dp" android:bottomRightRadius="30.0dp" />
         </shape>
     </item>

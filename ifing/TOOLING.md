@@ -390,6 +390,17 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     exit dropped), the same treatment as the timeout self-closes in `3f8f6ae`. The
     `DactylDiag.markExit` tracing in `a.Z0()` is what identifies the caller: entries via
     `$k.onClick` are the Cancel button, entries via `a$d$a` are this watcher.
+12. **Hardcoded white strokes only show in dark palettes.** The palm tiles in
+    `view_image_browser.xml` are framed by overlay views using
+    `@drawable/shape_round_rect_stroke` (15 dp stroke). The stroke was
+    `@android:color/white` - invisible on the light surface it was drawn for, but a
+    thick white border around each hand icon in every dark palette. The palm PNGs are
+    transparent line art and the row container's `?attr/colorSurface` was already
+    resolving correctly (pixel sampling: tile interiors are the dark surface color,
+    white exists only in the ~15 dp frames). Both strokes are transparent now, which
+    matches how the frames always looked in light mode. When a dark screen shows a
+    hard white shape, suspect a hardcoded `@android:color/white` in a drawable before
+    suspecting the theme.
 
 ## 8. Reproducing from nothing
 
