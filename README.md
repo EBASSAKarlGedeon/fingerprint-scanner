@@ -8,9 +8,9 @@ AUTO-sequenced scanning that skips finished slots, four palettes (Azure, Ridge,
 Graphite, Amethyst) in light and dark, and a general Settings screen (appearance and
 the default JPG/WSQ image format for new tags).
 
-**This repository is private.** It contains a reconstruction of third-party
-commercial software — including the vendor's prebuilt ARM64 native engine — for
-personal study and modification. Not licensed for redistribution.
+The scanner's native engine is a third-party prebuilt library (the ARM64 `.so` files
+under `ifing/app/src/main/jniLibs/`); the surrounding app source is provided for
+study and modification.
 
 ## Documents
 
