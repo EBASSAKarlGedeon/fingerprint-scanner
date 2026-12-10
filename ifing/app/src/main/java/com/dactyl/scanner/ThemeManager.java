@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -35,6 +36,7 @@ public final class ThemeManager {
     public static final String[] THEME_LABELS = {"Azure", "Ridge", "Graphite", "Amethyst"};
     public static final String[] MODES = {"system", "light", "dark"};
     public static final String[] MODE_LABELS = {"System", "Light", "Dark"};
+    public static final String[] MODE_LABELS_FR = {"Système", "Clair", "Foncé"};
 
     private static final Map<Activity, String> APPLIED = new WeakHashMap<>();
 
@@ -78,20 +80,34 @@ public final class ThemeManager {
     }
 
     /**
-     * Returns a base context whose configuration matches the selected light/dark mode.
-     * In System mode the unchanged base context is returned.
+     * Returns a base context whose configuration matches the selected light/dark mode and
+     * UI language. In System mode with the phone's own language, the base context is returned
+     * unchanged.
      */
     public static Context wrap(Context base) {
         String mode = getMode(base);
-        if ("system".equals(mode)) {
-            return base;
-        }
-        boolean dark = "dark".equals(mode);
         Configuration configuration = new Configuration(base.getResources().getConfiguration());
-        int uiMode = configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK;
-        configuration.uiMode = uiMode
-                | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
-        return base.createConfigurationContext(configuration);
+        boolean changed = false;
+        if (!"system".equals(mode)) {
+            boolean dark = "dark".equals(mode);
+            int uiMode = configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK;
+            configuration.uiMode = uiMode
+                    | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+            changed = true;
+        }
+        Locale locale = new Locale(getLanguage(base));
+        if (!locale.equals(currentLocale(configuration))) {
+            configuration.setLocale(locale);
+            changed = true;
+        }
+        return changed ? base.createConfigurationContext(configuration) : base;
+    }
+
+    private static Locale currentLocale(Configuration configuration) {
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            return configuration.getLocales().get(0);
+        }
+        return configuration.locale;
     }
 
     /** Applies the selected palette style to an activity. Call before setContentView. */
@@ -192,7 +208,7 @@ public final class ThemeManager {
             Context app = context.getApplicationContext();
             dark = isNight(app != null ? app : context);
         }
-        return theme + "/" + (dark ? "dark" : "light");
+        return theme + "/" + (dark ? "dark" : "light") + "/" + getLanguage(context);
     }
 
     private static boolean isNight(Context context) {
