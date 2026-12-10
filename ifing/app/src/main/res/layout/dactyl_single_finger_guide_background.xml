@@ -5,7 +5,7 @@
         <View android:background="#50ffffff" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
         <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="10.0">
             <View android:background="#50ffffff" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
-            <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.8" layout="@layout/aerox_single_finger_bg_target" />
+            <include android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.8" layout="@layout/dactyl_single_finger_bg_target" />
             <View android:background="#50ffffff" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
         </LinearLayout>
         <View android:background="#50ffffff" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
@@ -18,7 +18,7 @@
             <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/imageView_single_finger_circle" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/finger_detection_target" android:alpha="0.5" />
             <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
                 <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />
-                <TextView android:textSize="16.0sp" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/textView_single_finger_guide_index" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/aerox_right_index_finger" />
+                <TextView android:textSize="16.0sp" android:textColor="@color/color_text_2" android:gravity="center" android:id="@id/textView_single_finger_guide_index" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dactyl_right_index_finger" />
                 <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="8.0" />
             </LinearLayout>
         </RelativeLayout>

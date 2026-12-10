@@ -2,6 +2,6 @@
 <resources>
     <paths
       xmlns:android="http://schemas.android.com/apk/res/android">
-        <files-path name="scanner_images" path="AeroxSDK_Scanner" />
+        <files-path name="scanner_images" path="DactylScanner" />
     </paths>
 </resources>

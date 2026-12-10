@@ -71,8 +71,8 @@
     <id name="add" />
     <id name="adjust_height" />
     <id name="adjust_width" />
-    <id name="aerox_dialog_finger_index_root" />
-    <id name="aerox_tag_original_text_size_px" />
+    <id name="dactyl_dialog_finger_index_root" />
+    <id name="dactyl_tag_original_text_size_px" />
     <id name="alertTitle" />
     <id name="aligned" />
     <id name="all" />
@@ -311,7 +311,7 @@
     <id name="imageView_gender" />
     <id name="imageView_grid_for_distance" />
     <id name="imageView_guide_bar" />
-    <id name="imageView_ifing_logo" />
+    <id name="imageView_dactyl_logo" />
     <id name="imageView_image_browser_tag" />
     <id name="imageView_l_index_status" />
     <id name="imageView_l_little_status" />
@@ -327,7 +327,7 @@
     <id name="imageView_left_selected_thumb" />
     <id name="imageView_lenz_cal_mesh" />
     <id name="imageView_lock" />
-    <id name="imageView_logo_ifing_ruler" />
+    <id name="imageView_logo_dactyl_ruler" />
     <id name="imageView_male" />
     <id name="imageView_menu_more" />
     <id name="imageView_palm_added" />
@@ -362,7 +362,7 @@
     <id name="imageView_toast_ic" />
     <id name="imageView_triangle_down" />
     <id name="imageView_triangle_up" />
-    <id name="imageView_winningi_intro_logo" />
+    <id name="imageView_dactyl_intro_logo" />
     <id name="imageView_zip" />
     <id name="info" />
     <id name="invisible" />
@@ -617,8 +617,8 @@
     <id name="textView_action_bar_1" />
     <id name="textView_action_bar_2" />
     <id name="textView_action_bar_title" />
-    <id name="textView_aerox" />
-    <id name="textView_aerox_toast" />
+    <id name="textView_dactyl" />
+    <id name="textView_dactyl_toast" />
     <id name="textView_cancel_action_bar_2" />
     <id name="textView_capture" />
     <id name="textView_capture_guide_title" />
@@ -688,7 +688,7 @@
     <id name="textView_version" />
     <id name="textView_webview_main_title" />
     <id name="textView_webview_title" />
-    <id name="textView_winningi" />
+    <id name="textView_dactyl_powered" />
     <id name="text_input_end_icon" />
     <id name="text_input_error_icon" />
     <id name="text_input_start_icon" />

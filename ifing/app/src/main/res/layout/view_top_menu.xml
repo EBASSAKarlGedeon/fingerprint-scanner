@@ -13,7 +13,7 @@
                     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.6" />
                     <androidx.appcompat.widget.LinearLayoutCompat android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="2.0">
                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.5" />
-                        <ImageView android:id="@id/imageView_ifing_logo" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/logo_dactyl_white" android:layout_weight="10.0" />
+                        <ImageView android:id="@id/imageView_dactyl_logo" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/logo_dactyl_white" android:layout_weight="10.0" />
                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
                     </androidx.appcompat.widget.LinearLayoutCompat>
                     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.6" />
@@ -25,11 +25,11 @@
                         <TextView android:textSize="12.0sp" android:textColor="@android:color/white" android:gravity="center" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/camera_button" android:layout_weight="1.0" android:textAllCaps="true" />
                     </LinearLayout>
                     <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="2.0">
-                        <ImageButton android:id="@id/button_topMenu_task_browser" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_aerox_gallery" android:scaleType="fitCenter" android:layout_weight="1.0" android:contentDescription="@string/task_list" style="?android:borderlessButtonStyle" />
+                        <ImageButton android:id="@id/button_topMenu_task_browser" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_dactyl_gallery" android:scaleType="fitCenter" android:layout_weight="1.0" android:contentDescription="@string/task_list" style="?android:borderlessButtonStyle" />
                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="2.0" />
-                        <ImageButton android:id="@id/button_topMenu_image_browser" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_aerox_camera" android:scaleType="fitCenter" android:layout_weight="1.0" android:contentDescription="@string/image_browser_info" style="?android:borderlessButtonStyle" />
+                        <ImageButton android:id="@id/button_topMenu_image_browser" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_dactyl_camera" android:scaleType="fitCenter" android:layout_weight="1.0" android:contentDescription="@string/image_browser_info" style="?android:borderlessButtonStyle" />
                     </LinearLayout>
-                    <TextView android:textSize="12.0sp" android:textColor="#dddddd" android:gravity="center" android:paddingBottom="10.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/winningi_copyright" />
+                    <TextView android:textSize="12.0sp" android:textColor="#dddddd" android:gravity="center" android:paddingBottom="10.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dactyl_copyright" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

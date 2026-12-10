@@ -27,9 +27,9 @@
     <color name="cardview_light_background">#ffffffff</color>
     <color name="colorAccent">#ff333388</color>
     <color name="colorActivationColor">#ff6699cc</color>
-    <color name="colorAeroxAccent">#00bffe</color>
-    <color name="colorAeroxPrimary">#888888</color>
-    <color name="colorAeroxPrimaryDark">#0099ff</color>
+    <color name="colorDactylAccent">#00bffe</color>
+    <color name="colorDactylPrimary">#888888</color>
+    <color name="colorDactylPrimaryDark">#0099ff</color>
     <color name="colorPrimary">#ff88ddff</color>
     <color name="colorPrimaryDark">#ff3355ff</color>
     <color name="colorTutorialText_Dark">#ff6699cc</color>
