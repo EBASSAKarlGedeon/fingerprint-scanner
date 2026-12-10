@@ -1,11 +1,17 @@
 package com.dactyl.scanner;
 
 import android.app.Activity;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 
@@ -25,18 +31,18 @@ import java.lang.ref.WeakReference;
  */
 public final class DactylSequence {
 
-    /** Tile buttons in capture order, with the short names the control shows. */
+    /** Tile buttons in capture order, with the short names the control shows (EN, then FR). */
     private static final String[][] SLOTS = {
-            {"button_left_thumb_finger", "L thumb"},
-            {"button_left_index_finger", "L index"},
-            {"button_left_middle_finger", "L middle"},
-            {"button_left_ring_finger", "L ring"},
-            {"button_left_little_finger", "L little"},
-            {"button_right_thumb_finger", "R thumb"},
-            {"button_right_index_finger", "R index"},
-            {"button_right_middle_finger", "R middle"},
-            {"button_right_ring_finger", "R ring"},
-            {"button_right_little_finger", "R little"},
+            {"button_left_thumb_finger", "L thumb", "L pouce"},
+            {"button_left_index_finger", "L index", "L index"},
+            {"button_left_middle_finger", "L middle", "L majeur"},
+            {"button_left_ring_finger", "L ring", "L annulaire"},
+            {"button_left_little_finger", "L little", "L auriculaire"},
+            {"button_right_thumb_finger", "R thumb", "R pouce"},
+            {"button_right_index_finger", "R index", "R index"},
+            {"button_right_middle_finger", "R middle", "R majeur"},
+            {"button_right_ring_finger", "R ring", "R annulaire"},
+            {"button_right_little_finger", "R little", "R auriculaire"},
     };
 
     /** Request codes the scanner activity uses for a capture. */
@@ -72,6 +78,12 @@ public final class DactylSequence {
     /** The camera screen really opened for the current step. */
     private static boolean cameraSeen;
 
+    /** The camera screen was closed by SKIP rather than by a capture or a cancel. */
+    private static boolean skipRequested;
+
+    /** Tag of the SKIP control added to the finger camera screen during a run. */
+    private static final String SKIP_TAG = "dactyl_skip_button";
+
     private static WeakReference<Activity> host;
 
     private DactylSequence() {
@@ -86,7 +98,9 @@ public final class DactylSequence {
         if (!running) {
             return complete ? "AUTO \u2713" : "AUTO";
         }
-        String name = SLOTS[Math.min(index, SLOTS.length - 1)][1];
+        Activity activity = host != null ? host.get() : null;
+        boolean french = activity != null && ThemeManager.isFrench(activity);
+        String name = SLOTS[Math.min(index, SLOTS.length - 1)][french ? 2 : 1];
         String label = (index + 1) + "/" + SLOTS.length + " " + name;
         return manual ? label + " \u25B8" : label;
     }
@@ -123,6 +137,13 @@ public final class DactylSequence {
         if (!running || (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B)) {
             return;
         }
+        if (skipRequested) {
+            // The camera screen was closed by SKIP without a capture: leave this finger empty
+            // and step the run on, where a plain cancel would stop it.
+            skipRequested = false;
+            advance(activity);
+            return;
+        }
         boolean wasAwaiting = awaiting;
         awaiting = false;
         boolean fromCamera = cameraSeen;
@@ -136,6 +157,95 @@ public final class DactylSequence {
             }
         }
         advance(activity);
+    }
+
+    /**
+     * Called from the application lifecycle whenever an activity resumes. While a run is
+     * waiting on the camera, the finger camera screen gets a SKIP control: tapping it abandons
+     * the current finger (its tile stays empty) and steps the run on to the next one, where the
+     * camera's own cancel would stop the whole run. The control exists only for that screen and
+     * only while a run is actually waiting on it.
+     */
+    public static void onCameraResumed(final Activity activity) {
+        if (activity == null || !running || !awaiting || launchedFor != index) {
+            return;
+        }
+        if (!activity.getClass().getName().endsWith("DactylFingerCameraActivity")) {
+            return;
+        }
+        if (activity.getWindow() == null) {
+            return;
+        }
+        activity.getWindow().getDecorView().post(new Runnable() {
+            @Override
+            public void run() {
+                showSkip(activity);
+            }
+        });
+    }
+
+    /** Add the SKIP control over the finger camera screen, once. */
+    private static void showSkip(final Activity activity) {
+        if (!running || !awaiting || launchedFor != index || activity.isFinishing()) {
+            return;
+        }
+        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+        if (decor.findViewWithTag(SKIP_TAG) != null) {
+            return;
+        }
+        TextView view = new TextView(activity);
+        view.setTag(SKIP_TAG);
+        view.setText(skipLabel(activity));
+        view.setTextSize(14f);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 8),
+                DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 8));
+        view.setElevation(DactylAutoButton.dp(activity, 4));
+        int text = DactylUi.primaryTextColor(activity);
+        view.setTextColor(text);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(DactylUi.tagCardColor(view, true));
+        background.setCornerRadius(DactylAutoButton.dp(activity, 14));
+        background.setStroke(DactylAutoButton.dp(activity, 1), (text & 0x00ffffff) | (0x59 << 24));
+        view.setBackground(background);
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                skipCurrent(activity);
+            }
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 72));
+        decor.addView(view, params);
+    }
+
+    /** What the SKIP control says. */
+    private static String skipLabel(Activity activity) {
+        return ThemeManager.isFrench(activity) ? "PASSER" : "SKIP";
+    }
+
+    /**
+     * Close the camera without a capture; {@link #onResult} steps the run on. The close goes
+     * through the camera's own Cancel control: the seam camera funnels every exit through its
+     * cleanup, and a bare finish() leaves that cleanup undone - the grid's tiles then ignore
+     * taps until the process restarts.
+     */
+    private static void skipCurrent(Activity activity) {
+        if (!running || !awaiting || launchedFor != index) {
+            return;
+        }
+        skipRequested = true;
+        int id = activity.getResources().getIdentifier(
+                "textView_cancel_action_bar_2", "id", activity.getPackageName());
+        View cancel = id == 0 ? null : activity.findViewById(id);
+        if (cancel != null && cancel.performClick()) {
+            return;
+        }
+        activity.setResult(Activity.RESULT_CANCELED);
+        activity.finish();
     }
 
     /** The AUTO control was pressed. */
@@ -196,6 +306,7 @@ public final class DactylSequence {
         launchedFor = -1;
         scheduledFor = -1;
         cameraSeen = false;
+        skipRequested = false;
         tileWaits = 0;
     }
 

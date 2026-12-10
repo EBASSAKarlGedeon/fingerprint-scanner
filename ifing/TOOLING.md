@@ -523,6 +523,29 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     layout-change watcher so they survive the seam swapping layouts inside
     `frameLayout_body`.
 
+18. **Locale forcing lives in `ThemeManager.wrap`; every activity family must call it.**
+    `wrap` clones the configuration and sets the selected language on top of the night-mode
+    override (pref `language` in `dactyl_appearance`; absent = follow the phone - a French
+    phone gets `fr`, anything else `en`). `MainActivity` wraps via its seam patch; the camera
+    activities wrap via the `view/a` patch, whose pre-existing `attachBaseContext` now runs
+    `ThemeManager.wrap` before `Le2/H.a`. A screen that does not wrap silently stays in the
+    phone language. `res/values-fr/strings.xml` carries the app's own strings; library,
+    brand and encoded strings were left out and fall back to the base English. Seam
+    `const-string` toasts/dialogs are bytecode literals and cannot follow the locale - they
+    stay English by design. A language change recreates through the same `desiredKey`
+    mechanism as theme/mode (the key includes the language).
+
+19. **The AUTO run's SKIP control is hung on the application lifecycle, not a resume hook.**
+    The finger camera is a separate seam activity, so `DactylSequence.onResumed` never sees
+    it. `DactylApp`'s lifecycle callbacks call `DactylSequence.onCameraResumed`, which adds a
+    SKIP pill to the camera decor view only while a run is awaiting that camera. SKIP sets
+    the `skipRequested` flag and clicks the camera's own Cancel control (`onResult` checks
+    the flag before the cancel-stops-the-run rule, so the run steps on with the tile left
+    empty). The close must go through Cancel, never a bare `finish()`: every seam camera exit
+    funnels through its Z0 cleanup, and bypassing it leaves the grid's tiles ignoring taps
+    until the process restarts (device-verified 2026-12-10). Manual (non-AUTO) captures
+    never see the control.
+
 ## 8. Reproducing from nothing
 
 Order that works, with the gates from section 5 between the steps:

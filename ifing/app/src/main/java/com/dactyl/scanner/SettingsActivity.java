@@ -14,21 +14,25 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * General settings: appearance (palette and light/dark) and the default capture
- * image format for new tags. More options (such as language) may join later.
+ * General settings: appearance (palette and light/dark), the default capture image format
+ * for new tags, and the UI language.
  *
  * <p>The screen is built in code rather than XML so it can use the palette theme applied at
- * runtime without adding resource IDs that the original bytecode knows nothing about.</p>
+ * runtime without adding resource IDs that the original bytecode knows nothing about.
+ * Its own texts follow the selected language directly; the rest of the app follows through
+ * the locale applied in {@link ThemeManager#wrap(Context)}.</p>
  */
 public class SettingsActivity extends Activity {
 
     private static final int THEME_BASE = 0x4A000000;
     private static final int MODE_BASE = 0x4A000100;
     private static final int FORMAT_BASE = 0x4A000200;
+    private static final int LANGUAGE_BASE = 0x4A000300;
 
     private RadioGroup themeGroup;
     private RadioGroup modeGroup;
     private RadioGroup formatGroup;
+    private RadioGroup languageGroup;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -55,14 +59,15 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(this);
-        title.setText("Settings");
+        title.setText(t("Settings", "Paramètres"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
         title.setTextColor(primary);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         root.addView(title, matchWrap());
 
         TextView intro = new TextView(this);
-        intro.setText("Choose a palette, a light or dark mode, and the default image format for new tags.");
+        intro.setText(t("Choose a palette, a light or dark mode, the default image format for new tags, and the language.",
+                "Choisissez une palette, un mode clair ou sombre, le format d’image par défaut des nouvelles étiquettes et la langue."));
         intro.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         intro.setTextColor(secondary);
         intro.setPadding(0, dp(6), 0, dp(24));
@@ -83,14 +88,16 @@ public class SettingsActivity extends Activity {
 
         modeGroup = new RadioGroup(this);
         modeGroup.setOrientation(RadioGroup.VERTICAL);
+        String[] modeLabels = ThemeManager.isFrench(this)
+                ? ThemeManager.MODE_LABELS_FR : ThemeManager.MODE_LABELS;
         for (int i = 0; i < ThemeManager.MODES.length; i++) {
-            modeGroup.addView(radio(MODE_BASE + i, ThemeManager.MODE_LABELS[i], primary));
+            modeGroup.addView(radio(MODE_BASE + i, modeLabels[i], primary));
         }
         modeGroup.check(MODE_BASE + ThemeManager.indexOf(
                 ThemeManager.MODES, ThemeManager.getMode(this), 0));
         root.addView(modeGroup, matchWrap());
 
-        sectionLabel(root, "Image format", secondary);
+        sectionLabel(root, t("Image format", "Format d’image"), secondary);
 
         formatGroup = new RadioGroup(this);
         formatGroup.setOrientation(RadioGroup.VERTICAL);
@@ -99,8 +106,20 @@ public class SettingsActivity extends Activity {
         formatGroup.check(DactylSettings.isDefaultWsq(this) ? FORMAT_BASE + 1 : FORMAT_BASE);
         root.addView(formatGroup, matchWrap());
 
+        sectionLabel(root, t("Language", "Langue"), secondary);
+
+        languageGroup = new RadioGroup(this);
+        languageGroup.setOrientation(RadioGroup.VERTICAL);
+        for (int i = 0; i < ThemeManager.LANGUAGES.length; i++) {
+            languageGroup.addView(radio(LANGUAGE_BASE + i, ThemeManager.LANGUAGE_LABELS[i], primary));
+        }
+        languageGroup.check(LANGUAGE_BASE + ThemeManager.indexOf(
+                ThemeManager.LANGUAGES, ThemeManager.getLanguage(this), 0));
+        root.addView(languageGroup, matchWrap());
+
         TextView note = new TextView(this);
-        note.setText("Camera and capture screens keep a high-contrast light surface for reliable finger and palm capture.");
+        note.setText(t("Camera and capture screens keep a high-contrast light surface for reliable finger and palm capture.",
+                "Les écrans de caméra et de capture gardent une surface claire à fort contraste pour une capture fiable des doigts et des paumes."));
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         note.setTextColor(secondary);
         note.setPadding(0, dp(18), 0, dp(20));
@@ -111,7 +130,7 @@ public class SettingsActivity extends Activity {
         actions.setPadding(0, dp(8), 0, 0);
 
         Button cancel = new Button(this);
-        cancel.setText("Cancel");
+        cancel.setText(t("Cancel", "Annuler"));
         cancel.setAllCaps(false);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -123,7 +142,7 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Button apply = new Button(this);
-        apply.setText("Apply");
+        apply.setText(t("Apply", "Appliquer"));
         apply.setAllCaps(false);
         apply.setTextColor(accent);
         apply.setOnClickListener(new View.OnClickListener() {
@@ -137,6 +156,10 @@ public class SettingsActivity extends Activity {
                         ThemeManager.THEMES[themeIndex], ThemeManager.MODES[modeIndex]);
                 DactylSettings.setDefaultWsq(SettingsActivity.this,
                         formatGroup.getCheckedRadioButtonId() == FORMAT_BASE + 1);
+                int languageIndex = clamp(languageGroup.getCheckedRadioButtonId() - LANGUAGE_BASE,
+                        ThemeManager.LANGUAGES.length);
+                ThemeManager.setLanguage(SettingsActivity.this,
+                        ThemeManager.LANGUAGES[languageIndex]);
                 finish();
             }
         });
@@ -145,6 +168,11 @@ public class SettingsActivity extends Activity {
 
         root.addView(actions, matchWrap());
         setContentView(scroll);
+    }
+
+    /** The text in the UI language: English first, French second. */
+    private String t(String en, String fr) {
+        return ThemeManager.isFrench(this) ? fr : en;
     }
 
     private static int clamp(int index, int length) {
