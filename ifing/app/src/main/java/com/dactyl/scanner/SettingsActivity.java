@@ -14,18 +14,21 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * Palette and light/dark selector.
+ * General settings: appearance (palette and light/dark) and the default capture
+ * image format for new tags. More options (such as language) may join later.
  *
  * <p>The screen is built in code rather than XML so it can use the palette theme applied at
  * runtime without adding resource IDs that the original bytecode knows nothing about.</p>
  */
-public class AppearanceActivity extends Activity {
+public class SettingsActivity extends Activity {
 
     private static final int THEME_BASE = 0x4A000000;
     private static final int MODE_BASE = 0x4A000100;
+    private static final int FORMAT_BASE = 0x4A000200;
 
     private RadioGroup themeGroup;
     private RadioGroup modeGroup;
+    private RadioGroup formatGroup;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -52,14 +55,14 @@ public class AppearanceActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(this);
-        title.setText("Appearance");
+        title.setText("Settings");
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
         title.setTextColor(primary);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         root.addView(title, matchWrap());
 
         TextView intro = new TextView(this);
-        intro.setText("Choose a palette and whether Dactyl follows the system, light, or dark mode.");
+        intro.setText("Choose a palette, a light or dark mode, and the default image format for new tags.");
         intro.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         intro.setTextColor(secondary);
         intro.setPadding(0, dp(6), 0, dp(24));
@@ -86,6 +89,15 @@ public class AppearanceActivity extends Activity {
         modeGroup.check(MODE_BASE + ThemeManager.indexOf(
                 ThemeManager.MODES, ThemeManager.getMode(this), 0));
         root.addView(modeGroup, matchWrap());
+
+        sectionLabel(root, "Image format", secondary);
+
+        formatGroup = new RadioGroup(this);
+        formatGroup.setOrientation(RadioGroup.VERTICAL);
+        formatGroup.addView(radio(FORMAT_BASE, "JPG", primary));
+        formatGroup.addView(radio(FORMAT_BASE + 1, "WSQ", primary));
+        formatGroup.check(DactylSettings.isDefaultWsq(this) ? FORMAT_BASE + 1 : FORMAT_BASE);
+        root.addView(formatGroup, matchWrap());
 
         TextView note = new TextView(this);
         note.setText("Camera and capture screens keep a high-contrast light surface for reliable finger and palm capture.");
@@ -121,8 +133,10 @@ public class AppearanceActivity extends Activity {
                         ThemeManager.THEMES.length);
                 int modeIndex = clamp(modeGroup.getCheckedRadioButtonId() - MODE_BASE,
                         ThemeManager.MODES.length);
-                ThemeManager.setSelection(AppearanceActivity.this,
+                ThemeManager.setSelection(SettingsActivity.this,
                         ThemeManager.THEMES[themeIndex], ThemeManager.MODES[modeIndex]);
+                DactylSettings.setDefaultWsq(SettingsActivity.this,
+                        formatGroup.getCheckedRadioButtonId() == FORMAT_BASE + 1);
                 finish();
             }
         });

@@ -50,7 +50,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:exported="false" android:label="Appearance" android:name="com.dactyl.scanner.AppearanceActivity" android:theme="@style/DactylThemeAzure"/>
+        <activity android:exported="false" android:label="Settings" android:name="com.dactyl.scanner.SettingsActivity" android:theme="@style/DactylThemeAzure"/>
         <activity android:configChanges="locale|orientation|screenSize" android:name="com.dactyl.scanner.aeroxsdk.view.DactylEnrollActivity" android:theme="@style/Dactyl_SDK_Theme"/>
         <activity android:configChanges="locale|orientation|screenSize" android:name="com.dactyl.scanner.aeroxsdk.view.DactylFingerCameraActivity" android:theme="@style/Dactyl_SDK_Theme"/>
         <activity android:configChanges="locale|orientation|screenSize" android:name="com.dactyl.scanner.aeroxsdk.view.DactylPalmCameraActivity" android:theme="@style/Dactyl_SDK_Theme"/>

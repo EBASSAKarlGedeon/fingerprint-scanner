@@ -98,6 +98,7 @@ public final class DactylSequence {
         }
         host = new WeakReference<>(activity);
         DactylAutoButton.attach(activity);
+        DactylSettings.attach(activity);
         if (running && awaiting && launchedFor == index) {
             // Back from a tile that had nothing to capture: the viewer opened, so move on.
             final Activity resumed = activity;

@@ -4200,3 +4200,6 @@ com.dactyl.scanner:xml/data_extraction_rules = 0x7f120001
 com.dactyl.scanner:xml/file_paths = 0x7f120002
 com.dactyl.scanner:xml/image_share_filepaths = 0x7f120003
 com.dactyl.scanner:xml/splits0 = 0x7f120004
+com.dactyl.scanner:drawable/icon_dactyl_settings = 0x7f0700d3
+com.dactyl.scanner:drawable/icon_dactyl_settings_w = 0x7f0700df
+com.dactyl.scanner:id/button_topMenu_settings = 0x7f08031c

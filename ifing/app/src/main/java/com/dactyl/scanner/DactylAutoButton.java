@@ -18,9 +18,10 @@ import java.lang.ref.WeakReference;
 /**
  * The AUTO control for the capture sequence.
  *
- * <p>It is added to the top row of the finger grid, the row the format toggles sit in, rather
- * than floating over the screen: that row is a plain {@code LinearLayout}, so a button appended
- * to it lands to the right of the JPG/WSQ toggles and moves with them.</p>
+ * <p>It is added to the top row of the finger grid, in the place the JPG/WSQ toggles used to
+ * sit (the group is hidden in the layout and the control takes its index), rather than floating
+ * over the screen: that row is a plain {@code LinearLayout}, so the control lands centered
+ * between the L and R labels and moves with them.</p>
  *
  * <p>The grid is swapped in by a fragment on the same activity, so the activity's
  * {@code onResume} does not fire when it appears. The row is watched instead: every layout of
@@ -75,10 +76,14 @@ final class DactylAutoButton {
         if (toggles == null || !(toggles.getParent() instanceof ViewGroup)) {
             return false;
         }
-        // The toggle sits in the JPG/WSQ group; the row we want is that group's parent.
-        ViewGroup row = (ViewGroup) toggles.getParent();
+        // The toggle sits in the JPG/WSQ group; the row we want is that group's parent, and
+        // the control takes the group's place in it (the group itself is hidden).
+        ViewGroup group = (ViewGroup) toggles.getParent();
+        ViewGroup row = group;
         if (row instanceof android.widget.RadioGroup && row.getParent() instanceof ViewGroup) {
             row = (ViewGroup) row.getParent();
+        } else {
+            group = null;
         }
         if (!(row instanceof LinearLayout)) {
             return false;
@@ -94,7 +99,7 @@ final class DactylAutoButton {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.CENTER_VERTICAL;
         params.setMargins(dp(activity, 12), 0, dp(activity, 12), 0);
-        row.addView(view, params);
+        row.addView(view, group != null ? row.indexOfChild(group) : row.getChildCount(), params);
         button = view;
         installTouch(activity, view);
         style(activity);
