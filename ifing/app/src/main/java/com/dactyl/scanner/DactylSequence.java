@@ -1,9 +1,11 @@
 package com.dactyl.scanner;
 
 import android.app.Activity;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.widget.ImageView;
 
 import java.lang.ref.WeakReference;
 
@@ -15,6 +17,11 @@ import java.lang.ref.WeakReference;
  * the tile click is what fills in the side, the finger slot and the label before the camera is
  * started. The AUTO control lives in the grid header ({@link DactylAutoButton}); a press starts
  * the run, a press while a step is pending starts that step by hand, and a press and hold stops.</p>
+ *
+ * <p>Fingers that already hold a print are skipped without being pressed: an empty tile still
+ * shows the "add" icon, a filled one shows its thumbnail, and the run only ever presses tiles
+ * whose picture is still that icon. So a thumb captured by hand makes AUTO start at the index,
+ * and fingers done out of order are passed over when the walk reaches them.</p>
  */
 public final class DactylSequence {
 
@@ -39,8 +46,17 @@ public final class DactylSequence {
     /** Delay between the saved print and the next tile press, so the grid settles first. */
     private static final long RELAUNCH_DELAY_MS = 900L;
 
-    /** How long to wait before deciding a press did not reach the camera screen. */
-    private static final long LAUNCH_CHECK_MS = 1600L;
+    /** How often to check whether a tile press reached the camera or the viewer. */
+    private static final long LAUNCH_POLL_MS = 350L;
+
+    /** Attempts to find the grid tile before asking for the step by hand. */
+    private static final int LAUNCH_POLL_ATTEMPTS = 12;
+
+    /** Delay between retries while the finger grid is not back on screen yet. */
+    private static final long TILE_WAIT_MS = 500L;
+
+    /** Attempts to find the grid tile before asking for the step by hand. */
+    private static final int TILE_WAIT_ATTEMPTS = 12;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -51,6 +67,7 @@ public final class DactylSequence {
     private static int index;
     private static int launchedFor = -1;
     private static int scheduledFor = -1;
+    private static int tileWaits;
 
     /** The camera screen really opened for the current step. */
     private static boolean cameraSeen;
@@ -155,6 +172,17 @@ public final class DactylSequence {
         launchedFor = -1;
         scheduledFor = -1;
         cameraSeen = false;
+        tileWaits = 0;
+        // Fingers already captured by hand are passed over right away, so the control names the
+        // first finger still to do instead of stepping through the finished ones.
+        while (index < SLOTS.length && findTile(activity, index) != null
+                && holdsPrint(activity, index)) {
+            index++;
+        }
+        if (index >= SLOTS.length) {
+            finish();
+            return;
+        }
         refresh();
         scheduleLaunch(activity, 400L);
     }
@@ -167,6 +195,7 @@ public final class DactylSequence {
         launchedFor = -1;
         scheduledFor = -1;
         cameraSeen = false;
+        tileWaits = 0;
     }
 
     private static void finish() {
@@ -184,6 +213,7 @@ public final class DactylSequence {
         launchedFor = -1;
         scheduledFor = -1;
         manual = false;
+        tileWaits = 0;
         index++;
         if (index >= SLOTS.length) {
             finish();
@@ -219,12 +249,39 @@ public final class DactylSequence {
         }, delayMs);
     }
 
-    private static void launch(final Activity activity, final int slot) {
+    private static void launch(final Activity activity, int slot) {
+        // Never press a tile that already holds a print: walk past finished fingers (including
+        // ones done out of order) to the next tile still showing the "add" icon. A missing tile
+        // means the grid is not back yet, so stop the walk there and let the retry below wait.
+        int target = slot;
+        while (target < SLOTS.length) {
+            if (findTile(activity, target) == null || !holdsPrint(activity, target)) {
+                break;
+            }
+            target++;
+        }
+        if (target >= SLOTS.length) {
+            index = target;
+            finish();
+            return;
+        }
+        if (target != slot) {
+            index = target;
+            slot = target;
+            refresh();
+        }
         View tile = findTile(activity, slot);
         if (tile == null) {
-            // The finger grid is not on screen yet; try again when the activity comes back.
+            // The finger grid is not on screen yet. Wait for it in bounded steps instead of
+            // giving up silently, then offer the step by hand if it never comes back.
             awaiting = false;
             launchedFor = -1;
+            if (tileWaits < TILE_WAIT_ATTEMPTS) {
+                tileWaits++;
+                scheduleLaunch(activity, TILE_WAIT_MS);
+            } else {
+                manual = true;
+            }
             refresh();
             return;
         }
@@ -234,13 +291,23 @@ public final class DactylSequence {
             refresh();
             return;
         }
+        tileWaits = 0;
         awaiting = true;
         launchedFor = slot;
         cameraSeen = false;
         manual = false;
         refresh();
         watchCamera(activity, slot);
-        // If the camera never came up the scanner keeps the focus; offer the manual step then.
+        watchLaunch(activity, slot, LAUNCH_POLL_ATTEMPTS);
+    }
+
+    /**
+     * Polls after a tile press. The camera taking focus ends the watch; the grid disappearing
+     * means the press opened the print viewer instead (a tile that already holds a print can
+     * still do that if its state changed under us), so close it and step on. If neither happens,
+     * offer the step by hand rather than leaving the run waiting forever.
+     */
+    private static void watchLaunch(final Activity activity, final int slot, final int attemptsLeft) {
         activity.getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -263,12 +330,16 @@ public final class DactylSequence {
                     }, 700L);
                     return;
                 }
-                awaiting = false;
-                launchedFor = -1;
-                manual = true;
-                refresh();
+                if (attemptsLeft <= 1) {
+                    awaiting = false;
+                    launchedFor = -1;
+                    manual = true;
+                    refresh();
+                    return;
+                }
+                watchLaunch(activity, slot, attemptsLeft - 1);
             }
-        }, LAUNCH_CHECK_MS);
+        }, LAUNCH_POLL_MS);
     }
 
     /** Note when the camera screen takes the focus, so a cancel can be told from the viewer. */
@@ -286,6 +357,40 @@ public final class DactylSequence {
                 }
             }
         }, 200L);
+    }
+
+    /**
+     * True only when the tile positively holds a finished print: an empty tile still shows the
+     * "add" icon ({@code icon_finger_add}), a filled one shows its thumbnail, so a tile holding a
+     * print is one whose drawable is no longer that icon. Anything undecidable (no tile, no
+     * drawable, unknown icon) reads as still to do, and the press-and-see viewer walk in
+     * {@link #watchLaunch} remains the fallback for it.
+     */
+    private static boolean holdsPrint(Activity activity, int slot) {
+        View tile = findTile(activity, slot);
+        if (!(tile instanceof ImageView)) {
+            return false;
+        }
+        Drawable drawable = ((ImageView) tile).getDrawable();
+        if (drawable == null) {
+            return false;
+        }
+        Drawable.ConstantState state = drawable.getConstantState();
+        if (state == null) {
+            return false;
+        }
+        int addId = activity.getResources().getIdentifier(
+                "icon_finger_add", "drawable", activity.getPackageName());
+        if (addId == 0) {
+            return false;
+        }
+        Drawable add = activity.getResources().getDrawable(addId);
+        Drawable.ConstantState addState = add == null ? null : add.getConstantState();
+        if (addState == null) {
+            return false;
+        }
+        boolean stillEmpty = state == addState || state.equals(addState);
+        return !stillEmpty;
     }
 
     private static View findTile(Activity activity, int slot) {

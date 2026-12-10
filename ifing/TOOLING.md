@@ -350,7 +350,8 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
    real library dependency - it will not match the ids and classes the seam calls.
 5. **Some rewrite scripts are stale.** `local-only\tools\normalize-merged-values.ps1` was
    superseded by later passes; it is kept as evidence only. Its copy inside `ifing\tools` was
-   removed so nothing in the deliverable looks runnable when it is not.6. **`C2(I)` and `C1(...)` are not the way in.** `C2` builds the camera request and calls
+   removed so nothing in the deliverable looks runnable when it is not.
+6. **`C2(I)` and `C1(...)` are not the way in.** `C2` builds the camera request and calls
    `startActivityForResult`, which looks like a clean entry point for a scripted capture
    run, but the tile click handler (`MainActivity_Scanner$a1$a$a$a`) does real work first:
    `m1(activity, true)`, `Z0(activity, slot)` (which writes the `d0` finger slot), the
@@ -369,6 +370,16 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
 9. **Cancel and the viewer are not the same canceled result.** The camera is another
    activity, so it takes the window focus: polling `hasWindowFocus()` after the press tells
    a real cancel (stop the run) from the viewer (skip the tile).
+10. **Telling a filled tile from an empty one.** The per-slot status views
+    (`imageView_<side>_<finger>_status`) and the five shared completed checks
+    (`imageView_completed_<finger>`, left/right ambiguous) do not reliably report state: on
+    a task with 9 of 10 fingers done they sat at `GONE` and `INVISIBLE` for every slot. What
+    does work is the tile's own picture: an empty tile still shows
+    `@drawable/icon_finger_add`, a filled one shows its thumbnail, so a tile holds a print
+    exactly when its drawable's `ConstantState` is not the "add" icon's. `DactylSequence`
+    uses that to skip finished fingers without pressing them (including ones done out of
+    order); the press-and-viewer walk of traps 7-9 remains only as a fallback for tiles
+    whose state cannot be decided that way.
 
 ## 8. Reproducing from nothing
 
