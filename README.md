@@ -12,14 +12,14 @@ merged back into a single installable APK.
 ## Features
 
 - Finger and palm enrollment/capture with guided screens and live feedback
-- **AUTO sequencing** — automatic advance to the next slot, skipping already-captured fingers
+- **AUTO sequencing** — automatic advance to the next slot, skipping already-captured fingers, with an on-camera SKIP control to step past a finger without capturing it
 - Four interface palettes (Azure, Ridge, Graphite, Amethyst), each in light and dark, switchable at runtime
-- Settings screen: appearance plus the default image format (JPG/WSQ) applied to new tags
+- Settings screen: appearance, the default image format (JPG/WSQ) applied to new tags, and French/English language (following the phone's language until you choose)
 - Encrypted on-device tag records, captured through the ARM64 native scanner engine
 
 ## Status
 
-Builds end-to-end and verified on a Samsung Galaxy S21 Ultra (SM-G998U, Android 15).
+This branch is the 1.0.1 release. Builds end-to-end and verified on a Samsung Galaxy S21 Ultra (SM-G998U, Android 15).
 Demo builds are signed with a local debug key; full end-to-end capture verification
 requires the physical scanner hardware.
 

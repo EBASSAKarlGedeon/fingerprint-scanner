@@ -14,7 +14,7 @@
         </LinearLayout>
         <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
             <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
-            <TextView android:textColor="?android:attr/textColorSecondary" android:ellipsize="marquee" android:gravity="center" android:id="@id/textView_tag_memo" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="memo : " android:singleLine="true" android:layout_weight="4.0" android:marqueeRepeatLimit="marquee_forever" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
+            <TextView android:textColor="?android:attr/textColorSecondary" android:ellipsize="marquee" android:gravity="center" android:id="@id/textView_tag_memo" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/dactyl_label_memo" android:singleLine="true" android:layout_weight="4.0" android:marqueeRepeatLimit="marquee_forever" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="14.0sp" />
             <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0" />
         </LinearLayout>
     </LinearLayout>
@@ -25,16 +25,16 @@
         <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.7">
             <RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.2">
                 <LinearLayout android:orientation="vertical" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="match_parent">
-                    <TextView android:textSize="12.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_created_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Created : " android:paddingEnd="10.0dp" />
-                    <TextView android:textSize="12.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_updated_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3.0dp" android:layout_marginBottom="3.0dp" android:text="Updated : " android:paddingEnd="10.0dp" android:layout_marginVertical="3.0dp" />
+                    <TextView android:textSize="12.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_created_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dactyl_label_created" android:paddingEnd="10.0dp" />
+                    <TextView android:textSize="12.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_updated_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3.0dp" android:layout_marginBottom="3.0dp" android:text="@string/dactyl_label_updated" android:paddingEnd="10.0dp" android:layout_marginVertical="3.0dp" />
                     <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="2.0">
                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.2" />
                         <com.dactyl.scanner.AnimationImageView android:id="@id/imageView_zip" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/icon_encrypt_zip_finger" android:scaleType="fitCenter" android:layout_weight="3.0" app:customType="7" />
                         <LinearLayout android:gravity="center" android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="3.0" android:paddingEnd="10.0dp">
                             <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
                                 <LinearLayout android:gravity="end|center" android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0">
-                                    <TextView android:textSize="16.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Finger : " />
-                                    <TextView android:textSize="16.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Palm : " />
+                                    <TextView android:textSize="16.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/dactyl_label_finger_count" />
+                                    <TextView android:textSize="16.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/dactyl_label_palm_count" />
                                 </LinearLayout>
                                 <LinearLayout android:gravity="end|center" android:orientation="vertical" android:layout_width="28.0dp" android:layout_height="match_parent">
                                     <TextView android:textSize="16.0sp" android:textStyle="bold" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_finger_images" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10" />
@@ -44,7 +44,7 @@
                             <View android:background="?attr/colorAccent" android:layout_width="match_parent" android:layout_height="1.0dp" />
                             <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
                                 <LinearLayout android:gravity="end|center" android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0">
-                                    <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="?attr/colorAccent" android:gravity="end|center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6.0dp" android:text="Total : " />
+                                    <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="?attr/colorAccent" android:gravity="end|center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6.0dp" android:text="@string/dactyl_label_total" />
                                 </LinearLayout>
                                 <LinearLayout android:gravity="end|center" android:orientation="vertical" android:layout_width="28.0dp" android:layout_height="match_parent">
                                     <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="?attr/colorAccent" android:gravity="end|center" android:id="@id/textView_total_images" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6.0dp" android:text="12" />
@@ -59,7 +59,7 @@
             </RelativeLayout>
             <LinearLayout android:orientation="vertical" android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10.0dp" android:layout_marginBottom="10.0dp" android:layout_marginVertical="10.0dp">
-                    <TextView android:textSize="12.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_payment_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="10.0dp" android:layout_marginRight="10.0dp" android:text="PAID : " android:paddingEnd="10.0dp" android:layout_marginHorizontal="10.0dp" />
+                    <TextView android:textSize="12.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_payment_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="10.0dp" android:layout_marginRight="10.0dp" android:text="@string/dactyl_label_paid" android:paddingEnd="10.0dp" android:layout_marginHorizontal="10.0dp" />
                 </LinearLayout>
                 <LinearLayout android:gravity="center" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
                     <TextView android:textSize="16.0sp" android:textColor="?android:attr/textColorSecondary" android:gravity="end|center" android:id="@id/textView_send_test" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/send_test" android:layout_weight="4.0" />

@@ -34,6 +34,8 @@ public class DactylApp extends Application {
         @Override
         public void onActivityResumed(Activity activity) {
             clearSecure(activity);
+            // While an AUTO run waits on the finger camera, that screen carries a SKIP control.
+            DactylSequence.onCameraResumed(activity);
             // The activity may add the flag again later in its own onResume; try once more
             // after that method has returned.
             Window window = activity.getWindow();

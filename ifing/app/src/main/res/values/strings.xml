@@ -384,4 +384,20 @@ No Cable"</string>
     <string name="dactyl_copyright">ⓒ 2026 Dactyl.</string>
     <string name="wrong_password">You must combine letters and numbers.</string>
     <string name="yes">Yes</string>
+    <string name="dactyl_label_created">"Created : "</string>
+    <string name="dactyl_label_updated">"Updated : "</string>
+    <string name="dactyl_label_finger_count">"Finger : "</string>
+    <string name="dactyl_label_palm_count">"Palm : "</string>
+    <string name="dactyl_label_total">"Total : "</string>
+    <string name="dactyl_label_paid">"PAID : "</string>
+    <string name="dactyl_label_memo">"memo : "</string>
+    <string name="dactyl_label_time">TIME</string>
+    <string name="dactyl_edit_low">Low ( - )</string>
+    <string name="dactyl_edit_high">High ( + )</string>
+    <string name="dactyl_edit_resize">RESIZE</string>
+    <string name="dactyl_edit_rotate">ROTATE</string>
+    <string name="dactyl_edit_sharp">SHARP</string>
+    <string name="dactyl_edit_thick">THICK</string>
+    <string name="dactyl_hand_left_index_middle">left_hand\nindex/middle</string>
+    <string name="dactyl_hand_right_index_middle">right_hand\nindex/middle</string>
 </resources>
