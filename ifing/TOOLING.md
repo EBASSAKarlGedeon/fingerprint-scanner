@@ -398,7 +398,10 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     transparent line art and the row container's `?attr/colorSurface` was already
     resolving correctly (pixel sampling: tile interiors are the dark surface color,
     white exists only in the ~15 dp frames). Both strokes are transparent now, which
-    matches how the frames always looked in light mode. When a dark screen shows a
+    matches how the frames always looked in light mode. The container itself now uses
+    `?android:attr/colorBackground` instead of `colorSurface`, so the palm row takes
+    the fingerprint grid's deep page background rather than the slightly lighter,
+    green-tinted surface. When a dark screen shows a
     hard white shape, suspect a hardcoded `@android:color/white` in a drawable before
     suspecting the theme.
 
