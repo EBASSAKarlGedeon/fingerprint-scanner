@@ -16,7 +16,7 @@ import java.lang.ref.WeakReference;
  * started. The AUTO control lives in the grid header ({@link DactylAutoButton}); a press starts
  * the run, a press while a step is pending starts that step by hand, and a press and hold stops.</p>
  */
-final class DactylSequence {
+public final class DactylSequence {
 
     /** Tile buttons in capture order, with the short names the control shows. */
     private static final String[][] SLOTS = {
@@ -52,6 +52,9 @@ final class DactylSequence {
     private static int launchedFor = -1;
     private static int scheduledFor = -1;
 
+    /** The camera screen really opened for the current step. */
+    private static boolean cameraSeen;
+
     private static WeakReference<Activity> host;
 
     private DactylSequence() {
@@ -72,7 +75,7 @@ final class DactylSequence {
     }
 
     /** Called from the seam activity's {@code onResume}. */
-    static void onResumed(Activity activity) {
+    public static void onResumed(Activity activity) {
         if (activity == null) {
             return;
         }
@@ -98,16 +101,17 @@ final class DactylSequence {
     }
 
     /** Called from the seam activity's {@code onActivityResult}. */
-    static void onResult(Activity activity, int requestCode, int resultCode, int slot) {
+    public static void onResult(Activity activity, int requestCode, int resultCode, int slot) {
         if (!running || (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B)) {
             return;
         }
         boolean wasAwaiting = awaiting;
         awaiting = false;
+        boolean fromCamera = cameraSeen;
         if (resultCode != Activity.RESULT_OK) {
-            // A tile that already holds a print opens the viewer and comes back canceled;
-            // leaving the camera does cancel the run, so only a pressed tile continues.
-            if (!wasAwaiting) {
+            // Cancel inside the camera ends the run. A tile that already holds a print opens the
+            // viewer instead and never shows the camera, so that case moves on.
+            if (!wasAwaiting || fromCamera) {
                 stop();
                 refresh();
                 return;
@@ -150,6 +154,7 @@ final class DactylSequence {
         index = 0;
         launchedFor = -1;
         scheduledFor = -1;
+        cameraSeen = false;
         refresh();
         scheduleLaunch(activity, 400L);
     }
@@ -161,6 +166,7 @@ final class DactylSequence {
         awaiting = false;
         launchedFor = -1;
         scheduledFor = -1;
+        cameraSeen = false;
     }
 
     private static void finish() {
@@ -230,8 +236,10 @@ final class DactylSequence {
         }
         awaiting = true;
         launchedFor = slot;
+        cameraSeen = false;
         manual = false;
         refresh();
+        watchCamera(activity, slot);
         // If the camera never came up the scanner keeps the focus; offer the manual step then.
         activity.getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
@@ -244,6 +252,23 @@ final class DactylSequence {
                 }
             }
         }, LAUNCH_CHECK_MS);
+    }
+
+    /** Note when the camera screen takes the focus, so a cancel can be told from the viewer. */
+    private static void watchCamera(final Activity activity, final int slot) {
+        activity.getWindow().getDecorView().postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!running || !awaiting || launchedFor != slot) {
+                    return;
+                }
+                if (!activity.hasWindowFocus()) {
+                    cameraSeen = true;
+                } else {
+                    watchCamera(activity, slot);
+                }
+            }
+        }, 200L);
     }
 
     private static View findTile(Activity activity, int slot) {
