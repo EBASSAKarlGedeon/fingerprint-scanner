@@ -5,8 +5,9 @@ scanner app, fully rebranded (package `com.dactyl.scanner`). The readable Java h
 (~1,664 classes) and the original-bytecode smali seam (10,254 classes) are merged back
 into a single signed APK that runs on device: enroll/capture fingers and palms,
 AUTO-sequenced scanning that skips finished slots, four palettes (Azure, Ridge,
-Graphite, Amethyst) in light and dark, and a general Settings screen (appearance and
-the default JPG/WSQ image format for new tags).
+Graphite, Amethyst) in light and dark, a general Settings screen (appearance, the
+default JPG/WSQ image format for new tags, and French/English language following the
+phone until chosen), and an AUTO capture sequence with camera-screen SKIP.
 
 The scanner's native engine is a third-party prebuilt library (the ARM64 `.so` files
 under `ifing/app/src/main/jniLibs/`); the surrounding app source is provided for

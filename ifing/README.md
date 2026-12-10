@@ -5,12 +5,14 @@ A source-level reconstruction of the shipped Android app iFING+ Scanner 1.2.1
 `iFING+Scanner_1.2.1_APKPure.xapk`), subsequently rebranded end-to-end (Tiers 1-3)
 as **Dactyl**: package `com.dactyl.scanner`, versionName `1.0.0` / versionCode `1`,
 vendor ads, brand artwork and outbound links removed, four palettes
-(Azure / Ridge / Graphite / Amethyst) each in light and dark, and a Settings screen
-(palette, mode, default JPG/WSQ format for new tags).
+(Azure / Ridge / Graphite / Amethyst) each in light and dark, a Settings screen
+(appearance, default JPG/WSQ format for new tags, French/English language - following
+the phone until the user picks), and an AUTO capture sequence with a SKIP control on
+the camera screen.
 
 It is built to be rebuilt, not merely read: the project compiles, dexes, packages and
-signs, and the merged dex holds 11,942 classes - the original 11,886 with 339 renamed
-to Dactyl names, plus 56 additive classes. REPORT.md is the dated reconstruction
+signs, and the merged dex holds 11,944 classes - the original 11,886 with 339 renamed
+to Dactyl names, plus 58 additive classes. REPORT.md is the dated reconstruction
 report (what is faithful to the binary, what is inferred, what was never verified);
 TOOLING.md is the current build/verification handbook.
 
