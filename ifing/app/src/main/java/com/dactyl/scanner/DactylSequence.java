@@ -227,12 +227,23 @@ public final class DactylSequence {
         return ThemeManager.isFrench(activity) ? "PASSER" : "SKIP";
     }
 
-    /** Close the camera without a capture; {@link #onResult} steps the run on. */
+    /**
+     * Close the camera without a capture; {@link #onResult} steps the run on. The close goes
+     * through the camera's own Cancel control: the seam camera funnels every exit through its
+     * cleanup, and a bare finish() leaves that cleanup undone - the grid's tiles then ignore
+     * taps until the process restarts.
+     */
     private static void skipCurrent(Activity activity) {
         if (!running || !awaiting || launchedFor != index) {
             return;
         }
         skipRequested = true;
+        int id = activity.getResources().getIdentifier(
+                "textView_cancel_action_bar_2", "id", activity.getPackageName());
+        View cancel = id == 0 ? null : activity.findViewById(id);
+        if (cancel != null && cancel.performClick()) {
+            return;
+        }
         activity.setResult(Activity.RESULT_CANCELED);
         activity.finish();
     }
