@@ -9011,7 +9011,12 @@
 
     .line 12
     .line 13
-    iget-boolean v4, v0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->j0:Z
+    invoke-static {v0}, Lcom/dactyl/scanner/DactylSettings;->isDefaultWsq(Landroid/content/Context;)Z
+
+    move-result v4
+
+    # The browser-entry rewrite rebuilds the record from j0, so seed the session format too.
+    iput-boolean v4, v0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->j0:Z
 
     .line 14
     .line 15
