@@ -14,7 +14,8 @@
         <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
         <item name="dactylNavBackground">#2D6CDF</item>
         <item name="dactylNavBackgroundPressed">#1B4FB0</item>
-        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item><item name="dactylNavBackgroundPressed">#1B4FB0</item>    </style>
+        <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item>
+    </style>
     <style name="Theme.SplashScreen" parent="@style/Base.Theme.SplashScreen.DayNight">
         <item name="android:windowSplashScreenBackground">?windowSplashScreenBackground</item>
         <item name="android:windowSplashScreenAnimatedIcon">?windowSplashScreenAnimatedIcon</item>
