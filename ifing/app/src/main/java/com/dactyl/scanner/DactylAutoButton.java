@@ -6,10 +6,11 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.RadioButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -18,66 +19,93 @@ import java.lang.ref.WeakReference;
  * The AUTO control for the capture sequence.
  *
  * <p>It is added to the top row of the finger grid, the row the format toggles sit in, rather
- * than floating over the screen: the activity inflates the grid with a plain
- * {@code LinearLayout} header, so a button appended there lands to the right of the JPG/WSQ
- * toggles and moves with them.</p>
+ * than floating over the screen: that row is a plain {@code LinearLayout}, so a button appended
+ * to it lands to the right of the JPG/WSQ toggles and moves with them.</p>
+ *
+ * <p>The grid is swapped in by a fragment on the same activity, so the activity's
+ * {@code onResume} does not fire when it appears. The row is watched instead: every layout of
+ * the content view is a chance to attach, and the watcher removes itself once the button is in
+ * place.</p>
  */
 final class DactylAutoButton {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static TextView button;
+    private static WeakReference<View> watched;
 
     private DactylAutoButton() {
     }
 
-    /** True when the control is already in the grid of this activity. */
-    static boolean attached(Activity activity) {
-        View content = activity.findViewById(android.R.id.content);
-        return button != null && button.isAttachedToWindow() && content != null && content.getRootView() == button.getRootView();
-    }
-
     /** Put the control in the grid's header row, next to the format toggles. */
-    static void attach(Activity activity) {
+    static void attach(final Activity activity) {
         if (attached(activity)) {
             style(activity);
             return;
         }
-        View toggles = findToggle(activity);
-        if (toggles == null || !(toggles.getParent() instanceof ViewGroup)) {
+        if (tryAttach(activity)) {
             return;
         }
-        final Context context = activity;
-        final TextView view = new TextView(context);
+        final View content = activity.findViewById(android.R.id.content);
+        if (content == null || (watched != null && watched.get() == content)) {
+            return;
+        }
+        watched = new WeakReference<>(content);
+        content.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (attached(activity) || tryAttach(activity)) {
+                    view.removeOnLayoutChangeListener(this);
+                }
+            }
+        });
+    }
+
+    /** True when the control is already in this activity. */
+    private static boolean attached(Activity activity) {
+        return button != null && button.isAttachedToWindow() && button.getContext() == activity;
+    }
+
+    /** Add the control to the toggle row if that row is on screen yet. */
+    private static boolean tryAttach(Activity activity) {
+        View toggles = findToggle(activity);
+        if (toggles == null || !(toggles.getParent() instanceof ViewGroup)) {
+            return false;
+        }
+        // The toggle sits in the JPG/WSQ group; the row we want is that group's parent.
+        ViewGroup row = (ViewGroup) toggles.getParent();
+        if (row instanceof android.widget.RadioGroup && row.getParent() instanceof ViewGroup) {
+            row = (ViewGroup) row.getParent();
+        }
+        if (!(row instanceof LinearLayout)) {
+            return false;
+        }
+        final TextView view = new TextView(activity);
         view.setTextSize(13f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setGravity(android.view.Gravity.CENTER);
-        view.setPadding(dp(context, 14), dp(context, 6), dp(context, 14), dp(context, 6));
-        view.setElevation(dp(context, 4));
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(activity, 14), dp(activity, 6), dp(activity, 14), dp(activity, 6));
+        view.setElevation(dp(activity, 4));
 
-        ViewGroup row = (ViewGroup) toggles.getParent();
-        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.gravity = android.view.Gravity.CENTER_VERTICAL;
-        params.setMargins(dp(context, 12), 0, dp(context, 12), 0);
+        params.gravity = Gravity.CENTER_VERTICAL;
+        params.setMargins(dp(activity, 12), 0, dp(activity, 12), 0);
         row.addView(view, params);
         button = view;
         installTouch(activity, view);
         style(activity);
+        return true;
     }
 
-    /** The first radio button of the format group, used only as a place to stand. */
+    /** The JPG radio button of the format group, used only as a place to stand. */
     private static View findToggle(Activity activity) {
         int id = activity.getResources().getIdentifier("toggle_jpg", "id", activity.getPackageName());
         if (id == 0) {
-            return null;
+            id = activity.getResources().getIdentifier("toggle_image_format", "id", activity.getPackageName());
         }
-        View view = activity.findViewById(id);
-        if (view == null) {
-            int group = activity.getResources().getIdentifier("toggle_image_format", "id", activity.getPackageName());
-            view = group == 0 ? null : activity.findViewById(group);
-        }
-        return view;
+        return id == 0 ? null : activity.findViewById(id);
     }
 
     private static void installTouch(final Activity activity, final TextView view) {
