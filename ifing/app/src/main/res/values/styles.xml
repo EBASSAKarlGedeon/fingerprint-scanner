@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AeroxScanner_AppTheme" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
+    <style name="DactylScanner_AppTheme" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
         <item name="android:colorBackground">@android:color/white</item>
         <item name="android:windowSoftInputMode">adjustPan</item>
         <item name="android:colorPrimary">@color/colorPrimary</item>
@@ -15,7 +15,7 @@
         <item name="dactylNavBackgroundPressed">#1B4FB0</item>
         <item name="dactylNavSelector">@drawable/selector_dactyl_nav_azure</item>
     </style>
-    <style name="Aerox_SDK_Theme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="Dactyl_SDK_Theme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="dactylBorder">#C9D6E8</item>
         <item name="dactylTopBackground">@drawable/top_page_azure_light</item>
         <item name="dactylLogoWordmark">@drawable/logo_dactyl_dark</item>
@@ -1673,7 +1673,7 @@
         <item name="android:textSize">18.0sp</item>
         <item name="android:typeface">normal</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/colorAeroxPrimaryDark</item>
+        <item name="android:textColor">@color/colorDactylPrimaryDark</item>
         <item name="android:headerDividersEnabled">true</item>
     </style>
     <style name="RtlOverlay.DialogWindowTitle.AppCompat" parent="@style/Base.DialogWindowTitle.AppCompat">

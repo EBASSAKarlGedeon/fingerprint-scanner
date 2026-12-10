@@ -4,20 +4,20 @@
     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.0" />
     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="4.0" />
     <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="12.0">
-        <TextView android:textSize="22.0sp" android:textStyle="bold" android:textColor="@color/color_text_4" android:gravity="center" android:id="@id/textView_title_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/aerox_enroll_title_1_finger" android:layout_centerInParent="true" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
+        <TextView android:textSize="22.0sp" android:textStyle="bold" android:textColor="@color/color_text_4" android:gravity="center" android:id="@id/textView_title_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/dactyl_enroll_title_1_finger" android:layout_centerInParent="true" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
     </RelativeLayout>
     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="5.0" />
     <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="40.0">
         <LinearLayout android:orientation="horizontal" android:id="@id/linearLayout_10finger" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_centerInParent="true">
             <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="50.0">
-                <ImageView android:id="@id/imageView_finger_select_left_hand" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/aerox_left_hand" />
+                <ImageView android:id="@id/imageView_finger_select_left_hand" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/dactyl_left_hand" />
                 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="match_parent">
                     <RelativeLayout android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="30.0">
                         <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
                             <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="40.0" />
                             <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="40.0">
                                 <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="20.0" />
-                                <ImageView android:id="@id/imageView_left_selected_thumb" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/circle_selected_indicator" android:layout_weight="34.0" android:contentDescription="@string/aerox_left_thumb_finger" />
+                                <ImageView android:id="@id/imageView_left_selected_thumb" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/circle_selected_indicator" android:layout_weight="34.0" android:contentDescription="@string/dactyl_left_thumb_finger" />
                                 <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="30.0" />
                             </LinearLayout>
                             <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="28.0" />
@@ -122,7 +122,7 @@
                             <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="40.0" />
                             <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="40.0">
                                 <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="30.0" />
-                                <ImageView android:id="@id/imageView_right_selected_thumb" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/circle_selected_indicator" android:layout_weight="34.0" android:contentDescription="@string/aerox_right_thumb_finger" />
+                                <ImageView android:id="@id/imageView_right_selected_thumb" android:layout_width="0.0dp" android:layout_height="match_parent" android:src="@drawable/circle_selected_indicator" android:layout_weight="34.0" android:contentDescription="@string/dactyl_right_thumb_finger" />
                                 <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="20.0" />
                             </LinearLayout>
                             <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="28.0" />
@@ -136,10 +136,10 @@
     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.7" />
     <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="10.5">
         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="5.0" />
-        <TextView android:textSize="14.0sp" android:textColor="@color/colorAeroxPrimary" android:gravity="center" android:id="@id/textView_left_hand" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="left_hand\nindex/middle" android:layout_weight="40.0" />
+        <TextView android:textSize="14.0sp" android:textColor="@color/colorDactylPrimary" android:gravity="center" android:id="@id/textView_left_hand" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="left_hand\nindex/middle" android:layout_weight="40.0" />
         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="5.0" />
         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="5.0" />
-        <TextView android:textSize="14.0sp" android:textColor="@color/colorAeroxPrimary" android:gravity="center" android:id="@id/textView_right_hand" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="right_hand\nindex/middle" android:layout_weight="40.0" />
+        <TextView android:textSize="14.0sp" android:textColor="@color/colorDactylPrimary" android:gravity="center" android:id="@id/textView_right_hand" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="right_hand\nindex/middle" android:layout_weight="40.0" />
         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="5.0" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="19.8" />
