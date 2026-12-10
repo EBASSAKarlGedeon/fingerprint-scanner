@@ -26,6 +26,10 @@ public final class ThemeManager {
     public static final String PREFS = "dactyl_appearance";
     public static final String KEY_THEME = "theme";
     public static final String KEY_MODE = "mode";
+    public static final String KEY_LANGUAGE = "language";
+
+    public static final String[] LANGUAGES = {"fr", "en"};
+    public static final String[] LANGUAGE_LABELS = {"Français", "English"};
 
     public static final String[] THEMES = {"azure", "ridge", "graphite", "amethyst"};
     public static final String[] THEME_LABELS = {"Azure", "Ridge", "Graphite", "Amethyst"};
@@ -132,6 +136,39 @@ public final class ThemeManager {
                 .putString(KEY_THEME, valid(theme, THEMES, "azure"))
                 .putString(KEY_MODE, valid(mode, MODES, "system"))
                 .apply();
+    }
+
+    /**
+     * The selected UI language. Until the user picks one in Settings, the phone's own
+     * language decides: a French phone gets French, anything else gets English.
+     */
+    public static String getLanguage(Context context) {
+        String value = prefs(context).getString(KEY_LANGUAGE, null);
+        if (value != null) {
+            return valid(value, LANGUAGES, frenchPhone(context) ? "fr" : "en");
+        }
+        return frenchPhone(context) ? "fr" : "en";
+    }
+
+    public static void setLanguage(Context context, String language) {
+        prefs(context).edit()
+                .putString(KEY_LANGUAGE, valid(language, LANGUAGES, "en"))
+                .apply();
+    }
+
+    /** True when the UI language is French. */
+    public static boolean isFrench(Context context) {
+        return "fr".equals(getLanguage(context));
+    }
+
+    private static boolean frenchPhone(Context context) {
+        try {
+            String language = context.getResources().getConfiguration()
+                    .getLocales().get(0).getLanguage();
+            return language != null && language.startsWith("fr");
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     public static int indexOf(String[] values, String value, int fallback) {
