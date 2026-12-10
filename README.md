@@ -1,10 +1,10 @@
-# Dactyl450 — fingerprint scanner
+# Dactyl — fingerprint scanner
 
 Android application for fingerprint and palm enrollment and capture, driven by a
 hardware scanner SDK: 10 fingers + both palms, guided capture screens, and encrypted
 tag records stored on device.
 
-Dactyl450 was rebuilt from the shipped app binary into a fully buildable, modifiable
+Dactyl was rebuilt from the shipped app binary into a fully buildable, modifiable
 source tree and rebranded end-to-end as **Dactyl** (package `com.dactyl.scanner`):
 roughly 1,664 readable Java classes plus the original bytecode seam (10,254 classes),
 merged back into a single installable APK.
