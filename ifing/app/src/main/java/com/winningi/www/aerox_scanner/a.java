@@ -311,7 +311,7 @@ public class a {
         }
     }
 
-    protected Bitmap c(Bitmap bitmap, float f) {
+    public Bitmap c(Bitmap bitmap, float f) {
         int i;
         int width = bitmap.getWidth();
         int height = bitmap.getHeight();
@@ -417,7 +417,7 @@ public class a {
         return a(null, bArr2, width, height, -1);
     }
 
-    protected Bitmap d(Bitmap bitmap, float f) {
+    public Bitmap d(Bitmap bitmap, float f) {
         int i;
         int i2;
         if (bitmap == null) {

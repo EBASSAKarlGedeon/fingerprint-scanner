@@ -10,7 +10,7 @@ import android.view.View;
 /**
  * Small helpers that the original adapter classes call through the seam.
  *
- * <p>The tag list is bound inside {@code MainActivity_Scanner$p1}, a class that only exists
+ * <p>The tag list is bound inside {@code MainActivity$p1}, a class that only exists
  * as bytecode. Its card colour and the tag name it prints are produced there, so the two
  * helpers below are the smallest possible seam for those two defects: they keep the decision
  * in Java, next to the palette, instead of scattering more literals through smali.</p>
