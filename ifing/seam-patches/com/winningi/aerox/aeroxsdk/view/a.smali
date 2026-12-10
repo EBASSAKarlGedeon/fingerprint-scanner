@@ -5388,6 +5388,11 @@
 .method protected attachBaseContext(Landroid/content/Context;)V
     .locals 0
 
+    # Dactyl: apply the palette light/dark mode and the UI language, like MainActivity does.
+    invoke-static {p1}, Lcom/dactyl/scanner/ThemeManager;->wrap(Landroid/content/Context;)Landroid/content/Context;
+
+    move-result-object p1
+
     .line 1
     invoke-static {p1}, Le2/H;->a(Landroid/content/Context;)Landroid/content/ContextWrapper;
 

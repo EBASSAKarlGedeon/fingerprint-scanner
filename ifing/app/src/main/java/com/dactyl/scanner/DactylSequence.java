@@ -31,18 +31,18 @@ import java.lang.ref.WeakReference;
  */
 public final class DactylSequence {
 
-    /** Tile buttons in capture order, with the short names the control shows. */
+    /** Tile buttons in capture order, with the short names the control shows (EN, then FR). */
     private static final String[][] SLOTS = {
-            {"button_left_thumb_finger", "L thumb"},
-            {"button_left_index_finger", "L index"},
-            {"button_left_middle_finger", "L middle"},
-            {"button_left_ring_finger", "L ring"},
-            {"button_left_little_finger", "L little"},
-            {"button_right_thumb_finger", "R thumb"},
-            {"button_right_index_finger", "R index"},
-            {"button_right_middle_finger", "R middle"},
-            {"button_right_ring_finger", "R ring"},
-            {"button_right_little_finger", "R little"},
+            {"button_left_thumb_finger", "L thumb", "L pouce"},
+            {"button_left_index_finger", "L index", "L index"},
+            {"button_left_middle_finger", "L middle", "L majeur"},
+            {"button_left_ring_finger", "L ring", "L annulaire"},
+            {"button_left_little_finger", "L little", "L auriculaire"},
+            {"button_right_thumb_finger", "R thumb", "R pouce"},
+            {"button_right_index_finger", "R index", "R index"},
+            {"button_right_middle_finger", "R middle", "R majeur"},
+            {"button_right_ring_finger", "R ring", "R annulaire"},
+            {"button_right_little_finger", "R little", "R auriculaire"},
     };
 
     /** Request codes the scanner activity uses for a capture. */
@@ -98,7 +98,9 @@ public final class DactylSequence {
         if (!running) {
             return complete ? "AUTO \u2713" : "AUTO";
         }
-        String name = SLOTS[Math.min(index, SLOTS.length - 1)][1];
+        Activity activity = host != null ? host.get() : null;
+        boolean french = activity != null && ThemeManager.isFrench(activity);
+        String name = SLOTS[Math.min(index, SLOTS.length - 1)][french ? 2 : 1];
         String label = (index + 1) + "/" + SLOTS.length + " " + name;
         return manual ? label + " \u25B8" : label;
     }
