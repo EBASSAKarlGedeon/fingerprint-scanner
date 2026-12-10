@@ -226,9 +226,9 @@ seam. It mirrors the seam tree: each file is a whole replacement for the class a
 path, applied after the copy, and the script refuses to write a file that has no seam
 class behind it. Patches exist because the seam is regenerated from pristine smali, so a
 hand edit in `local-only/seam-smali` would be erased by the next rebuild. The directory
-holds 15 patch files (grid title, version string, neutralized vendor link, log tags,
-keystore alias, SDK data directory name, the two live-capture self-close fixes, and the
-MainActivity hooks).
+holds 16 patch files (grid title, version string, neutralized vendor link, log tags,
+keystore alias, SDK data directory name, the two live-capture self-close fixes, the
+MainActivity hooks, and the Settings image-format seeding in `MainActivity`/`$F0`).
 
 `rebuild_seam.py` syncs the output directory in place instead of deleting and recreating
 it. That is deliberate: the seam directory carries the NTFS case-sensitive attribute, and a
@@ -485,6 +485,43 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     `package=` attribute and no relative (`android:name="."`) component names, and the tree
     has no symbolic `R` references to the old namespace (all resource access is via pinned
     ints or by-name lookup). Verify all three before touching `namespace`.
+15. **Seeding a new tag's image format took two patches, and the obvious one was wrong.**
+    The Settings JPG/WSQ default (`DactylSettings.isDefaultWsq`) must seed creation in
+    *both* paths: the Task Browser's `V3()` *and* the Personalize confirm listener
+    `MainActivity$F0.onClick` (patch 16; its `f` flag is true only for creates - set by
+    `$z0`/`u3` via `z3(name, true)`, false for edits via `$Y0`/`z2`). Worse, setting only
+    the record's `wsq` field (`q1.c`) at creation is silently overwritten within the same
+    NEXT tap: every browser entry runs `MainActivity$a1$a`, which rebuilds the record from
+    the session fields and persists it, taking `c` from the session flag `j0` (reset to
+    false by `w2()` on every create entry, synced from the record by `T3(q1)` on load).
+    Creation must therefore seed `j0` itself; edits then preserve the stored format for
+    free (`T3` loads it into `j0`, `$F0`'s edit branch keeps `o0()`). And `j0` is
+    `private`: from an inner class like `$F0` a direct `iput` is an `IllegalAccessError`
+    at runtime - write it through the existing bridge setter `d1(MainActivity, Z)`.
+    Inside `MainActivity` itself (`V3`) a direct `iput` is legal.
+16. **Verifying a `.tag` record's format without the key.** Records are AES/CBC with a
+    zero IV and an AndroidKeyStore-wrapped key (`AndroidKeyStore` RSA alias
+    `AEROX_SCANNER_KEYSTORE_ALIAS` unwraps `files/KeyStore/AeroxScannerKey`), so the host
+    cannot decrypt them - but CBC with fixed IV/key and insertion-ordered JSON
+    (`F2`'s `accumulate()` order: `editable, sharable, wsq, name, create_time, time, ...`)
+    means the first differing 16-byte block between two records localizes the first
+    differing field (`local-only/jc/blockdiff.py`). Protocol: create `X` under pref A,
+    pull `files/DactylSdk/X.tag` (the live directory - `files/AeroxSDK_Scanner/` is stale
+    pre-rename data), delete the device file, flip the pref, recreate the *same* name,
+    pull again. Same name removes the name variable, leaving `wsq` (block 2) vs timestamps
+    (block 5+) as the only early differences: first-diff block 2 proves the format seeded,
+    block 5+ proves it did not. An edit-preservation check is the same comparison against
+    the pre-edit pull: first diff must be at/after block 5 (`time`), never block 2.
+17. **Hide seam-wired views; hook the tree from `DactylSequence.onResumed`.** Removing a
+    view the seam looks up (`findViewById` + cast + listener) crashes; setting it
+    `android:visibility="gone"` keeps every seam reference valid while freeing its layout
+    space, and other controls can take its child index (the grid's JPG/WSQ `RadioGroup`
+    is hidden, AUTO sits in its place). Likewise, tree-side wiring for seam-hosted screens
+    needs no new seam patches: `DactylSequence.onResumed(Activity)` already runs on every
+    resume, so `DactylAutoButton.attach` / `DactylSettings.attach` piggyback there, resolve
+    views by resource *name* (`getIdentifier`), and re-wire from a content-view
+    layout-change watcher so they survive the seam swapping layouts inside
+    `frameLayout_body`.
 
 ## 8. Reproducing from nothing
 
