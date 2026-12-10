@@ -1,11 +1,17 @@
 package com.dactyl.scanner;
 
 import android.app.Activity;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 
@@ -72,6 +78,12 @@ public final class DactylSequence {
     /** The camera screen really opened for the current step. */
     private static boolean cameraSeen;
 
+    /** The camera screen was closed by SKIP rather than by a capture or a cancel. */
+    private static boolean skipRequested;
+
+    /** Tag of the SKIP control added to the finger camera screen during a run. */
+    private static final String SKIP_TAG = "dactyl_skip_button";
+
     private static WeakReference<Activity> host;
 
     private DactylSequence() {
@@ -123,6 +135,13 @@ public final class DactylSequence {
         if (!running || (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B)) {
             return;
         }
+        if (skipRequested) {
+            // The camera screen was closed by SKIP without a capture: leave this finger empty
+            // and step the run on, where a plain cancel would stop it.
+            skipRequested = false;
+            advance(activity);
+            return;
+        }
         boolean wasAwaiting = awaiting;
         awaiting = false;
         boolean fromCamera = cameraSeen;
@@ -136,6 +155,84 @@ public final class DactylSequence {
             }
         }
         advance(activity);
+    }
+
+    /**
+     * Called from the application lifecycle whenever an activity resumes. While a run is
+     * waiting on the camera, the finger camera screen gets a SKIP control: tapping it abandons
+     * the current finger (its tile stays empty) and steps the run on to the next one, where the
+     * camera's own cancel would stop the whole run. The control exists only for that screen and
+     * only while a run is actually waiting on it.
+     */
+    public static void onCameraResumed(final Activity activity) {
+        if (activity == null || !running || !awaiting || launchedFor != index) {
+            return;
+        }
+        if (!activity.getClass().getName().endsWith("DactylFingerCameraActivity")) {
+            return;
+        }
+        if (activity.getWindow() == null) {
+            return;
+        }
+        activity.getWindow().getDecorView().post(new Runnable() {
+            @Override
+            public void run() {
+                showSkip(activity);
+            }
+        });
+    }
+
+    /** Add the SKIP control over the finger camera screen, once. */
+    private static void showSkip(final Activity activity) {
+        if (!running || !awaiting || launchedFor != index || activity.isFinishing()) {
+            return;
+        }
+        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+        if (decor.findViewWithTag(SKIP_TAG) != null) {
+            return;
+        }
+        TextView view = new TextView(activity);
+        view.setTag(SKIP_TAG);
+        view.setText(skipLabel(activity));
+        view.setTextSize(14f);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 8),
+                DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 8));
+        view.setElevation(DactylAutoButton.dp(activity, 4));
+        int text = DactylUi.primaryTextColor(activity);
+        view.setTextColor(text);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(DactylUi.tagCardColor(view, true));
+        background.setCornerRadius(DactylAutoButton.dp(activity, 14));
+        background.setStroke(DactylAutoButton.dp(activity, 1), (text & 0x00ffffff) | (0x59 << 24));
+        view.setBackground(background);
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                skipCurrent(activity);
+            }
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 72));
+        decor.addView(view, params);
+    }
+
+    /** What the SKIP control says. */
+    private static String skipLabel(Activity activity) {
+        return ThemeManager.isFrench(activity) ? "PASSER" : "SKIP";
+    }
+
+    /** Close the camera without a capture; {@link #onResult} steps the run on. */
+    private static void skipCurrent(Activity activity) {
+        if (!running || !awaiting || launchedFor != index) {
+            return;
+        }
+        skipRequested = true;
+        activity.setResult(Activity.RESULT_CANCELED);
+        activity.finish();
     }
 
     /** The AUTO control was pressed. */
@@ -196,6 +293,7 @@ public final class DactylSequence {
         launchedFor = -1;
         scheduledFor = -1;
         cameraSeen = false;
+        skipRequested = false;
         tileWaits = 0;
     }
 
