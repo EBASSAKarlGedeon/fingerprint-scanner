@@ -1,4 +1,4 @@
-package com.winningi.aerox.aeroxsdk.view;
+package com.dactyl.scanner.aeroxsdk.view;
 
 import android.content.Context;
 import android.util.AttributeSet;

@@ -69,13 +69,13 @@ public class X {
                 this.a.g("iso_palm_data_index", i2);
                 return;
             } else {
-                Log.i("AEROX_BSP_SDK", "장문 인증 인덱스 값은 234, 789 의 값이여야합니다.");
+                Log.i("DACTYL_BSP_SDK", "장문 인증 인덱스 값은 234, 789 의 값이여야합니다.");
                 return;
             }
         }
         if (2 != i) {
             if (i2 < 1 || i2 > 10) {
-                Log.i("AEROX_BSP_SDK", "지문 인증 인덱스 값은 1 ~ 10 의 값이여야합니다.");
+                Log.i("DACTYL_BSP_SDK", "지문 인증 인덱스 값은 1 ~ 10 의 값이여야합니다.");
                 return;
             } else {
                 this.a.g("iso_finger_data_index", i2);
@@ -85,7 +85,7 @@ public class X {
         if (2 == i2 || 3 == i2 || 7 == i2 || 8 == i2) {
             this.a.g("iso_finger_data_index", i2);
         } else {
-            Log.i("AEROX_BSP_SDK", "지문 인증 인덱스 값은 2, 3, 7, 8 의 값이여야합니다.");
+            Log.i("DACTYL_BSP_SDK", "지문 인증 인덱스 값은 2, 3, 7, 8 의 값이여야합니다.");
         }
     }
 
@@ -99,7 +99,7 @@ public class X {
 
     public void H(int i) {
         if (i < 0 || i > 6) {
-            Log.i("AEROX_BSP_SDK", "연령대 값은 0 ~ 6 사이의 값이여야합니다.");
+            Log.i("DACTYL_BSP_SDK", "연령대 값은 0 ~ 6 사이의 값이여야합니다.");
             return;
         }
         this.a.g("age", i);
@@ -116,13 +116,13 @@ public class X {
                 this.a.g("verify_index_palm", i2);
                 return;
             } else {
-                Log.i("AEROX_BSP_SDK", "장문 인증 인덱스 값은 234, 789 의 값이여야합니다.");
+                Log.i("DACTYL_BSP_SDK", "장문 인증 인덱스 값은 234, 789 의 값이여야합니다.");
                 return;
             }
         }
         if (2 != i) {
             if (i2 < 1 || i2 > 10) {
-                Log.i("AEROX_BSP_SDK", "지문 인증 인덱스 값은 1 ~ 10 의 값이여야합니다.");
+                Log.i("DACTYL_BSP_SDK", "지문 인증 인덱스 값은 1 ~ 10 의 값이여야합니다.");
                 return;
             } else {
                 this.a.g("verify_index_finger", i2);
@@ -132,7 +132,7 @@ public class X {
         if (2 == i2 || 3 == i2 || 7 == i2 || 8 == i2) {
             this.a.g("verify_index_finger", i2);
         } else {
-            Log.i("AEROX_BSP_SDK", "지문 인증 인덱스 값은 2, 3, 7, 8 의 값이여야합니다.");
+            Log.i("DACTYL_BSP_SDK", "지문 인증 인덱스 값은 2, 3, 7, 8 의 값이여야합니다.");
         }
     }
 
@@ -208,7 +208,7 @@ public class X {
 
     public void Z(int i) {
         if (i < 0 || i > 1) {
-            Log.i("AEROX_BSP_SDK", "성별 값은 0 ~ 1 사이의 값이여야합니다.");
+            Log.i("DACTYL_BSP_SDK", "성별 값은 0 ~ 1 사이의 값이여야합니다.");
             return;
         }
         this.a.g("gender", i);
@@ -259,7 +259,7 @@ public class X {
         if (1 == i || 2 == i || 3 == i) {
             this.a.g("mode", i);
         } else {
-            Log.i("AEROX_BSP_SDK", "모드 값은 1 (1Finger), 2 (2Finger), 3 (장문)의 값이여야합니다.");
+            Log.i("DACTYL_BSP_SDK", "모드 값은 1 (1Finger), 2 (2Finger), 3 (장문)의 값이여야합니다.");
         }
     }
 
@@ -289,7 +289,7 @@ public class X {
 
     public void h0(int i) {
         if (i < 0 || i > 50) {
-            Log.i("AEROX_BSP_SDK", "위조 지문 판단 값은 0 ~ 50 사이의 값이여야합니다.");
+            Log.i("DACTYL_BSP_SDK", "위조 지문 판단 값은 0 ~ 50 사이의 값이여야합니다.");
         } else {
             this.a.g("pad_level", i);
         }

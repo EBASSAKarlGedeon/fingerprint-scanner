@@ -4,7 +4,7 @@ import android.content.Context;
 import android.os.Build;
 import android.util.Log;
 import com.example.aerox_contactless.AEROX_BSP_FINGER_NDK;
-import com.winningi.aerox.aeroxsdk.view.DactylEnrollActivity;
+import com.dactyl.scanner.aeroxsdk.view.DactylEnrollActivity;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 
@@ -77,7 +77,7 @@ public class T {
             }
             if (g != null) {
                 System.err.println("Duplicate initialize!!!!!!\n(You can not init() without free())");
-                com.winningi.aerox.aeroxsdk.view.a.W0();
+                com.dactyl.scanner.aeroxsdk.view.a.W0();
                 DactylEnrollActivity.D0();
                 if (b()) {
                     return c(context, str);
@@ -120,7 +120,7 @@ public class T {
             this.c.b0(iC);
             i = str;
             this.c.V(false);
-            Log.i("AEROX_BSP_SDK", "Expire date : " + h());
+            Log.i("DACTYL_BSP_SDK", "Expire date : " + h());
             return true;
         }
         return false;
@@ -146,7 +146,7 @@ public class T {
 
     public String i() {
         if (i == null) {
-            System.err.println("AEROX SDK License Serial Number is null !!!");
+            System.err.println("DACTYL SDK License Serial Number is null !!!");
             return null;
         }
         StringBuilder sb = new StringBuilder();

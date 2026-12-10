@@ -1,4 +1,4 @@
-package com.winningi.www.aerox_scanner;
+package com.dactyl.scanner;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
