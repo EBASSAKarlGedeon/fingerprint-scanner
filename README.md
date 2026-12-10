@@ -38,5 +38,3 @@ Requires JDK 17+ (tested with 21) and Android SDK platform 36 / build-tools 35.0
 The exact sequence — Gradle tree build, seam assembly, splice into one APK — is in
 [`ifing/TOOLING.md`](ifing/TOOLING.md) (quick start), with background in
 [`ifing/README.md`](ifing/README.md).
-
-*Private repository.*
