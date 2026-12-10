@@ -4,7 +4,7 @@ import android.content.Context;
 import android.os.Build;
 import android.util.Log;
 import com.example.aerox_contactless.AEROX_BSP_FINGER_NDK;
-import com.winningi.aerox.aeroxsdk.view.AeroxEnrollActivity;
+import com.winningi.aerox.aeroxsdk.view.DactylEnrollActivity;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 
@@ -78,7 +78,7 @@ public class T {
             if (g != null) {
                 System.err.println("Duplicate initialize!!!!!!\n(You can not init() without free())");
                 com.winningi.aerox.aeroxsdk.view.a.W0();
-                AeroxEnrollActivity.D0();
+                DactylEnrollActivity.D0();
                 if (b()) {
                     return c(context, str);
                 }

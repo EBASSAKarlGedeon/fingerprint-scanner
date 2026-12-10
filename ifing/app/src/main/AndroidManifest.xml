@@ -44,16 +44,16 @@
         <provider android:authorities="com.dactyl.scanner.fileprovider" android:exported="false" android:grantUriPermissions="true" android:name="androidx.core.content.FileProvider">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
         </provider>
-        <activity android:configChanges="orientation|screenSize" android:exported="true" android:name="com.winningi.www.aerox_scanner.MainActivity_Scanner" android:screenOrientation="portrait" android:theme="@style/Theme.App.Starting">
+        <activity android:configChanges="orientation|screenSize" android:exported="true" android:name="com.dactyl.scanner.MainActivity" android:screenOrientation="portrait" android:theme="@style/Theme.App.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
         <activity android:exported="false" android:label="Appearance" android:name="com.dactyl.scanner.AppearanceActivity" android:theme="@style/DactylThemeAzure"/>
-        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.AeroxEnrollActivity" android:theme="@style/Aerox_SDK_Theme"/>
-        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.AeroxFingerCameraActivity" android:theme="@style/Aerox_SDK_Theme"/>
-        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.AeroxPalmCameraActivity" android:theme="@style/Aerox_SDK_Theme"/>
+        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.DactylEnrollActivity" android:theme="@style/Aerox_SDK_Theme"/>
+        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.DactylFingerCameraActivity" android:theme="@style/Aerox_SDK_Theme"/>
+        <activity android:configChanges="locale|orientation|screenSize" android:name="com.winningi.aerox.aeroxsdk.view.DactylPalmCameraActivity" android:theme="@style/Aerox_SDK_Theme"/>
         <meta-data android:name="preference_name" android:value="@string/aerox_preference_name"/>
         <meta-data android:name="com.google.android.play.billingclient.version" android:value="8.3.0"/>
         <activity android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize" android:exported="false" android:name="com.android.billingclient.api.ProxyBillingActivity" tools:replace="android:configChanges" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
