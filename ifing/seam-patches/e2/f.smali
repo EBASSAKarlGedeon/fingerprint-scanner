@@ -2550,6 +2550,18 @@
 
     .line 1102
     .line 1103
+    # Dactyl fast-lane: a session that ends by skipping the remaining fingers has no
+    # record for the later ordinals, and the pristine loop then finishes with the
+    # invalid-quality code, which the completion callback treats as a no-close toast.
+    # The captures that were taken are already stored by ordinal, so report success
+    # whenever at least one was stored this session.
+    sget-boolean v0, Lf2/c;->dactylStored:Z
+
+    if-eqz v0, :cond_dactyl_ret
+
+    const/4 v11, 0x1
+
+    :cond_dactyl_ret
     goto :goto_15
 
     .line 1104
