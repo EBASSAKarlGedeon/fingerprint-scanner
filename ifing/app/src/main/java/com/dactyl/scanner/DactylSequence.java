@@ -42,16 +42,16 @@ public final class DactylSequence {
 
     /** Tile buttons in capture order, with the short names the control shows (EN, then FR). */
     private static final String[][] SLOTS = {
-            {"button_left_thumb_finger", "L thumb", "L pouce"},
-            {"button_left_index_finger", "L index", "L index"},
-            {"button_left_middle_finger", "L middle", "L majeur"},
-            {"button_left_ring_finger", "L ring", "L annulaire"},
-            {"button_left_little_finger", "L little", "L auriculaire"},
-            {"button_right_thumb_finger", "R thumb", "R pouce"},
-            {"button_right_index_finger", "R index", "R index"},
-            {"button_right_middle_finger", "R middle", "R majeur"},
-            {"button_right_ring_finger", "R ring", "R annulaire"},
-            {"button_right_little_finger", "R little", "R auriculaire"},
+            {"button_left_thumb_finger", "L thumb", "G pouce"},
+            {"button_left_index_finger", "L index", "G index"},
+            {"button_left_middle_finger", "L middle", "G majeur"},
+            {"button_left_ring_finger", "L ring", "G annulaire"},
+            {"button_left_little_finger", "L little", "G auriculaire"},
+            {"button_right_thumb_finger", "R thumb", "D pouce"},
+            {"button_right_index_finger", "R index", "D index"},
+            {"button_right_middle_finger", "R middle", "D majeur"},
+            {"button_right_ring_finger", "R ring", "D annulaire"},
+            {"button_right_little_finger", "R little", "D auriculaire"},
     };
 
     /** Request codes the scanner activity uses for a capture. */
