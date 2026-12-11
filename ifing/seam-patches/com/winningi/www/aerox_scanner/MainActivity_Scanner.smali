@@ -2751,6 +2751,16 @@
     .line 82
     invoke-virtual {v0, v4, p1, v1}, Lf2/b;->C(IIF)V
 
+    # Dactyl fast-lane: AUTO sessions arm the remaining-finger count on the launch config.
+    invoke-static {}, Lcom/dactyl/scanner/DactylSequence;->fastLaneCount()I
+
+    move-result v1
+
+    if-lez v1, :cond_dactyl_fc
+
+    invoke-virtual {v0, v1}, Lf2/b;->L(I)V
+
+    :cond_dactyl_fc
     .line 83
     .line 84
     .line 85
@@ -21949,8 +21959,15 @@
     # Dactyl: report the capture result to the sequencer (request, result, finger slot).
     iget v0, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->d0:I
 
-    invoke-static {p0, p1, p2, v0}, Lcom/dactyl/scanner/DactylSequence;->onResult(Landroid/app/Activity;III)V
+    invoke-static {p0, p1, p2, v0}, Lcom/dactyl/scanner/DactylSequence;->onResult(Landroid/app/Activity;III)Z
 
+    move-result v0
+
+    if-eqz v0, :cond_dactyl_orig
+
+    goto/16 :goto_1
+
+    :cond_dactyl_orig
     .line 2
     .line 3
     .line 4

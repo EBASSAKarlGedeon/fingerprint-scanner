@@ -14,6 +14,9 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 
 /**
  * Walks the ten finger tiles in order, starting the next capture as soon as one print is saved,
@@ -28,6 +31,12 @@ import java.lang.ref.WeakReference;
  * shows the "add" icon, a filled one shows its thumbnail, and the run only ever presses tiles
  * whose picture is still that icon. So a thumb captured by hand makes AUTO start at the index,
  * and fingers done out of order are passed over when the walk reaches them.</p>
+ *
+ * <p>One tile press opens one camera session for every finger still to do (the fast lane):
+ * the press arms the queue of remaining slots, the launch config carries how many fingers
+ * the session should take, and when the session ends each capture is filed under its own
+ * slot by ordinal. Inside the session a label names the finger being captured and SKIP
+ * steps to the next finger without leaving the camera.</p>
  */
 public final class DactylSequence {
 
@@ -84,6 +93,28 @@ public final class DactylSequence {
     /** Tag of the SKIP control added to the finger camera screen during a run. */
     private static final String SKIP_TAG = "dactyl_skip_button";
 
+    /**
+     * Slots an armed session will capture, in order (absolute indexes into {@link #SLOTS});
+     * null while no session is armed. Armed by {@link #launch} just before the tile press,
+     * read by the launch config ({@link #fastLaneCount}) and drained by {@link #saveQueue}.
+     */
+    private static int[] queueSlots;
+
+    /** In-session SKIP tapped: the patched capture dispatcher consumes it between fingers. */
+    private static volatile boolean sessionSkip;
+
+    /** A skip was consumed inside the current session, so unsaved slots stay for a later run. */
+    private static boolean sessionSkipped;
+
+    /** When the pending in-session skip was tapped, for the label poller's fallback. */
+    private static long sessionSkipAt;
+
+    /** Tag of the finger-name label added over the finger camera during a session. */
+    private static final String LABEL_TAG = "dactyl_finger_label";
+
+    /** The queue the label poller is serving; a new session replaces it. */
+    private static int[] labelQueue;
+
     private static WeakReference<Activity> host;
 
     private DactylSequence() {
@@ -132,17 +163,48 @@ public final class DactylSequence {
         refresh();
     }
 
-    /** Called from the seam activity's {@code onActivityResult}. */
-    public static void onResult(Activity activity, int requestCode, int resultCode, int slot) {
+    /**
+     * Called from the seam activity's {@code onActivityResult}. Returns true when the result
+     * has been fully handled here (an armed fast-lane session saved its captures), in which
+     * case the seam's own single-slot save must not run as well.
+     */
+    public static boolean onResult(Activity activity, int requestCode, int resultCode, int slot) {
         if (!running || (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B)) {
-            return;
+            return false;
         }
         if (skipRequested) {
             // The camera screen was closed by SKIP without a capture: leave this finger empty
             // and step the run on, where a plain cancel would stop it.
             skipRequested = false;
+            disarmQueue();
             advance(activity);
-            return;
+            return false;
+        }
+        if (queueSlots != null && resultCode == Activity.RESULT_OK && cameraSeen) {
+            // One camera visit captured the whole queue: file each capture under its own
+            // slot here instead of letting the seam save the last one over the first slot.
+            awaiting = false;
+            int[] queue = queueSlots;
+            int firstUnsaved = saveQueue(activity);
+            boolean skipped = sessionSkipped;
+            disarmQueue();
+            if (firstUnsaved < 0) {
+                index = queue[queue.length - 1];
+                finish();
+            } else if (skipped) {
+                // Fingers were stepped past inside the session: wait at the first slot still
+                // to do, where pressing AUTO captures it by hand.
+                index = queue[firstUnsaved];
+                manual = true;
+                refresh();
+            } else {
+                // The session took fewer fingers than queued (a capture renderer without the
+                // in-session loop): resume the walk at the first finger still to do.
+                index = queue[firstUnsaved];
+                refresh();
+                scheduleLaunch(activity, RELAUNCH_DELAY_MS);
+            }
+            return true;
         }
         boolean wasAwaiting = awaiting;
         awaiting = false;
@@ -153,10 +215,33 @@ public final class DactylSequence {
             if (!wasAwaiting || fromCamera) {
                 stop();
                 refresh();
-                return;
+                return false;
             }
         }
         advance(activity);
+        return false;
+    }
+
+    /**
+     * Called from the seam launch config while a tile press is being turned into a camera
+     * intent: how many fingers the session should take. Zero leaves the single-capture
+     * behaviour untouched (the manual tile taps never arm a queue).
+     */
+    public static int fastLaneCount() {
+        return queueSlots != null ? queueSlots.length : 0;
+    }
+
+    /**
+     * Called from the patched capture dispatcher at the top of every capture event, on the
+     * engine thread: true once per in-session SKIP tap, abandoning the finger in progress.
+     */
+    public static synchronized boolean consumeSessionSkip() {
+        if (!sessionSkip) {
+            return false;
+        }
+        sessionSkip = false;
+        sessionSkipped = true;
+        return true;
     }
 
     /**
@@ -180,6 +265,7 @@ public final class DactylSequence {
             @Override
             public void run() {
                 showSkip(activity);
+                showFingerLabel(activity);
             }
         });
     }
@@ -196,6 +282,31 @@ public final class DactylSequence {
         TextView view = new TextView(activity);
         view.setTag(SKIP_TAG);
         view.setText(skipLabel(activity));
+        stylePill(activity, view);
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (queueSlots != null && queueSlots.length > 1) {
+                    // Fast-lane session: abandon this finger inside the camera. The patched
+                    // capture dispatcher picks the flag up and moves to the next finger.
+                    if (!sessionSkip) {
+                        sessionSkip = true;
+                        sessionSkipAt = System.currentTimeMillis();
+                    }
+                } else {
+                    skipCurrent(activity);
+                }
+            }
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 72));
+        decor.addView(view, params);
+    }
+
+    /** The pill styling shared by the camera overlays. */
+    private static void stylePill(Activity activity, TextView view) {
         view.setTextSize(14f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         view.setGravity(Gravity.CENTER);
@@ -209,17 +320,88 @@ public final class DactylSequence {
         background.setCornerRadius(DactylAutoButton.dp(activity, 14));
         background.setStroke(DactylAutoButton.dp(activity, 1), (text & 0x00ffffff) | (0x59 << 24));
         view.setBackground(background);
-        view.setOnClickListener(new View.OnClickListener() {
+    }
+
+    /**
+     * Add the session label over the finger camera: which finger of the queue is being
+     * captured now. The engine's own guide is drawn for the session's first finger, so the
+     * label is what names each following one; a poller keeps it current as captures land.
+     */
+    private static void showFingerLabel(final Activity activity) {
+        if (!running || !awaiting || launchedFor != index || queueSlots == null
+                || activity.isFinishing() || activity.getWindow() == null) {
+            return;
+        }
+        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+        if (decor.findViewWithTag(LABEL_TAG) == null) {
+            TextView view = new TextView(activity);
+            view.setTag(LABEL_TAG);
+            stylePill(activity, view);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            params.setMargins(0, DactylAutoButton.dp(activity, 72), 0, 0);
+            decor.addView(view, params);
+        }
+        updateLabel(activity);
+        if (labelQueue != queueSlots) {
+            labelQueue = queueSlots;
+            pollLabel(activity, index, queueSlots);
+        }
+    }
+
+    /** Point the session label at the finger being captured now. */
+    private static void updateLabel(Activity activity) {
+        if (queueSlots == null || activity.getWindow() == null) {
+            return;
+        }
+        View label = activity.getWindow().getDecorView().findViewWithTag(LABEL_TAG);
+        if (!(label instanceof TextView)) {
+            return;
+        }
+        int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
+        int slot = queueSlots[position];
+        boolean french = ThemeManager.isFrench(activity);
+        String name = SLOTS[slot][french ? 2 : 1];
+        ((TextView) label).setText((position + 1) + "/" + queueSlots.length + " " + name);
+    }
+
+    /**
+     * Keep the label on the finger being captured. If an in-session skip has not been picked
+     * up after a few seconds (a capture renderer without the fast-lane dispatcher), close the
+     * camera through SKIP's own path instead of sitting on the skipped finger forever.
+     */
+    private static void pollLabel(final Activity activity, final int slot, final int[] queue) {
+        MAIN.postDelayed(new Runnable() {
             @Override
-            public void onClick(View v) {
-                skipCurrent(activity);
+            public void run() {
+                if (!running || !awaiting || launchedFor != slot || queueSlots != queue) {
+                    if (labelQueue == queue) {
+                        labelQueue = null;
+                    }
+                    return;
+                }
+                if (sessionSkip && System.currentTimeMillis() - sessionSkipAt > 4000L) {
+                    sessionSkip = false;
+                    skipCurrent(activity);
+                    if (labelQueue == queue) {
+                        labelQueue = null;
+                    }
+                    return;
+                }
+                updateLabel(activity);
+                pollLabel(activity, slot, queue);
             }
-        });
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 72));
-        decor.addView(view, params);
+        }, 300L);
+    }
+
+    /** The capture ordinal the camera session is on, read off the seam activity. */
+    private static int cameraOrdinal(Activity activity) {
+        try {
+            return findField(activity.getClass(), "y1").getInt(activity);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /** What the SKIP control says. */
@@ -246,6 +428,128 @@ public final class DactylSequence {
         }
         activity.setResult(Activity.RESULT_CANCELED);
         activity.finish();
+    }
+
+    // ---------------------------------------------------------------- fast lane
+
+    /** Forget the armed session and any skip still pending in it. */
+    private static void disarmQueue() {
+        queueSlots = null;
+        sessionSkip = false;
+        sessionSkipped = false;
+        sessionSkipAt = 0L;
+    }
+
+    /**
+     * Arm the session a tile press is about to open: every slot from here on that does not
+     * already hold a print, in capture order. The count goes out with the launch config;
+     * captures come back by session ordinal and {@link #saveQueue} files them by slot.
+     */
+    private static void armQueue(Activity activity, int fromSlot) {
+        int[] slots = new int[SLOTS.length];
+        int count = 0;
+        for (int slot = fromSlot; slot < SLOTS.length; slot++) {
+            if (!holdsPrint(activity, slot)) {
+                slots[count++] = slot;
+            }
+        }
+        queueSlots = count == 0 ? null : Arrays.copyOf(slots, count);
+        sessionSkip = false;
+        sessionSkipped = false;
+        sessionSkipAt = 0L;
+    }
+
+    /**
+     * File a finished session's captures under their slots, mirroring the seam activity's own
+     * single-capture save: the same two file names per finger, the same flags, and the same
+     * "has a print" bit on the record index - once per capture the session actually took (a
+     * skipped finger has no bytes and its tile stays empty). Returns the first queue position
+     * with nothing saved, or -1 when the whole session saved.
+     */
+    private static int saveQueue(Activity activity) {
+        try {
+            Class<?> storeClass = Class.forName("f2.c");
+            Object store = call(null, storeClass, "f", new Class<?>[0]);
+            Object records = fieldValue(activity, "O");
+            String user = (String) fieldValue(activity, "m0");
+            Object bits = fieldValue(activity, "q0");
+            int firstUnsaved = -1;
+            for (int ordinal = 0; ordinal < queueSlots.length; ordinal++) {
+                byte[] jpeg = (byte[]) call(store, storeClass, "y2",
+                        new Class<?>[]{int.class}, ordinal);
+                if (jpeg == null) {
+                    if (firstUnsaved < 0) {
+                        firstUnsaved = ordinal;
+                    }
+                    continue;
+                }
+                int slot1 = queueSlots[ordinal] + 1;
+                try {
+                    saveOne(activity, records, bits, user, slot1, jpeg);
+                } catch (Exception e) {
+                    if (firstUnsaved < 0) {
+                        firstUnsaved = ordinal;
+                    }
+                }
+            }
+            return firstUnsaved;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** The seam activity's own save for one finger, replayed for a session capture. */
+    private static void saveOne(Activity activity, Object records, Object bits, String user,
+                                int slot1, byte[] jpeg) throws Exception {
+        Class<?> hostClass = activity.getClass();
+        Class<?>[] nameSignature = {String.class, int.class, boolean.class};
+        Class<?>[] saveSignature = {String.class, byte[].class, boolean.class, boolean.class};
+        String tag = (String) call(activity, hostClass, "N2", nameSignature, user, slot1, true);
+        call(records, records.getClass(), "g", saveSignature, tag, jpeg, true, true);
+        String tag2 = (String) call(activity, hostClass, "M2", nameSignature, user, slot1, true);
+        call(records, records.getClass(), "g", saveSignature, tag2, jpeg, true, true);
+        int position = slot1 - 1;
+        int state = ((Number) call(bits, bits.getClass(), "c",
+                new Class<?>[]{int.class}, position)).intValue();
+        if (state == 1) {
+            int flags = ((Number) call(bits, bits.getClass(), "h",
+                    new Class<?>[]{int.class}, position)).intValue();
+            call(bits, bits.getClass(), "s", new Class<?>[]{int.class, int.class},
+                    position, flags | 1);
+        }
+    }
+
+    /** A declared field of the target's class or a superclass, made readable. */
+    private static Field findField(Class<?> type, String name) throws NoSuchFieldException {
+        for (Class<?> cursor = type; cursor != null; cursor = cursor.getSuperclass()) {
+            try {
+                Field field = cursor.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException ignored) {
+                // keep walking up the hierarchy
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    private static Object fieldValue(Object target, String name) throws Exception {
+        return findField(target.getClass(), name).get(target);
+    }
+
+    /** Invoke a seam method by name; the seam classes have no typed presence in this tree. */
+    private static Object call(Object target, Class<?> type, String name, Class<?>[] signature,
+                               Object... args) throws Exception {
+        for (Class<?> cursor = type; cursor != null; cursor = cursor.getSuperclass()) {
+            try {
+                Method method = cursor.getDeclaredMethod(name, signature);
+                method.setAccessible(true);
+                return method.invoke(target, args);
+            } catch (NoSuchMethodException ignored) {
+                // keep walking up the hierarchy
+            }
+        }
+        throw new NoSuchMethodException(name);
     }
 
     /** The AUTO control was pressed. */
@@ -284,6 +588,7 @@ public final class DactylSequence {
         scheduledFor = -1;
         cameraSeen = false;
         tileWaits = 0;
+        disarmQueue();
         // Fingers already captured by hand are passed over right away, so the control names the
         // first finger still to do instead of stepping through the finished ones.
         while (index < SLOTS.length && findTile(activity, index) != null
@@ -308,6 +613,7 @@ public final class DactylSequence {
         cameraSeen = false;
         skipRequested = false;
         tileWaits = 0;
+        disarmQueue();
     }
 
     private static void finish() {
@@ -321,6 +627,7 @@ public final class DactylSequence {
         if (!running) {
             return;
         }
+        disarmQueue();
         awaiting = false;
         launchedFor = -1;
         scheduledFor = -1;
@@ -397,8 +704,12 @@ public final class DactylSequence {
             refresh();
             return;
         }
+        // Arm the fast lane before the press: the session this opens takes every finger
+        // still to do from here on, and the captures come back by session ordinal.
+        armQueue(activity, slot);
         boolean clicked = clickThrough(tile);
         if (!clicked) {
+            disarmQueue();
             manual = true;
             refresh();
             return;
@@ -445,6 +756,7 @@ public final class DactylSequence {
                 if (attemptsLeft <= 1) {
                     awaiting = false;
                     launchedFor = -1;
+                    disarmQueue();
                     manual = true;
                     refresh();
                     return;

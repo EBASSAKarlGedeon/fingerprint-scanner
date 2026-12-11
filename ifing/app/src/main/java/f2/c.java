@@ -9,6 +9,7 @@ import e2.S;
 import e2.T;
 import e2.X;
 import e2.Y;
+import e2.m;
 import java.util.Locale;
 
 /* JADX INFO: loaded from: C:\Users\Gedeon\Documents\Coding\fingerprint-scanner\local-only\classes.dex */
@@ -27,6 +28,10 @@ public class c {
     private int k = 0;
     private int[] l = new int[5];
     private final byte[][] m = new byte[3][];
+    // Dactyl fast-lane: captures kept by session ordinal, so a multi-finger session does
+    // not overwrite one slot (o = JPEG exports, p = raw exports, index = capture order).
+    private final byte[][] o = new byte[16][];
+    private final byte[][] p = new byte[16][];
 
     public c() {
         n = this;
@@ -127,6 +132,10 @@ public class c {
         for (int i2 = 0; i2 < 3; i2++) {
             p(i2, null);
         }
+        for (int i3 = 0; i3 < 16; i3++) {
+            w2(null, i3);
+            x2(null, i3);
+        }
     }
 
     public void n(int i) {
@@ -168,5 +177,40 @@ public class c {
     public Intent w(Context context, b bVar) {
         g2.a.b().c();
         return new S().b(context, bVar);
+    }
+
+    public void w2(byte[] bArr, int i) {
+        if (i >= 0 && i < 16) {
+            this.o[i] = bArr;
+        }
+    }
+
+    public void x2(byte[] bArr, int i) {
+        if (i >= 0 && i < 16) {
+            this.p[i] = bArr;
+        }
+    }
+
+    public byte[] y2(int i) {
+        return i >= 0 && i < 16 ? this.o[i] : null;
+    }
+
+    public byte[] z2(int i) {
+        return i >= 0 && i < 16 ? this.p[i] : null;
+    }
+
+    // Fast-lane store entry points called from the seam capture processor: they take the
+    // capture record itself (its l() is the session ordinal) so the seam side needs no
+    // scratch register, which the verifier rejects at those points.
+    public void w3(byte[] bArr, m mVar) {
+        if (mVar != null) {
+            w2(bArr, mVar.l());
+        }
+    }
+
+    public void x3(byte[] bArr, m mVar) {
+        if (mVar != null) {
+            x2(bArr, mVar.l());
+        }
     }
 }
