@@ -369,16 +369,18 @@ public final class DactylSequence {
         if (queueSlots == null || activity.getWindow() == null) {
             return;
         }
+        int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
+        int slot = queueSlots[position];
+        boolean french = ThemeManager.isFrench(activity);
+        // Restore and point the seam guide first: it must come back for every finger even
+        // on a tick where the label pill itself is momentarily detached.
+        updateGuide(activity, slot, french);
         View label = activity.getWindow().getDecorView().findViewWithTag(LABEL_TAG);
         if (!(label instanceof TextView)) {
             return;
         }
-        int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
-        int slot = queueSlots[position];
-        boolean french = ThemeManager.isFrench(activity);
         String name = SLOTS[slot][french ? 2 : 1];
         ((TextView) label).setText((position + 1) + "/" + queueSlots.length + " " + name);
-        updateGuide(activity, slot, french);
     }
 
     /**
@@ -399,6 +401,13 @@ public final class DactylSequence {
         View circle = findById(activity, decor, "imageView_single_finger_guideline_circle");
         if (circle != null) {
             circle.setVisibility(View.VISIBLE);
+        }
+        // The tracking circle that follows the finger: the seam hides the guide group at
+        // each shutter capture and never shows this one again within a session, so put it
+        // back too; the seam repositions it per frame while a finger is detected.
+        View fingerCircle = findById(activity, decor, "imageView_single_finger_circle");
+        if (fingerCircle != null) {
+            fingerCircle.setVisibility(View.VISIBLE);
         }
         View guideName = findById(activity, decor, "textView_single_finger_guide_index");
         if (guideName instanceof TextView) {
