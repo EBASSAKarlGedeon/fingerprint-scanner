@@ -8,10 +8,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -77,6 +80,18 @@ public final class DactylSequence {
     private static final int TILE_WAIT_ATTEMPTS = 12;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private static final String TAG = "DactylCapture";
+
+    /**
+     * How long the camera window may stay untouchable before the capture is treated as
+     * stalled. A normal capture holds the lock for about a second and a half; the limit
+     * leaves room for four times that on a slow device.
+     */
+    private static final long TOUCH_LOCK_LIMIT_MS = 6000L;
+
+    /** How often the stalled-capture safety net checks the camera window's touch flag. */
+    private static final long TOUCH_LOCK_POLL_MS = 250L;
 
     private static boolean running;
     private static boolean complete;
@@ -248,17 +263,23 @@ public final class DactylSequence {
     }
 
     /**
-     * Called from the application lifecycle whenever an activity resumes. While a run is
-     * waiting on the camera, the finger camera screen gets a SKIP control: tapping it abandons
-     * the current finger (its tile stays empty) and steps the run on to the next one, where the
-     * camera's own cancel would stop the whole run. The control exists only for that screen and
-     * only while a run is actually waiting on it.
+     * Called from the application lifecycle whenever an activity resumes. The finger camera
+     * screen gets its stalled-capture touch-lock safety net; while a run is waiting on it, it
+     * also gets a SKIP control: tapping that abandons the current finger (its tile stays empty)
+     * and steps the run on to the next one, where the camera's own cancel would stop the whole
+     * run. The control exists only for that screen and only while a run is actually waiting
+     * on it.
      */
     public static void onCameraResumed(final Activity activity) {
-        if (activity == null || !running || !awaiting || launchedFor != index) {
+        if (activity == null || !isFingerCamera(activity)) {
             return;
         }
-        if (!activity.getClass().getName().endsWith("DactylFingerCameraActivity")) {
+        // The camera screen locks its window for the length of every capture and relies on the
+        // capture result to unlock it again. A capture whose result never arrives leaves the
+        // window untouchable and every control on the screen dead, so the flag is watched on
+        // every session, queued or not.
+        watchTouchLock(activity);
+        if (!running || !awaiting || launchedFor != index) {
             return;
         }
         if (activity.getWindow() == null) {
@@ -271,6 +292,81 @@ public final class DactylSequence {
                 showFingerLabel(activity);
             }
         });
+    }
+
+    /** Called from the application lifecycle whenever an activity leaves the foreground. */
+    public static void onCameraPaused(Activity activity) {
+        if (lockedScreen == activity) {
+            lockedScreen = null;
+        }
+    }
+
+    /** True for the seam's finger camera screen, whatever package it lives in. */
+    private static boolean isFingerCamera(Activity activity) {
+        return activity.getClass().getName().endsWith("DactylFingerCameraActivity");
+    }
+
+    /** The camera screen the stalled-capture safety net is currently watching, or null. */
+    private static Activity lockedScreen;
+
+    /**
+     * Watch the camera window's touch lock. The seam sets
+     * {@link WindowManager.LayoutParams#FLAG_NOT_TOUCHABLE} when a capture starts and clears it
+     * once the capture result has been handled. When the capture worker never delivers a
+     * result, nothing clears the flag and the whole screen stops taking input - Cancel, SKIP
+     * and every other control included. The safety net releases such a lock after the seam's
+     * own timeout would have long passed, using the seam's own "preview free" reset.
+     */
+    private static void watchTouchLock(final Activity activity) {
+        if (lockedScreen == activity) {
+            return;
+        }
+        lockedScreen = activity;
+        pollTouchLock(activity, 0L);
+    }
+
+    /** Re-check the flag every few hundred milliseconds, remembering when it went up. */
+    private static void pollTouchLock(final Activity activity, final long lockedSince) {
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (lockedScreen != activity || activity.isFinishing() || activity.isDestroyed()) {
+                    if (lockedScreen == activity) {
+                        lockedScreen = null;
+                    }
+                    return;
+                }
+                long since = lockedSince;
+                Window window = activity.getWindow();
+                boolean locked = window != null && (window.getAttributes().flags
+                        & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0;
+                if (!locked) {
+                    since = 0L;
+                } else if (since == 0L) {
+                    since = System.currentTimeMillis();
+                } else if (System.currentTimeMillis() - since >= TOUCH_LOCK_LIMIT_MS) {
+                    releaseTouchLock(activity, System.currentTimeMillis() - since);
+                    since = 0L;
+                }
+                pollTouchLock(activity, since);
+            }
+        }, TOUCH_LOCK_POLL_MS);
+    }
+
+    /** Release a capture lock that outlived its capture: preview reset plus the window flag. */
+    private static void releaseTouchLock(Activity activity, long heldMs) {
+        Log.w(TAG, "capture touch lock held for " + heldMs + " ms; releasing it");
+        try {
+            // The same reset the seam runs when a result animation ends: preview no longer
+            // busy, and the window's touch flag cleared through the seam's own v0(false).
+            call(activity, activity.getClass(), "o0", new Class<?>[0]);
+        } catch (Exception e) {
+            Log.w(TAG, "preview reset failed", e);
+        }
+        Window window = activity.getWindow();
+        if (window != null) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        }
     }
 
     /** Add the SKIP control over the finger camera screen, once. */
