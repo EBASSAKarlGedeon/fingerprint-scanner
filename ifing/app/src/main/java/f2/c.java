@@ -33,6 +33,11 @@ public class c {
     private final byte[][] o = new byte[16][];
     private final byte[][] p = new byte[16][];
 
+    // Fast-lane: set when the capture processor stored at least one capture by ordinal in
+    // this session; the seam processor reads it to accept a session that ends by skipping
+    // the remaining fingers. Cleared with the rest of the session state in m().
+    public static boolean dactylStored;
+
     public c() {
         n = this;
     }
@@ -136,6 +141,7 @@ public class c {
             w2(null, i3);
             x2(null, i3);
         }
+        dactylStored = false;
     }
 
     public void n(int i) {
@@ -203,14 +209,16 @@ public class c {
     // capture record itself (its l() is the session ordinal) so the seam side needs no
     // scratch register, which the verifier rejects at those points.
     public void w3(byte[] bArr, m mVar) {
-        if (mVar != null) {
+        if (mVar != null && bArr != null) {
             w2(bArr, mVar.l());
+            dactylStored = true;
         }
     }
 
     public void x3(byte[] bArr, m mVar) {
-        if (mVar != null) {
+        if (mVar != null && bArr != null) {
             x2(bArr, mVar.l());
+            dactylStored = true;
         }
     }
 }
