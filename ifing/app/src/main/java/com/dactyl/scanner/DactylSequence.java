@@ -350,6 +350,20 @@ public final class DactylSequence {
         }
     }
 
+    /** Full guide names per slot (EN, then FR), matching the camera's own guide wording. */
+    private static final String[][] GUIDE_NAMES = {
+            {"Left Thumb Finger", "Pouce gauche"},
+            {"Left Index Finger", "Index gauche"},
+            {"Left Middle Finger", "Majeur gauche"},
+            {"Left Ring Finger", "Annulaire gauche"},
+            {"Left Little Finger", "Auriculaire gauche"},
+            {"Right Thumb Finger", "Pouce droit"},
+            {"Right Index Finger", "Index droit"},
+            {"Right Middle Finger", "Majeur droit"},
+            {"Right Ring Finger", "Annulaire droit"},
+            {"Right Little Finger", "Auriculaire droit"},
+    };
+
     /** Point the session label at the finger being captured now. */
     private static void updateLabel(Activity activity) {
         if (queueSlots == null || activity.getWindow() == null) {
@@ -364,6 +378,86 @@ public final class DactylSequence {
         boolean french = ThemeManager.isFrench(activity);
         String name = SLOTS[slot][french ? 2 : 1];
         ((TextView) label).setText((position + 1) + "/" + queueSlots.length + " " + name);
+        updateGuide(activity, slot, french);
+    }
+
+    /**
+     * Keep the camera's own guide in step with the queue: the seam names and draws the
+     * guide once, for the session's first finger, and hides it at every shutter capture,
+     * so without this the overlay would keep saying the first finger's name and vanish
+     * after each capture. The guide background, its circle and its name are put back on
+     * screen and pointed at the current finger each tick. In French the static camera
+     * texts (which resolve in the phone's language, not the app's) are set in French too,
+     * and the known dynamic notices are translated as they appear.
+     */
+    private static void updateGuide(Activity activity, int slot, boolean french) {
+        View decor = activity.getWindow().getDecorView();
+        View guide = findById(activity, decor, "view_single_finger_guide_background");
+        if (guide != null) {
+            guide.setVisibility(View.VISIBLE);
+        }
+        View circle = findById(activity, decor, "imageView_single_finger_guideline_circle");
+        if (circle != null) {
+            circle.setVisibility(View.VISIBLE);
+        }
+        View guideName = findById(activity, decor, "textView_single_finger_guide_index");
+        if (guideName instanceof TextView) {
+            ((TextView) guideName).setText(GUIDE_NAMES[slot][french ? 1 : 0]);
+            guideName.setVisibility(View.VISIBLE);
+        }
+        if (!french) {
+            return;
+        }
+        setTextById(activity, decor, "textView_cancel_action_bar_2", "Annuler");
+        setTextById(activity, decor, "textView_action_bar_2", "Placez votre doigt sur les guides");
+        setTextById(activity, decor, "textView_grid_for_distance_far", "Loin");
+        setTextById(activity, decor, "textView_grid_for_distance_close", "Près");
+        translateById(activity, decor, "textView_toast");
+        translateById(activity, decor, "textView_toast_ic");
+        translateById(activity, decor, "textView_system_message");
+        translateById(activity, decor, "textView_system_message2");
+        translateById(activity, decor, "textView_system_message_ex");
+    }
+
+    /** Find a view by resource name on the activity's decor view. */
+    private static View findById(Activity activity, View decor, String name) {
+        int id = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        return id != 0 ? decor.findViewById(id) : null;
+    }
+
+    /** Set a TextView's text by resource name, when present. */
+    private static void setTextById(Activity activity, View decor, String name, String text) {
+        View view = findById(activity, decor, name);
+        if (view instanceof TextView && !text.equals(((TextView) view).getText().toString())) {
+            ((TextView) view).setText(text);
+        }
+    }
+
+    /** Swap a known English camera notice for its French text, when that is what shows. */
+    private static void translateById(Activity activity, View decor, String name) {
+        View view = findById(activity, decor, name);
+        if (!(view instanceof TextView)) {
+            return;
+        }
+        TextView textView = (TextView) view;
+        String french;
+        switch (textView.getText().toString()) {
+            case "No fingers detected.":
+                french = "Aucun doigt détecté.";
+                break;
+            case "Please wait…":
+                french = "Veuillez patienter…";
+                break;
+            case "Set your finger to guidelines":
+                french = "Placez votre doigt sur les guides";
+                break;
+            case "Quality Check…":
+                french = "Contrôle qualité…";
+                break;
+            default:
+                return;
+        }
+        textView.setText(french);
     }
 
     /**
