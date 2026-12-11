@@ -453,7 +453,7 @@ public final class DactylSequence {
 
     /** The French text for a known English camera notice, or null when it is not one. */
     private static String frenchNotice(String english) {
-        switch (english) {
+        switch (english.trim()) {
             case "No fingers detected.":
                 return "Aucun doigt détecté.";
             case "Please wait…":
@@ -502,17 +502,12 @@ public final class DactylSequence {
         }
         hookActivity = activity;
         final View decor = activity.getWindow().getDecorView();
-        String[] noticeIds = {
-                "textView_toast", "textView_toast_ic", "textView_toast_msg",
-                "textView_system_message", "textView_system_message2", "textView_system_message_ex",
-                "textView_action_bar_2",
-        };
-        for (String idName : noticeIds) {
-            View view = findById(activity, decor, idName);
-            if (!(view instanceof TextView)) {
-                continue;
-            }
-            final TextView textView = (TextView) view;
+        // Watch every TextView on the camera screen, not a hand-picked id list: the seam
+        // shows its notices from several toast/system views, and which view carries a
+        // given notice is the seam's choice, not ours.
+        final java.util.List<TextView> texts = new java.util.ArrayList<>();
+        collectTextViews(decor, texts);
+        for (final TextView textView : texts) {
             textView.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -541,6 +536,14 @@ public final class DactylSequence {
                 if (queueSlots == null || activity.isFinishing()) {
                     return true;
                 }
+                if (ThemeManager.isFrench(activity)) {
+                    for (TextView textView : texts) {
+                        String french = frenchNotice(textView.getText().toString());
+                        if (french != null) {
+                            textView.setText(french);
+                        }
+                    }
+                }
                 if (guide[0] == null) {
                     guide[0] = findById(activity, decor, "view_single_finger_guide_background");
                     guide[1] = findById(activity, decor, "imageView_single_finger_guideline_circle");
@@ -563,6 +566,19 @@ public final class DactylSequence {
                 return true;
             }
         });
+    }
+
+    /** Collect every TextView under a view, for the notice hooks in {@link #ensureHooks}. */
+    private static void collectTextViews(View view, java.util.List<TextView> out) {
+        if (view instanceof TextView) {
+            out.add((TextView) view);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectTextViews(group.getChildAt(i), out);
+            }
+        }
     }
 
     /**
