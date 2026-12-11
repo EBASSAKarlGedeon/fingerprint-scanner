@@ -6,9 +6,12 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -376,7 +379,9 @@ public final class DactylSequence {
         int slot = queueSlots[position];
         boolean french = ThemeManager.isFrench(activity);
         // Restore and point the seam guide first: it must come back for every finger even
-        // on a tick where the label pill itself is momentarily detached.
+        // on a tick where the label pill itself is momentarily detached. The frame hooks
+        // keep the guide and the French notices in place between ticks.
+        ensureHooks(activity);
         updateGuide(activity, slot, french);
         View label = activity.getWindow().getDecorView().findViewWithTag(LABEL_TAG);
         if (!(label instanceof TextView)) {
@@ -446,6 +451,26 @@ public final class DactylSequence {
         }
     }
 
+    /** The French text for a known English camera notice, or null when it is not one. */
+    private static String frenchNotice(String english) {
+        switch (english) {
+            case "No fingers detected.":
+                return "Aucun doigt détecté.";
+            case "Please wait…":
+                return "Veuillez patienter…";
+            case "Set your finger to guidelines":
+                return "Placez votre doigt sur les guides";
+            case "Quality Check…":
+                return "Contrôle qualité…";
+            case "Too far.":
+                return "Trop loin.";
+            case "Too close.":
+                return "Trop près.";
+            default:
+                return null;
+        }
+    }
+
     /** Swap a known English camera notice for its French text, when that is what shows. */
     private static void translateById(Activity activity, View decor, String name) {
         View view = findById(activity, decor, name);
@@ -453,30 +478,91 @@ public final class DactylSequence {
             return;
         }
         TextView textView = (TextView) view;
-        String french;
-        switch (textView.getText().toString()) {
-            case "No fingers detected.":
-                french = "Aucun doigt détecté.";
-                break;
-            case "Please wait…":
-                french = "Veuillez patienter…";
-                break;
-            case "Set your finger to guidelines":
-                french = "Placez votre doigt sur les guides";
-                break;
-            case "Quality Check…":
-                french = "Contrôle qualité…";
-                break;
-            case "Too far.":
-                french = "Trop loin.";
-                break;
-            case "Too close.":
-                french = "Trop près.";
-                break;
-            default:
-                return;
+        String french = frenchNotice(textView.getText().toString());
+        if (french != null) {
+            textView.setText(french);
         }
-        textView.setText(french);
+    }
+
+    /** The camera activity the frame hooks below are attached to, or null between sessions. */
+    private static Activity hookActivity;
+
+    /**
+     * Attach hooks that win the race against the seam's per-frame updaters. The seam camera
+     * rewrites its title/notice texts and toggles guide visibility on every frame, so a
+     * 300 ms poll mostly loses: the English text (or a hidden overlay) is back within a
+     * frame of every correction. A {@link TextWatcher} instead fires inside the seam's own
+     * setText call, before the frame draws, and a pre-draw listener runs after the seam's
+     * per-frame visibility changes but before drawing - both correct the frame that is
+     * about to be shown. Attached once per camera activity, only for a queued session.
+     */
+    private static void ensureHooks(final Activity activity) {
+        if (hookActivity == activity || activity.getWindow() == null) {
+            return;
+        }
+        hookActivity = activity;
+        final View decor = activity.getWindow().getDecorView();
+        String[] noticeIds = {
+                "textView_toast", "textView_toast_ic", "textView_toast_msg",
+                "textView_system_message", "textView_system_message2", "textView_system_message_ex",
+                "textView_action_bar_2",
+        };
+        for (String idName : noticeIds) {
+            View view = findById(activity, decor, idName);
+            if (!(view instanceof TextView)) {
+                continue;
+            }
+            final TextView textView = (TextView) view;
+            textView.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    if (!ThemeManager.isFrench(activity)) {
+                        return;
+                    }
+                    String french = frenchNotice(s.toString());
+                    if (french != null) {
+                        textView.setText(french);
+                    }
+                }
+            });
+        }
+        final View[] guide = new View[4];
+        decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (queueSlots == null || activity.isFinishing()) {
+                    return true;
+                }
+                if (guide[0] == null) {
+                    guide[0] = findById(activity, decor, "view_single_finger_guide_background");
+                    guide[1] = findById(activity, decor, "imageView_single_finger_guideline_circle");
+                    guide[2] = findById(activity, decor, "imageView_single_finger_circle");
+                    guide[3] = findById(activity, decor, "textView_single_finger_guide_index");
+                }
+                for (int i = 0; i < 3; i++) {
+                    if (guide[i] != null && guide[i].getVisibility() != View.VISIBLE) {
+                        guide[i].setVisibility(View.VISIBLE);
+                    }
+                }
+                if (guide[3] instanceof TextView) {
+                    int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
+                    String want = GUIDE_NAMES[queueSlots[position]][ThemeManager.isFrench(activity) ? 1 : 0];
+                    TextView name = (TextView) guide[3];
+                    if (!want.equals(name.getText().toString())) {
+                        name.setText(want);
+                    }
+                }
+                return true;
+            }
+        });
     }
 
     /**
