@@ -426,6 +426,7 @@ public final class DactylSequence {
         setTextById(activity, decor, "textView_grid_for_distance_close", "Près");
         translateById(activity, decor, "textView_toast");
         translateById(activity, decor, "textView_toast_ic");
+        translateById(activity, decor, "textView_toast_msg");
         translateById(activity, decor, "textView_system_message");
         translateById(activity, decor, "textView_system_message2");
         translateById(activity, decor, "textView_system_message_ex");
