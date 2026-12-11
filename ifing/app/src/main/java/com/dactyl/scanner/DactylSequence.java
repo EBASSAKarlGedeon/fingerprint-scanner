@@ -339,8 +339,11 @@ public final class DactylSequence {
             stylePill(activity, view);
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            params.setMargins(0, DactylAutoButton.dp(activity, 72), 0, 0);
+            // Bottom centre, stacked above the SKIP pill: the top of the screen carries
+            // the seam's quality circles (and the guide name sits inside the guide frame),
+            // so a top pill would cover one or the other. The area above SKIP is empty.
+            params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 128));
             decor.addView(view, params);
         }
         updateLabel(activity);
