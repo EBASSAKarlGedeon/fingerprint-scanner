@@ -577,7 +577,7 @@ public final class DactylSequence {
                     }
                     continue;
                 }
-                int slot1 = queueSlots[ordinal] + 1;
+                int slot1 = seamSlot(queueSlots[ordinal]);
                 try {
                     saveOne(activity, records, bits, user, slot1, jpeg);
                 } catch (Exception e) {
@@ -590,6 +590,16 @@ public final class DactylSequence {
         } catch (Exception e) {
             return 0;
         }
+    }
+
+    /**
+     * The seam's slot code for a {@link #SLOTS} index. The seam numbers the right hand first
+     * (1 = right thumb through 5 = right little, 6 = left thumb through 10 = left little, as
+     * its finger-name table shows) while SLOTS walks the left hand first, so the code is not
+     * index + 1: filing by index + 1 puts every left print on the right tile and vice versa.
+     */
+    private static int seamSlot(int slotIndex) {
+        return slotIndex < 5 ? slotIndex + 6 : slotIndex - 4;
     }
 
     /** The seam activity's own save for one finger, replayed for a session capture. */
