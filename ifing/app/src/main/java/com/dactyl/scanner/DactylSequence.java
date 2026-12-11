@@ -466,6 +466,12 @@ public final class DactylSequence {
             case "Quality Check…":
                 french = "Contrôle qualité…";
                 break;
+            case "Too far.":
+                french = "Trop loin.";
+                break;
+            case "Too close.":
+                french = "Trop près.";
+                break;
             default:
                 return;
         }
