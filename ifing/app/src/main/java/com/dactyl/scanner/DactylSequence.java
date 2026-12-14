@@ -93,6 +93,12 @@ public final class DactylSequence {
     /** How often the stalled-capture safety net checks the camera window's touch flag. */
     private static final long TOUCH_LOCK_POLL_MS = 250L;
 
+    /**
+     * How often a held lock is reported while it is still within its limit, so a capture in
+     * progress is distinguishable from an idle screen in the log without any lag.
+     */
+    private static final long TOUCH_LOCK_REPORT_MS = 1000L;
+
     private static boolean running;
     private static boolean complete;
     private static boolean manual;
@@ -338,15 +344,26 @@ public final class DactylSequence {
                 }
                 long since = lockedSince;
                 Window window = activity.getWindow();
-                boolean locked = window != null && (window.getAttributes().flags
-                        & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0;
+                int flags = window == null ? 0 : window.getAttributes().flags;
+                boolean locked = (flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0;
+                long now = System.currentTimeMillis();
                 if (!locked) {
+                    if (since != 0L) {
+                        // A capture result arrived and the seam cleared the lock on its own.
+                        Log.i(TAG, "capture touch lock released by the seam after "
+                                + (now - since) + " ms");
+                    }
                     since = 0L;
                 } else if (since == 0L) {
-                    since = System.currentTimeMillis();
-                } else if (System.currentTimeMillis() - since >= TOUCH_LOCK_LIMIT_MS) {
-                    releaseTouchLock(activity, System.currentTimeMillis() - since);
+                    since = now;
+                    Log.i(TAG, "capture touch lock taken, flags 0x" + Integer.toHexString(flags)
+                            + "; releasing it after " + TOUCH_LOCK_LIMIT_MS + " ms without a result");
+                } else if (now - since >= TOUCH_LOCK_LIMIT_MS) {
+                    releaseTouchLock(activity, now - since);
                     since = 0L;
+                } else if ((now - since) / TOUCH_LOCK_REPORT_MS
+                        != (now - TOUCH_LOCK_POLL_MS - since) / TOUCH_LOCK_REPORT_MS) {
+                    Log.i(TAG, "capture still locked after " + (now - since) + " ms");
                 }
                 pollTouchLock(activity, since);
             }
@@ -356,17 +373,32 @@ public final class DactylSequence {
     /** Release a capture lock that outlived its capture: preview reset plus the window flag. */
     private static void releaseTouchLock(Activity activity, long heldMs) {
         Log.w(TAG, "capture touch lock held for " + heldMs + " ms; releasing it");
+        // What the reset did has to be readable afterwards: a preview left marked busy is the
+        // other half of a stalled capture, and the flag alone does not show it. o0() only
+        // resets when the seam's own busy counter is 1, so report the counter, not a guess.
         try {
+            Field counter = activity.getClass().getDeclaredField("D");
+            counter.setAccessible(true);
+            int busy = counter.getInt(activity);
             // The same reset the seam runs when a result animation ends: preview no longer
             // busy, and the window's touch flag cleared through the seam's own v0(false).
-            call(activity, activity.getClass(), "o0", new Class<?>[0]);
+            call(activity, activity.getClass(), "o0", new Class<?>[0], new Object[0]);
+            Log.i(TAG, "preview reset o0() ran with busy counter " + busy
+                    + "; it only resets at 1, the flag below does the rest");
         } catch (Exception e) {
             Log.w(TAG, "preview reset failed", e);
         }
         Window window = activity.getWindow();
-        if (window != null) {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        if (window == null) {
+            Log.w(TAG, "no window to clear; the activity is gone");
+            return;
         }
+        int before = window.getAttributes().flags;
+        window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        int after = window.getAttributes().flags;
+        Log.i(TAG, "window flags 0x" + Integer.toHexString(before) + " -> 0x"
+                + Integer.toHexString(after) + (after == before
+                ? " (unchanged: the seam had already cleared it)" : ""));
     }
 
     /** Add the SKIP control over the finger camera screen, once. */
