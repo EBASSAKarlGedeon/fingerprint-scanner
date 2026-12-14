@@ -229,7 +229,7 @@
     return-void
 .end method
 
-.method private a()I
+.method private a_sub()I
     .locals 38
 
     .line 1
@@ -2710,6 +2710,41 @@
     return v11
 .end method
 
+# Dactyl l10n-queue: the verification result the last capture reported. A plain getter,
+# so a check never changes what this instance remembers about the capture.
+.method protected a0()I
+    .locals 1
+
+    iget v0, p0, Le2/f;->e:Z
+
+    return v0
+.end method
+
+# Dactyl l10n-queue: the capture path's entry point. a_sub() is the pristine a() above;
+# its result is stored as a real boolean so the guard in d(I) can tell a verification
+# verdict apart from the capture ordinal d() publishes.
+.method private a()I
+    .locals 1
+
+    invoke-direct {p0}, Le2/f;->a_sub()I
+
+    move-result v0
+
+    # Dactyl l10n-queue: only a verified print may be enrolled. When verification fails the
+    # capture is still published below, by its session ordinal, and stored as a template
+    # nothing checked: that is how an enrollment ended up holding one unchecked print. It
+    # also resets the session record list, which stops this capture counting toward an
+    # enrollment that is already finished.
+    if-nez v0, :cond_dactyl_store
+
+    return v0
+
+    :cond_dactyl_store
+    iput v0, p0, Le2/f;->e:Z
+
+    return v0
+.end method
+
 .method static synthetic b(Le2/f;)Le2/F;
     .locals 0
 
@@ -2721,7 +2756,7 @@
     return-object p0
 .end method
 
-.method private d(I)V
+.method private d_sub(I)V
     .locals 20
 
     .line 1
@@ -3076,6 +3111,32 @@
     .line 154
     .line 155
     .line 156
+    return-void
+.end method
+
+# Dactyl l10n-queue: report a capture only when it was verified. d_sub() is the pristine
+# d(I) above: it publishes the capture by its session ordinal and returns. That ordinal is
+# not a verification result - under the ordinal store the capture path never runs a()
+# against a template, and the record the result transaction later reads only carries the
+# last capture's view. Passing it on closes the enrollment as a success with one print.
+# a_sub() runs the same verification a() would and leaves this instance's record alone, so
+# one helper call reads the verification result without another capture.
+.method private d(I)V
+    .locals 3
+
+    invoke-direct {p0, p1}, Le2/f;->d_sub(I)V
+
+    const/4 v1, 0x0
+
+    if-ge v1, p1, :cond_dactyl_guard_done
+
+    invoke-direct {p0}, Le2/f;->a_sub()I
+
+    move-result v2
+
+    iput v2, p0, Le2/f;->e:Z
+
+    :cond_dactyl_guard_done
     return-void
 .end method
 
