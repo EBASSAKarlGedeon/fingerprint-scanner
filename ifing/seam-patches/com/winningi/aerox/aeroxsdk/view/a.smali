@@ -2069,6 +2069,20 @@
     .line 77
     iput v0, p0, Lcom/winningi/aerox/aeroxsdk/view/a;->x1:I
 
+    # Dactyl fast-lane: an AUTO session carries how many fingers it should take in
+    # the launch config (b.n()); the activity field only took that count on the
+    # sign path, which this app never uses, so take the larger of the two here.
+    # Manual launches carry 0 and keep their single capture.
+    invoke-virtual {p1}, Lf2/b;->n()I
+
+    move-result v1
+
+    invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
+
+    move-result v0
+
+    iput v0, p0, Lcom/winningi/aerox/aeroxsdk/view/a;->x1:I
+
     .line 78
     .line 79
     const/4 v0, 0x0

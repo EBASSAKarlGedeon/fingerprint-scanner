@@ -71,6 +71,8 @@ public class DactylApp extends Application {
 
         @Override
         public void onActivityPaused(Activity activity) {
+            // The camera screen left the foreground: its touch-lock watch is done.
+            DactylSequence.onCameraPaused(activity);
         }
 
         @Override
