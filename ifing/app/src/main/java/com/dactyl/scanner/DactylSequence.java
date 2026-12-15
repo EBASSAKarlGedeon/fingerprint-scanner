@@ -1,6 +1,9 @@
 package com.dactyl.scanner;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -291,6 +294,7 @@ public final class DactylSequence {
         if (activity.getWindow() == null) {
             return;
         }
+        installLeaveGuard(activity);
         activity.getWindow().getDecorView().post(new Runnable() {
             @Override
             public void run() {
@@ -530,9 +534,14 @@ public final class DactylSequence {
      */
     private static void updateGuide(Activity activity, int slot, boolean french) {
         View decor = activity.getWindow().getDecorView();
+        // The guide is laid out for one hand and mirrored for the other by the seam; point
+        // it at the hand of the finger being captured now, not the one the session started
+        // with. See guideSide.
+        float side = guideSide(slot);
         View guide = findById(activity, decor, "view_single_finger_guide_background");
         if (guide != null) {
             guide.setVisibility(View.VISIBLE);
+            setRotationY(guide, side);
         }
         View circle = findById(activity, decor, "imageView_single_finger_guideline_circle");
         if (circle != null) {
@@ -552,6 +561,7 @@ public final class DactylSequence {
         if (guideName instanceof TextView) {
             ((TextView) guideName).setText(GUIDE_NAMES[slot][french ? 1 : 0]);
             guideName.setVisibility(View.VISIBLE);
+            setRotationY(guideName, side);
         }
         if (!french) {
             return;
@@ -579,6 +589,23 @@ public final class DactylSequence {
         View view = findById(activity, decor, name);
         if (view instanceof TextView && !text.equals(((TextView) view).getText().toString())) {
             ((TextView) view).setText(text);
+        }
+    }
+
+    /**
+     * The seam's mirror angle for a finger of the {@link #SLOTS} hand at this index. The
+     * seam lays the guide out for the right hand and mirrors it with {@code rotationY 180}
+     * for any finger index past its first five, which is its code for the left hand; the
+     * SLOTS array walks the left hand first, so the left five slots mirror.
+     */
+    private static float guideSide(int slot) {
+        return slot < 5 ? 180f : 0f;
+    }
+
+    /** Set a view's horizontal mirror, when it differs from the wanted angle. */
+    private static void setRotationY(View view, float rotationY) {
+        if (view != null && view.getRotationY() != rotationY) {
+            view.setRotationY(rotationY);
         }
     }
 
@@ -680,6 +707,13 @@ public final class DactylSequence {
                     guide[1] = findById(activity, decor, "imageView_single_finger_guideline_circle");
                     guide[3] = findById(activity, decor, "textView_single_finger_guide_index");
                 }
+                int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
+                // The seam redraws the guide for the hand its session opened on; correct the
+                // side to the finger being captured now, after the seam's own per-frame pass
+                // and before this frame draws.
+                float side = guideSide(queueSlots[position]);
+                setRotationY(guide[0], side);
+                setRotationY(guide[3], side);
                 // Restore the guide background, and the idle ellipse only while no finger is
                 // on the sensor: with a finger down the seam hides the ellipse and shows its
                 // tracking overlay instead, and forcing it back showed both at once. The
@@ -694,7 +728,6 @@ public final class DactylSequence {
                     }
                 }
                 if (guide[3] instanceof TextView) {
-                    int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
                     String want = GUIDE_NAMES[queueSlots[position]][ThemeManager.isFrench(activity) ? 1 : 0];
                     TextView name = (TextView) guide[3];
                     if (!want.equals(name.getText().toString())) {
@@ -788,11 +821,134 @@ public final class DactylSequence {
         int id = activity.getResources().getIdentifier(
                 "textView_cancel_action_bar_2", "id", activity.getPackageName());
         View cancel = id == 0 ? null : activity.findViewById(id);
-        if (cancel != null && cancel.performClick()) {
-            return;
+        bypassLeaveGuard = true;
+        try {
+            if (cancel != null && cancel.performClick()) {
+                return;
+            }
+        } finally {
+            bypassLeaveGuard = false;
         }
         activity.setResult(Activity.RESULT_CANCELED);
         activity.finish();
+    }
+
+    // ------------------------------------------------------------ leaving the camera
+
+    /** The camera screen whose leave controls this guard has taken over, or null. */
+    private static WeakReference<Activity> leaveGuard;
+
+    /** Set while SKIP's fallback closes the camera, so the guard does not ask first. */
+    private static boolean bypassLeaveGuard;
+
+    /** The leave confirmation on screen, if any. */
+    private static AlertDialog leaveDialog;
+
+    /**
+     * Ask before leaving the camera once this session has a capture worth keeping. The
+     * camera's Cancel and the system back gesture both close the whole screen, and a queued
+     * session only files its captures when it ends: stepping out in the middle throws away
+     * every print the session has taken so far without a word. Both controls therefore ask
+     * first; with no capture yet there is nothing to lose and they close straight away.
+     */
+    private static void installLeaveGuard(final Activity activity) {
+        if (leaveGuard != null && leaveGuard.get() == activity) {
+            return;
+        }
+        leaveGuard = new WeakReference<>(activity);
+        final View decor = activity.getWindow().getDecorView();
+        View cancel = findById(activity, decor, "textView_cancel_action_bar_2");
+        if (cancel != null) {
+            cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (bypassLeaveGuard || !leavingLosesCaptures(activity)) {
+                        leaveCamera(activity);
+                    } else {
+                        showLeaveDialog(activity);
+                    }
+                }
+            });
+        }
+        // Back reaches the camera through AndroidX, not the platform dispatcher: the camera
+        // extends ComponentActivity, whose OnBackPressedDispatcher turns both the key and the
+        // predictive-back gesture into a callback (the seam adds its own in onCreate). The
+        // dispatcher runs the most recently added callback first, so registering at resume
+        // puts this guard in front of the seam's plain exit. Its callback class is kept under
+        // its R8-renamed name, androidx.activity.m; b() is handleOnBackPressed.
+        try {
+            androidx.activity.ComponentActivity component = (androidx.activity.ComponentActivity) activity;
+            component.c().b(component, new androidx.activity.m(true) {
+                @Override
+                public void b() {
+                    if (leaveDialog != null && leaveDialog.isShowing()) {
+                        leaveDialog.dismiss();
+                    } else if (leavingLosesCaptures(activity)) {
+                        showLeaveDialog(activity);
+                    } else {
+                        leaveCamera(activity);
+                    }
+                }
+            });
+        } catch (RuntimeException e) {
+            Log.w(TAG, "back gesture guard could not be registered", e);
+        }
+    }
+
+    /** True when closing the camera now would throw away captures this session took. */
+    private static boolean leavingLosesCaptures(Activity activity) {
+        return running && awaiting && launchedFor == index && cameraOrdinal(activity) >= 1;
+    }
+
+    /** Ask whether to leave, saying what leaving costs. */
+    private static void showLeaveDialog(final Activity activity) {
+        if (activity.isFinishing() || activity.isDestroyed()
+                || (leaveDialog != null && leaveDialog.isShowing())) {
+            return;
+        }
+        boolean french = ThemeManager.isFrench(activity);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(french ? "Quitter le mode Auto ?" : "Leave Auto mode?")
+                .setMessage(french ? "Êtes-vous sûr ? Vos données seront perdues."
+                        : "Are you sure? Your data will be lost.")
+                .setPositiveButton(french ? "Quitter" : "Leave",
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                leaveCamera(activity);
+                            }
+                        })
+                .setNegativeButton(french ? "Rester" : "Stay", null)
+                .create();
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                if (leaveDialog == dialog) {
+                    leaveDialog = null;
+                }
+            }
+        });
+        leaveDialog = dialog;
+        dialog.show();
+    }
+
+    /**
+     * Close the camera the way its own Cancel does, without asking: mark the cancel, hand
+     * the caller its {@code result_cancel}, and run the camera's own teardown. This is the
+     * seam's no-dialog branch; going around it left the camera's cleanup undone.
+     */
+    private static void leaveCamera(Activity activity) {
+        try {
+            findField(activity.getClass(), "K1").setBoolean(activity, true);
+            Intent intent = new Intent();
+            intent.setAction("result_cancel");
+            activity.setResult(Activity.RESULT_CANCELED, intent);
+            call(activity, activity.getClass(), "Z0", new Class<?>[0]);
+        } catch (Exception e) {
+            Log.w(TAG, "camera exit failed; finishing directly", e);
+            activity.setResult(Activity.RESULT_CANCELED);
+            activity.finish();
+        }
     }
 
     // ---------------------------------------------------------------- fast lane
