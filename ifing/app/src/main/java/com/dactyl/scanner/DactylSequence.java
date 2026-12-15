@@ -536,7 +536,12 @@ public final class DactylSequence {
         }
         View circle = findById(activity, decor, "imageView_single_finger_guideline_circle");
         if (circle != null) {
-            circle.setVisibility(View.VISIBLE);
+            // The idle ellipse belongs to "no finger on the sensor": the seam's per-frame
+            // runnable (AeroxFingerCameraActivity$c.run) shows it for quality -1 and hides it
+            // as soon as the engine tracks a finger. Restoring it unconditionally put it back
+            // ~16 ms after every hide, so it sat on screen together with the tracking overlay.
+            // Restore it only while the seam reports no finger.
+            circle.setVisibility(fingerDetected(activity, decor) ? View.INVISIBLE : View.VISIBLE);
         }
         // The tracking circle that follows the finger (imageView_single_finger_circle) is
         // deliberately NOT touched here: the seam shows it only while a finger is detected
@@ -675,12 +680,17 @@ public final class DactylSequence {
                     guide[1] = findById(activity, decor, "imageView_single_finger_guideline_circle");
                     guide[3] = findById(activity, decor, "textView_single_finger_guide_index");
                 }
-                // Only the guide background and its guideline circle are restored here.
-                // The finger-tracking circle is left to the seam, which shows it only
-                // while a finger is detected and hides it at idle and on lift.
-                for (int i = 0; i < 2; i++) {
-                    if (guide[i] != null && guide[i].getVisibility() != View.VISIBLE) {
-                        guide[i].setVisibility(View.VISIBLE);
+                // Restore the guide background, and the idle ellipse only while no finger is
+                // on the sensor: with a finger down the seam hides the ellipse and shows its
+                // tracking overlay instead, and forcing it back showed both at once. The
+                // finger-tracking circle is left to the seam entirely.
+                if (guide[0] != null && guide[0].getVisibility() != View.VISIBLE) {
+                    guide[0].setVisibility(View.VISIBLE);
+                }
+                if (guide[1] != null) {
+                    int hideEllipse = fingerDetected(activity, decor) ? View.INVISIBLE : View.VISIBLE;
+                    if (guide[1].getVisibility() != hideEllipse) {
+                        guide[1].setVisibility(hideEllipse);
                     }
                 }
                 if (guide[3] instanceof TextView) {
@@ -694,6 +704,18 @@ public final class DactylSequence {
                 return true;
             }
         });
+    }
+
+    /**
+     * True while the seam reports a finger on the sensor. The seam's per-frame runnable
+     * ({@code AeroxFingerCameraActivity$c.run}) hides the dashed idle ellipse and shows this
+     * overlay {@code imageView_single_finger_guideline} in the very same pass for every
+     * detection quality except -1 (no finger), so the overlay's visibility is the seam's own
+     * verdict and the only state the two guides need to agree on.
+     */
+    private static boolean fingerDetected(Activity activity, View decor) {
+        View overlay = findById(activity, decor, "imageView_single_finger_guideline");
+        return overlay != null && overlay.getVisibility() == View.VISIBLE;
     }
 
     /** Collect every TextView under a view, for the notice hooks in {@link #ensureHooks}. */
