@@ -326,6 +326,106 @@
 
     .line 4
     .line 5
+    # Dactyl fast-lane: an in-session SKIP abandons the finger being captured.
+    # Checked on every frame before anything else: step the session ordinal to
+    # the next finger, or finalize the session when the last one is skipped
+    # (mirrors the L$g$c finalize: build the capture processor from the session
+    # fields and run it, which stores every capture by ordinal and closes).
+    invoke-static {}, Lcom/dactyl/scanner/DactylSequence;->consumeSessionSkip()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_dactyl_fl
+
+    iget-object v2, v0, Le2/L$d;->p:Le2/L;
+
+    invoke-static {v2}, Le2/L;->p0(Le2/L;)Lcom/winningi/aerox/aeroxsdk/view/AeroxFingerCameraActivity;
+
+    move-result-object v2
+
+    invoke-virtual {v2}, Lcom/winningi/aerox/aeroxsdk/view/a;->x1()I
+
+    move-result v3
+
+    const/4 v4, 0x1
+
+    add-int/2addr v3, v4
+
+    invoke-virtual {v2, v3}, Lcom/winningi/aerox/aeroxsdk/view/a;->p0(I)V
+
+    invoke-virtual {v2}, Lcom/winningi/aerox/aeroxsdk/view/a;->x1()I
+
+    move-result v3
+
+    iget-object v2, v0, Le2/L$d;->p:Le2/L;
+
+    iget v4, v2, Le2/F;->S0:I
+
+    if-ge v3, v4, :cond_dactyl_finf
+
+    return-void
+
+    :cond_dactyl_finf
+    iget-object v2, v0, Le2/L$d;->p:Le2/L;
+
+    iget-object v2, v2, Le2/F;->n:Le2/X;
+
+    invoke-virtual {v2}, Le2/X;->v()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_dactyl_niso
+
+    new-instance v2, Le2/f;
+
+    iget-object v3, v0, Le2/L$d;->p:Le2/L;
+
+    invoke-static {v3}, Le2/L;->p0(Le2/L;)Lcom/winningi/aerox/aeroxsdk/view/AeroxFingerCameraActivity;
+
+    move-result-object v3
+
+    iget-object v4, v0, Le2/L$d;->p:Le2/L;
+
+    iget v5, v4, Le2/F;->r:I
+
+    iget-object v6, v4, Le2/F;->w:[B
+
+    iget-object v7, v4, Le2/F;->x:Ljava/lang/String;
+
+    iget-object v8, v4, Le2/F;->y:[B
+
+    iget-object v9, v4, Le2/F;->C:Ljava/util/ArrayList;
+
+    invoke-direct/range {v2 .. v9}, Le2/f;-><init>(Landroid/content/Context;Ljava/lang/Object;I[BLjava/lang/String;[BLjava/util/ArrayList;)V
+
+    invoke-virtual {v2}, Le2/f;->h()V
+
+    return-void
+
+    :cond_dactyl_niso
+    new-instance v2, Le2/f;
+
+    iget-object v3, v0, Le2/L$d;->p:Le2/L;
+
+    invoke-static {v3}, Le2/L;->p0(Le2/L;)Lcom/winningi/aerox/aeroxsdk/view/AeroxFingerCameraActivity;
+
+    move-result-object v3
+
+    iget-object v4, v0, Le2/L$d;->p:Le2/L;
+
+    iget v5, v4, Le2/F;->r:I
+
+    iget-object v6, v4, Le2/F;->v:[J
+
+    iget-object v7, v4, Le2/F;->C:Ljava/util/ArrayList;
+
+    invoke-direct/range {v2 .. v7}, Le2/f;-><init>(Landroid/content/Context;Ljava/lang/Object;I[JLjava/util/ArrayList;)V
+
+    invoke-virtual {v2}, Le2/f;->h()V
+
+    return-void
+
+    :cond_dactyl_fl
     iget-object v2, v0, Le2/L$d;->p:Le2/L;
 
     .line 6

@@ -1,19 +1,31 @@
 package com.dactyl.scanner;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 
 /**
  * Walks the ten finger tiles in order, starting the next capture as soon as one print is saved,
@@ -28,21 +40,27 @@ import java.lang.ref.WeakReference;
  * shows the "add" icon, a filled one shows its thumbnail, and the run only ever presses tiles
  * whose picture is still that icon. So a thumb captured by hand makes AUTO start at the index,
  * and fingers done out of order are passed over when the walk reaches them.</p>
+ *
+ * <p>One tile press opens one camera session for every finger still to do (the fast lane):
+ * the press arms the queue of remaining slots, the launch config carries how many fingers
+ * the session should take, and when the session ends each capture is filed under its own
+ * slot by ordinal. Inside the session a label names the finger being captured and SKIP
+ * steps to the next finger without leaving the camera.</p>
  */
 public final class DactylSequence {
 
     /** Tile buttons in capture order, with the short names the control shows (EN, then FR). */
     private static final String[][] SLOTS = {
-            {"button_left_thumb_finger", "L thumb", "L pouce"},
-            {"button_left_index_finger", "L index", "L index"},
-            {"button_left_middle_finger", "L middle", "L majeur"},
-            {"button_left_ring_finger", "L ring", "L annulaire"},
-            {"button_left_little_finger", "L little", "L auriculaire"},
-            {"button_right_thumb_finger", "R thumb", "R pouce"},
-            {"button_right_index_finger", "R index", "R index"},
-            {"button_right_middle_finger", "R middle", "R majeur"},
-            {"button_right_ring_finger", "R ring", "R annulaire"},
-            {"button_right_little_finger", "R little", "R auriculaire"},
+            {"button_left_thumb_finger", "L thumb", "G pouce"},
+            {"button_left_index_finger", "L index", "G index"},
+            {"button_left_middle_finger", "L middle", "G majeur"},
+            {"button_left_ring_finger", "L ring", "G annulaire"},
+            {"button_left_little_finger", "L little", "G auriculaire"},
+            {"button_right_thumb_finger", "R thumb", "D pouce"},
+            {"button_right_index_finger", "R index", "D index"},
+            {"button_right_middle_finger", "R middle", "D majeur"},
+            {"button_right_ring_finger", "R ring", "D annulaire"},
+            {"button_right_little_finger", "R little", "D auriculaire"},
     };
 
     /** Request codes the scanner activity uses for a capture. */
@@ -66,6 +84,24 @@ public final class DactylSequence {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    private static final String TAG = "DactylCapture";
+
+    /**
+     * How long the camera window may stay untouchable before the capture is treated as
+     * stalled. A normal capture holds the lock for about a second and a half; the limit
+     * leaves room for four times that on a slow device.
+     */
+    private static final long TOUCH_LOCK_LIMIT_MS = 6000L;
+
+    /** How often the stalled-capture safety net checks the camera window's touch flag. */
+    private static final long TOUCH_LOCK_POLL_MS = 250L;
+
+    /**
+     * How often a held lock is reported while it is still within its limit, so a capture in
+     * progress is distinguishable from an idle screen in the log without any lag.
+     */
+    private static final long TOUCH_LOCK_REPORT_MS = 1000L;
+
     private static boolean running;
     private static boolean complete;
     private static boolean manual;
@@ -83,6 +119,28 @@ public final class DactylSequence {
 
     /** Tag of the SKIP control added to the finger camera screen during a run. */
     private static final String SKIP_TAG = "dactyl_skip_button";
+
+    /**
+     * Slots an armed session will capture, in order (absolute indexes into {@link #SLOTS});
+     * null while no session is armed. Armed by {@link #launch} just before the tile press,
+     * read by the launch config ({@link #fastLaneCount}) and drained by {@link #saveQueue}.
+     */
+    private static int[] queueSlots;
+
+    /** In-session SKIP tapped: the patched capture dispatcher consumes it between fingers. */
+    private static volatile boolean sessionSkip;
+
+    /** A skip was consumed inside the current session, so unsaved slots stay for a later run. */
+    private static boolean sessionSkipped;
+
+    /** When the pending in-session skip was tapped, for the label poller's fallback. */
+    private static long sessionSkipAt;
+
+    /** Tag of the finger-name label added over the finger camera during a session. */
+    private static final String LABEL_TAG = "dactyl_finger_label";
+
+    /** The queue the label poller is serving; a new session replaces it. */
+    private static int[] labelQueue;
 
     private static WeakReference<Activity> host;
 
@@ -132,17 +190,48 @@ public final class DactylSequence {
         refresh();
     }
 
-    /** Called from the seam activity's {@code onActivityResult}. */
-    public static void onResult(Activity activity, int requestCode, int resultCode, int slot) {
+    /**
+     * Called from the seam activity's {@code onActivityResult}. Returns true when the result
+     * has been fully handled here (an armed fast-lane session saved its captures), in which
+     * case the seam's own single-slot save must not run as well.
+     */
+    public static boolean onResult(Activity activity, int requestCode, int resultCode, int slot) {
         if (!running || (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B)) {
-            return;
+            return false;
         }
         if (skipRequested) {
             // The camera screen was closed by SKIP without a capture: leave this finger empty
             // and step the run on, where a plain cancel would stop it.
             skipRequested = false;
+            disarmQueue();
             advance(activity);
-            return;
+            return false;
+        }
+        if (queueSlots != null && resultCode == Activity.RESULT_OK && cameraSeen) {
+            // One camera visit captured the whole queue: file each capture under its own
+            // slot here instead of letting the seam save the last one over the first slot.
+            awaiting = false;
+            int[] queue = queueSlots;
+            int firstUnsaved = saveQueue(activity);
+            boolean skipped = sessionSkipped;
+            disarmQueue();
+            if (firstUnsaved < 0) {
+                index = queue[queue.length - 1];
+                finish();
+            } else if (skipped) {
+                // Fingers were stepped past inside the session: wait at the first slot still
+                // to do, where pressing AUTO captures it by hand.
+                index = queue[firstUnsaved];
+                manual = true;
+                refresh();
+            } else {
+                // The session took fewer fingers than queued (a capture renderer without the
+                // in-session loop): resume the walk at the first finger still to do.
+                index = queue[firstUnsaved];
+                refresh();
+                scheduleLaunch(activity, RELAUNCH_DELAY_MS);
+            }
+            return true;
         }
         boolean wasAwaiting = awaiting;
         awaiting = false;
@@ -153,35 +242,167 @@ public final class DactylSequence {
             if (!wasAwaiting || fromCamera) {
                 stop();
                 refresh();
-                return;
+                return false;
             }
         }
         advance(activity);
+        return false;
     }
 
     /**
-     * Called from the application lifecycle whenever an activity resumes. While a run is
-     * waiting on the camera, the finger camera screen gets a SKIP control: tapping it abandons
-     * the current finger (its tile stays empty) and steps the run on to the next one, where the
-     * camera's own cancel would stop the whole run. The control exists only for that screen and
-     * only while a run is actually waiting on it.
+     * Called from the seam launch config while a tile press is being turned into a camera
+     * intent: how many fingers the session should take. Zero leaves the single-capture
+     * behaviour untouched (the manual tile taps never arm a queue).
+     */
+    public static int fastLaneCount() {
+        return queueSlots != null ? queueSlots.length : 0;
+    }
+
+    /**
+     * Called from the patched capture dispatcher at the top of every capture event, on the
+     * engine thread: true once per in-session SKIP tap, abandoning the finger in progress.
+     */
+    public static synchronized boolean consumeSessionSkip() {
+        if (!sessionSkip) {
+            return false;
+        }
+        sessionSkip = false;
+        sessionSkipped = true;
+        return true;
+    }
+
+    /**
+     * Called from the application lifecycle whenever an activity resumes. The finger camera
+     * screen gets its stalled-capture touch-lock safety net; while a run is waiting on it, it
+     * also gets a SKIP control: tapping that abandons the current finger (its tile stays empty)
+     * and steps the run on to the next one, where the camera's own cancel would stop the whole
+     * run. The control exists only for that screen and only while a run is actually waiting
+     * on it.
      */
     public static void onCameraResumed(final Activity activity) {
-        if (activity == null || !running || !awaiting || launchedFor != index) {
+        if (activity == null || !isFingerCamera(activity)) {
             return;
         }
-        if (!activity.getClass().getName().endsWith("DactylFingerCameraActivity")) {
+        // The camera screen locks its window for the length of every capture and relies on the
+        // capture result to unlock it again. A capture whose result never arrives leaves the
+        // window untouchable and every control on the screen dead, so the flag is watched on
+        // every session, queued or not.
+        watchTouchLock(activity);
+        if (!running || !awaiting || launchedFor != index) {
             return;
         }
         if (activity.getWindow() == null) {
             return;
         }
+        installLeaveGuard(activity);
         activity.getWindow().getDecorView().post(new Runnable() {
             @Override
             public void run() {
                 showSkip(activity);
+                showFingerLabel(activity);
             }
         });
+    }
+
+    /** Called from the application lifecycle whenever an activity leaves the foreground. */
+    public static void onCameraPaused(Activity activity) {
+        if (lockedScreen == activity) {
+            lockedScreen = null;
+        }
+    }
+
+    /** True for the seam's finger camera screen, whatever package it lives in. */
+    private static boolean isFingerCamera(Activity activity) {
+        return activity.getClass().getName().endsWith("DactylFingerCameraActivity");
+    }
+
+    /** The camera screen the stalled-capture safety net is currently watching, or null. */
+    private static Activity lockedScreen;
+
+    /**
+     * Watch the camera window's touch lock. The seam sets
+     * {@link WindowManager.LayoutParams#FLAG_NOT_TOUCHABLE} when a capture starts and clears it
+     * once the capture result has been handled. When the capture worker never delivers a
+     * result, nothing clears the flag and the whole screen stops taking input - Cancel, SKIP
+     * and every other control included. The safety net releases such a lock after the seam's
+     * own timeout would have long passed, using the seam's own "preview free" reset.
+     */
+    private static void watchTouchLock(final Activity activity) {
+        if (lockedScreen == activity) {
+            return;
+        }
+        lockedScreen = activity;
+        pollTouchLock(activity, 0L);
+    }
+
+    /** Re-check the flag every few hundred milliseconds, remembering when it went up. */
+    private static void pollTouchLock(final Activity activity, final long lockedSince) {
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (lockedScreen != activity || activity.isFinishing() || activity.isDestroyed()) {
+                    if (lockedScreen == activity) {
+                        lockedScreen = null;
+                    }
+                    return;
+                }
+                long since = lockedSince;
+                Window window = activity.getWindow();
+                int flags = window == null ? 0 : window.getAttributes().flags;
+                boolean locked = (flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0;
+                long now = System.currentTimeMillis();
+                if (!locked) {
+                    if (since != 0L) {
+                        // A capture result arrived and the seam cleared the lock on its own.
+                        Log.i(TAG, "capture touch lock released by the seam after "
+                                + (now - since) + " ms");
+                    }
+                    since = 0L;
+                } else if (since == 0L) {
+                    since = now;
+                    Log.i(TAG, "capture touch lock taken, flags 0x" + Integer.toHexString(flags)
+                            + "; releasing it after " + TOUCH_LOCK_LIMIT_MS + " ms without a result");
+                } else if (now - since >= TOUCH_LOCK_LIMIT_MS) {
+                    releaseTouchLock(activity, now - since);
+                    since = 0L;
+                } else if ((now - since) / TOUCH_LOCK_REPORT_MS
+                        != (now - TOUCH_LOCK_POLL_MS - since) / TOUCH_LOCK_REPORT_MS) {
+                    Log.i(TAG, "capture still locked after " + (now - since) + " ms");
+                }
+                pollTouchLock(activity, since);
+            }
+        }, TOUCH_LOCK_POLL_MS);
+    }
+
+    /** Release a capture lock that outlived its capture: preview reset plus the window flag. */
+    private static void releaseTouchLock(Activity activity, long heldMs) {
+        Log.w(TAG, "capture touch lock held for " + heldMs + " ms; releasing it");
+        // What the reset did has to be readable afterwards: a preview left marked busy is the
+        // other half of a stalled capture, and the flag alone does not show it. o0() only
+        // resets when the seam's own busy counter is 1, so report the counter, not a guess.
+        try {
+            Field counter = activity.getClass().getDeclaredField("D");
+            counter.setAccessible(true);
+            int busy = counter.getInt(activity);
+            // The same reset the seam runs when a result animation ends: preview no longer
+            // busy, and the window's touch flag cleared through the seam's own v0(false).
+            call(activity, activity.getClass(), "o0", new Class<?>[0], new Object[0]);
+            Log.i(TAG, "preview reset o0() ran with busy counter " + busy
+                    + "; it only resets at 1, the flag below does the rest");
+        } catch (Exception e) {
+            Log.w(TAG, "preview reset failed", e);
+        }
+        Window window = activity.getWindow();
+        if (window == null) {
+            Log.w(TAG, "no window to clear; the activity is gone");
+            return;
+        }
+        int before = window.getAttributes().flags;
+        window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        int after = window.getAttributes().flags;
+        Log.i(TAG, "window flags 0x" + Integer.toHexString(before) + " -> 0x"
+                + Integer.toHexString(after) + (after == before
+                ? " (unchanged: the seam had already cleared it)" : ""));
     }
 
     /** Add the SKIP control over the finger camera screen, once. */
@@ -196,6 +417,31 @@ public final class DactylSequence {
         TextView view = new TextView(activity);
         view.setTag(SKIP_TAG);
         view.setText(skipLabel(activity));
+        stylePill(activity, view);
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (queueSlots != null && queueSlots.length > 1) {
+                    // Fast-lane session: abandon this finger inside the camera. The patched
+                    // capture dispatcher picks the flag up and moves to the next finger.
+                    if (!sessionSkip) {
+                        sessionSkip = true;
+                        sessionSkipAt = System.currentTimeMillis();
+                    }
+                } else {
+                    skipCurrent(activity);
+                }
+            }
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 72));
+        decor.addView(view, params);
+    }
+
+    /** The pill styling shared by the camera overlays. */
+    private static void stylePill(Activity activity, TextView view) {
         view.setTextSize(14f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         view.setGravity(Gravity.CENTER);
@@ -209,17 +455,351 @@ public final class DactylSequence {
         background.setCornerRadius(DactylAutoButton.dp(activity, 14));
         background.setStroke(DactylAutoButton.dp(activity, 1), (text & 0x00ffffff) | (0x59 << 24));
         view.setBackground(background);
-        view.setOnClickListener(new View.OnClickListener() {
+    }
+
+    /**
+     * Add the session label over the finger camera: which finger of the queue is being
+     * captured now. The engine's own guide is drawn for the session's first finger, so the
+     * label is what names each following one; a poller keeps it current as captures land.
+     */
+    private static void showFingerLabel(final Activity activity) {
+        if (!running || !awaiting || launchedFor != index || queueSlots == null
+                || activity.isFinishing() || activity.getWindow() == null) {
+            return;
+        }
+        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+        if (decor.findViewWithTag(LABEL_TAG) == null) {
+            TextView view = new TextView(activity);
+            view.setTag(LABEL_TAG);
+            stylePill(activity, view);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            // Bottom centre, stacked above the SKIP pill: the top of the screen carries
+            // the seam's quality circles (and the guide name sits inside the guide frame),
+            // so a top pill would cover one or the other. The area above SKIP is empty.
+            params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 128));
+            decor.addView(view, params);
+        }
+        updateLabel(activity);
+        if (labelQueue != queueSlots) {
+            labelQueue = queueSlots;
+            pollLabel(activity, index, queueSlots);
+        }
+    }
+
+    /** Full guide names per slot (EN, then FR), matching the camera's own guide wording. */
+    private static final String[][] GUIDE_NAMES = {
+            {"Left Thumb Finger", "Pouce gauche"},
+            {"Left Index Finger", "Index gauche"},
+            {"Left Middle Finger", "Majeur gauche"},
+            {"Left Ring Finger", "Annulaire gauche"},
+            {"Left Little Finger", "Auriculaire gauche"},
+            {"Right Thumb Finger", "Pouce droit"},
+            {"Right Index Finger", "Index droit"},
+            {"Right Middle Finger", "Majeur droit"},
+            {"Right Ring Finger", "Annulaire droit"},
+            {"Right Little Finger", "Auriculaire droit"},
+    };
+
+    /** Point the session label at the finger being captured now. */
+    private static void updateLabel(Activity activity) {
+        if (queueSlots == null || activity.getWindow() == null) {
+            return;
+        }
+        int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
+        int slot = queueSlots[position];
+        boolean french = ThemeManager.isFrench(activity);
+        // Restore and point the seam guide first: it must come back for every finger even
+        // on a tick where the label pill itself is momentarily detached. The frame hooks
+        // keep the guide and the French notices in place between ticks.
+        ensureHooks(activity);
+        updateGuide(activity, slot, french);
+        View label = activity.getWindow().getDecorView().findViewWithTag(LABEL_TAG);
+        if (!(label instanceof TextView)) {
+            return;
+        }
+        String name = SLOTS[slot][french ? 2 : 1];
+        ((TextView) label).setText((position + 1) + "/" + queueSlots.length + " " + name);
+    }
+
+    /**
+     * Keep the camera's own guide in step with the queue: the seam names and draws the
+     * guide once, for the session's first finger, and hides it at every shutter capture,
+     * so without this the overlay would keep saying the first finger's name and vanish
+     * after each capture. The guide background, its circle and its name are put back on
+     * screen and pointed at the current finger each tick. In French the static camera
+     * texts (which resolve in the phone's language, not the app's) are set in French too,
+     * and the known dynamic notices are translated as they appear.
+     */
+    private static void updateGuide(Activity activity, int slot, boolean french) {
+        View decor = activity.getWindow().getDecorView();
+        // The guide is laid out for one hand and mirrored for the other by the seam; point
+        // it at the hand of the finger being captured now, not the one the session started
+        // with. See guideSide.
+        float side = guideSide(slot);
+        View guide = findById(activity, decor, "view_single_finger_guide_background");
+        if (guide != null) {
+            guide.setVisibility(View.VISIBLE);
+            setRotationY(guide, side);
+        }
+        View circle = findById(activity, decor, "imageView_single_finger_guideline_circle");
+        if (circle != null) {
+            // The idle ellipse belongs to "no finger on the sensor": the seam's per-frame
+            // runnable (AeroxFingerCameraActivity$c.run) shows it for quality -1 and hides it
+            // as soon as the engine tracks a finger. Restoring it unconditionally put it back
+            // ~16 ms after every hide, so it sat on screen together with the tracking overlay.
+            // Restore it only while the seam reports no finger.
+            circle.setVisibility(fingerDetected(activity, decor) ? View.INVISIBLE : View.VISIBLE);
+        }
+        // The tracking circle that follows the finger (imageView_single_finger_circle) is
+        // deliberately NOT touched here: the seam shows it only while a finger is detected
+        // (R1 posts its $c/$d runnable with quality -1 to hide it at idle, >= 0 to show it
+        // tinted red/blue) and hides it again at each capture (M1). Forcing it visible here
+        // pinned it on screen even with no finger on the sensor.
+        View guideName = findById(activity, decor, "textView_single_finger_guide_index");
+        if (guideName instanceof TextView) {
+            ((TextView) guideName).setText(GUIDE_NAMES[slot][french ? 1 : 0]);
+            guideName.setVisibility(View.VISIBLE);
+            setRotationY(guideName, side);
+        }
+        if (!french) {
+            return;
+        }
+        setTextById(activity, decor, "textView_cancel_action_bar_2", "Annuler");
+        setTextById(activity, decor, "textView_action_bar_2", "Placez votre doigt sur les guides");
+        setTextById(activity, decor, "textView_grid_for_distance_far", "Loin");
+        setTextById(activity, decor, "textView_grid_for_distance_close", "Près");
+        translateById(activity, decor, "textView_toast");
+        translateById(activity, decor, "textView_toast_ic");
+        translateById(activity, decor, "textView_toast_msg");
+        translateById(activity, decor, "textView_system_message");
+        translateById(activity, decor, "textView_system_message2");
+        translateById(activity, decor, "textView_system_message_ex");
+    }
+
+    /** Find a view by resource name on the activity's decor view. */
+    private static View findById(Activity activity, View decor, String name) {
+        int id = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        return id != 0 ? decor.findViewById(id) : null;
+    }
+
+    /** Set a TextView's text by resource name, when present. */
+    private static void setTextById(Activity activity, View decor, String name, String text) {
+        View view = findById(activity, decor, name);
+        if (view instanceof TextView && !text.equals(((TextView) view).getText().toString())) {
+            ((TextView) view).setText(text);
+        }
+    }
+
+    /**
+     * The seam's mirror angle for a finger of the {@link #SLOTS} hand at this index. The
+     * seam lays the guide out for the right hand and mirrors it with {@code rotationY 180}
+     * for any finger index past its first five, which is its code for the left hand; the
+     * SLOTS array walks the left hand first, so the left five slots mirror.
+     */
+    private static float guideSide(int slot) {
+        return slot < 5 ? 180f : 0f;
+    }
+
+    /** Set a view's horizontal mirror, when it differs from the wanted angle. */
+    private static void setRotationY(View view, float rotationY) {
+        if (view != null && view.getRotationY() != rotationY) {
+            view.setRotationY(rotationY);
+        }
+    }
+
+    /** The French text for a known English camera notice, or null when it is not one. */
+    private static String frenchNotice(String english) {
+        switch (english.trim()) {
+            case "No fingers detected.":
+                return "Aucun doigt détecté.";
+            case "Please wait…":
+                return "Veuillez patienter…";
+            case "Set your finger to guidelines":
+                return "Placez votre doigt sur les guides";
+            case "Quality Check…":
+                return "Contrôle qualité…";
+            case "Too far.":
+                return "Trop loin.";
+            case "Too close.":
+                return "Trop près.";
+            default:
+                return null;
+        }
+    }
+
+    /** Swap a known English camera notice for its French text, when that is what shows. */
+    private static void translateById(Activity activity, View decor, String name) {
+        View view = findById(activity, decor, name);
+        if (!(view instanceof TextView)) {
+            return;
+        }
+        TextView textView = (TextView) view;
+        String french = frenchNotice(textView.getText().toString());
+        if (french != null) {
+            textView.setText(french);
+        }
+    }
+
+    /** The camera activity the frame hooks below are attached to, or null between sessions. */
+    private static Activity hookActivity;
+
+    /**
+     * Attach hooks that win the race against the seam's per-frame updaters. The seam camera
+     * rewrites its title/notice texts and toggles guide visibility on every frame, so a
+     * 300 ms poll mostly loses: the English text (or a hidden overlay) is back within a
+     * frame of every correction. A {@link TextWatcher} instead fires inside the seam's own
+     * setText call, before the frame draws, and a pre-draw listener runs after the seam's
+     * per-frame visibility changes but before drawing - both correct the frame that is
+     * about to be shown. Attached once per camera activity, only for a queued session.
+     */
+    private static void ensureHooks(final Activity activity) {
+        if (hookActivity == activity || activity.getWindow() == null) {
+            return;
+        }
+        hookActivity = activity;
+        final View decor = activity.getWindow().getDecorView();
+        // Watch every TextView on the camera screen, not a hand-picked id list: the seam
+        // shows its notices from several toast/system views, and which view carries a
+        // given notice is the seam's choice, not ours.
+        final java.util.List<TextView> texts = new java.util.ArrayList<>();
+        collectTextViews(decor, texts);
+        for (final TextView textView : texts) {
+            textView.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    if (!ThemeManager.isFrench(activity)) {
+                        return;
+                    }
+                    String french = frenchNotice(s.toString());
+                    if (french != null) {
+                        textView.setText(french);
+                    }
+                }
+            });
+        }
+        final View[] guide = new View[4];
+        decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
-            public void onClick(View v) {
-                skipCurrent(activity);
+            public boolean onPreDraw() {
+                if (queueSlots == null || activity.isFinishing()) {
+                    return true;
+                }
+                if (ThemeManager.isFrench(activity)) {
+                    for (TextView textView : texts) {
+                        String french = frenchNotice(textView.getText().toString());
+                        if (french != null) {
+                            textView.setText(french);
+                        }
+                    }
+                }
+                if (guide[0] == null) {
+                    guide[0] = findById(activity, decor, "view_single_finger_guide_background");
+                    guide[1] = findById(activity, decor, "imageView_single_finger_guideline_circle");
+                    guide[3] = findById(activity, decor, "textView_single_finger_guide_index");
+                }
+                int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
+                // The seam redraws the guide for the hand its session opened on; correct the
+                // side to the finger being captured now, after the seam's own per-frame pass
+                // and before this frame draws.
+                float side = guideSide(queueSlots[position]);
+                setRotationY(guide[0], side);
+                setRotationY(guide[3], side);
+                // Restore the guide background, and the idle ellipse only while no finger is
+                // on the sensor: with a finger down the seam hides the ellipse and shows its
+                // tracking overlay instead, and forcing it back showed both at once. The
+                // finger-tracking circle is left to the seam entirely.
+                if (guide[0] != null && guide[0].getVisibility() != View.VISIBLE) {
+                    guide[0].setVisibility(View.VISIBLE);
+                }
+                if (guide[1] != null) {
+                    int hideEllipse = fingerDetected(activity, decor) ? View.INVISIBLE : View.VISIBLE;
+                    if (guide[1].getVisibility() != hideEllipse) {
+                        guide[1].setVisibility(hideEllipse);
+                    }
+                }
+                if (guide[3] instanceof TextView) {
+                    String want = GUIDE_NAMES[queueSlots[position]][ThemeManager.isFrench(activity) ? 1 : 0];
+                    TextView name = (TextView) guide[3];
+                    if (!want.equals(name.getText().toString())) {
+                        name.setText(want);
+                    }
+                }
+                return true;
             }
         });
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        params.setMargins(0, 0, 0, DactylAutoButton.dp(activity, 72));
-        decor.addView(view, params);
+    }
+
+    /**
+     * True while the seam reports a finger on the sensor. The seam's per-frame runnable
+     * ({@code AeroxFingerCameraActivity$c.run}) hides the dashed idle ellipse and shows this
+     * overlay {@code imageView_single_finger_guideline} in the very same pass for every
+     * detection quality except -1 (no finger), so the overlay's visibility is the seam's own
+     * verdict and the only state the two guides need to agree on.
+     */
+    private static boolean fingerDetected(Activity activity, View decor) {
+        View overlay = findById(activity, decor, "imageView_single_finger_guideline");
+        return overlay != null && overlay.getVisibility() == View.VISIBLE;
+    }
+
+    /** Collect every TextView under a view, for the notice hooks in {@link #ensureHooks}. */
+    private static void collectTextViews(View view, java.util.List<TextView> out) {
+        if (view instanceof TextView) {
+            out.add((TextView) view);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectTextViews(group.getChildAt(i), out);
+            }
+        }
+    }
+
+    /**
+     * Keep the label on the finger being captured. If an in-session skip has not been picked
+     * up after a few seconds (a capture renderer without the fast-lane dispatcher), close the
+     * camera through SKIP's own path instead of sitting on the skipped finger forever.
+     */
+    private static void pollLabel(final Activity activity, final int slot, final int[] queue) {
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!running || !awaiting || launchedFor != slot || queueSlots != queue) {
+                    if (labelQueue == queue) {
+                        labelQueue = null;
+                    }
+                    return;
+                }
+                if (sessionSkip && System.currentTimeMillis() - sessionSkipAt > 4000L) {
+                    sessionSkip = false;
+                    skipCurrent(activity);
+                    if (labelQueue == queue) {
+                        labelQueue = null;
+                    }
+                    return;
+                }
+                updateLabel(activity);
+                pollLabel(activity, slot, queue);
+            }
+        }, 300L);
+    }
+
+    /** The capture ordinal the camera session is on, read off the seam activity. */
+    private static int cameraOrdinal(Activity activity) {
+        try {
+            return findField(activity.getClass(), "y1").getInt(activity);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /** What the SKIP control says. */
@@ -241,11 +821,266 @@ public final class DactylSequence {
         int id = activity.getResources().getIdentifier(
                 "textView_cancel_action_bar_2", "id", activity.getPackageName());
         View cancel = id == 0 ? null : activity.findViewById(id);
-        if (cancel != null && cancel.performClick()) {
-            return;
+        bypassLeaveGuard = true;
+        try {
+            if (cancel != null && cancel.performClick()) {
+                return;
+            }
+        } finally {
+            bypassLeaveGuard = false;
         }
         activity.setResult(Activity.RESULT_CANCELED);
         activity.finish();
+    }
+
+    // ------------------------------------------------------------ leaving the camera
+
+    /** The camera screen whose leave controls this guard has taken over, or null. */
+    private static WeakReference<Activity> leaveGuard;
+
+    /** Set while SKIP's fallback closes the camera, so the guard does not ask first. */
+    private static boolean bypassLeaveGuard;
+
+    /** The leave confirmation on screen, if any. */
+    private static AlertDialog leaveDialog;
+
+    /**
+     * Ask before leaving the camera once this session has a capture worth keeping. The
+     * camera's Cancel and the system back gesture both close the whole screen, and a queued
+     * session only files its captures when it ends: stepping out in the middle throws away
+     * every print the session has taken so far without a word. Both controls therefore ask
+     * first; with no capture yet there is nothing to lose and they close straight away.
+     */
+    private static void installLeaveGuard(final Activity activity) {
+        if (leaveGuard != null && leaveGuard.get() == activity) {
+            return;
+        }
+        leaveGuard = new WeakReference<>(activity);
+        final View decor = activity.getWindow().getDecorView();
+        View cancel = findById(activity, decor, "textView_cancel_action_bar_2");
+        if (cancel != null) {
+            cancel.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (bypassLeaveGuard || !leavingLosesCaptures(activity)) {
+                        leaveCamera(activity);
+                    } else {
+                        showLeaveDialog(activity);
+                    }
+                }
+            });
+        }
+        // Back reaches the camera through AndroidX, not the platform dispatcher: the camera
+        // extends ComponentActivity, whose OnBackPressedDispatcher turns both the key and the
+        // predictive-back gesture into a callback (the seam adds its own in onCreate). The
+        // dispatcher runs the most recently added callback first, so registering at resume
+        // puts this guard in front of the seam's plain exit. Its callback class is kept under
+        // its R8-renamed name, androidx.activity.m; b() is handleOnBackPressed.
+        try {
+            androidx.activity.ComponentActivity component = (androidx.activity.ComponentActivity) activity;
+            component.c().b(component, new androidx.activity.m(true) {
+                @Override
+                public void b() {
+                    if (leaveDialog != null && leaveDialog.isShowing()) {
+                        leaveDialog.dismiss();
+                    } else if (leavingLosesCaptures(activity)) {
+                        showLeaveDialog(activity);
+                    } else {
+                        leaveCamera(activity);
+                    }
+                }
+            });
+        } catch (RuntimeException e) {
+            Log.w(TAG, "back gesture guard could not be registered", e);
+        }
+    }
+
+    /** True when closing the camera now would throw away captures this session took. */
+    private static boolean leavingLosesCaptures(Activity activity) {
+        return running && awaiting && launchedFor == index && cameraOrdinal(activity) >= 1;
+    }
+
+    /** Ask whether to leave, saying what leaving costs. */
+    private static void showLeaveDialog(final Activity activity) {
+        if (activity.isFinishing() || activity.isDestroyed()
+                || (leaveDialog != null && leaveDialog.isShowing())) {
+            return;
+        }
+        boolean french = ThemeManager.isFrench(activity);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(french ? "Quitter le mode Auto ?" : "Leave Auto mode?")
+                .setMessage(french ? "Êtes-vous sûr ? Vos données seront perdues."
+                        : "Are you sure? Your data will be lost.")
+                .setPositiveButton(french ? "Quitter" : "Leave",
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                leaveCamera(activity);
+                            }
+                        })
+                .setNegativeButton(french ? "Rester" : "Stay", null)
+                .create();
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                if (leaveDialog == dialog) {
+                    leaveDialog = null;
+                }
+            }
+        });
+        leaveDialog = dialog;
+        dialog.show();
+    }
+
+    /**
+     * Close the camera the way its own Cancel does, without asking: mark the cancel, hand
+     * the caller its {@code result_cancel}, and run the camera's own teardown. This is the
+     * seam's no-dialog branch; going around it left the camera's cleanup undone.
+     */
+    private static void leaveCamera(Activity activity) {
+        try {
+            findField(activity.getClass(), "K1").setBoolean(activity, true);
+            Intent intent = new Intent();
+            intent.setAction("result_cancel");
+            activity.setResult(Activity.RESULT_CANCELED, intent);
+            call(activity, activity.getClass(), "Z0", new Class<?>[0]);
+        } catch (Exception e) {
+            Log.w(TAG, "camera exit failed; finishing directly", e);
+            activity.setResult(Activity.RESULT_CANCELED);
+            activity.finish();
+        }
+    }
+
+    // ---------------------------------------------------------------- fast lane
+
+    /** Forget the armed session and any skip still pending in it. */
+    private static void disarmQueue() {
+        queueSlots = null;
+        sessionSkip = false;
+        sessionSkipped = false;
+        sessionSkipAt = 0L;
+    }
+
+    /**
+     * Arm the session a tile press is about to open: every slot from here on that does not
+     * already hold a print, in capture order. The count goes out with the launch config;
+     * captures come back by session ordinal and {@link #saveQueue} files them by slot.
+     */
+    private static void armQueue(Activity activity, int fromSlot) {
+        int[] slots = new int[SLOTS.length];
+        int count = 0;
+        for (int slot = fromSlot; slot < SLOTS.length; slot++) {
+            if (!holdsPrint(activity, slot)) {
+                slots[count++] = slot;
+            }
+        }
+        queueSlots = count == 0 ? null : Arrays.copyOf(slots, count);
+        sessionSkip = false;
+        sessionSkipped = false;
+        sessionSkipAt = 0L;
+    }
+
+    /**
+     * File a finished session's captures under their slots, mirroring the seam activity's own
+     * single-capture save: the same two file names per finger, the same flags, and the same
+     * "has a print" bit on the record index - once per capture the session actually took (a
+     * skipped finger has no bytes and its tile stays empty). Returns the first queue position
+     * with nothing saved, or -1 when the whole session saved.
+     */
+    private static int saveQueue(Activity activity) {
+        try {
+            Class<?> storeClass = Class.forName("f2.c");
+            Object store = call(null, storeClass, "f", new Class<?>[0]);
+            Object records = fieldValue(activity, "O");
+            String user = (String) fieldValue(activity, "m0");
+            Object bits = fieldValue(activity, "q0");
+            int firstUnsaved = -1;
+            for (int ordinal = 0; ordinal < queueSlots.length; ordinal++) {
+                byte[] jpeg = (byte[]) call(store, storeClass, "y2",
+                        new Class<?>[]{int.class}, ordinal);
+                if (jpeg == null) {
+                    if (firstUnsaved < 0) {
+                        firstUnsaved = ordinal;
+                    }
+                    continue;
+                }
+                int slot1 = seamSlot(queueSlots[ordinal]);
+                try {
+                    saveOne(activity, records, bits, user, slot1, jpeg);
+                } catch (Exception e) {
+                    if (firstUnsaved < 0) {
+                        firstUnsaved = ordinal;
+                    }
+                }
+            }
+            return firstUnsaved;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * The seam's slot code for a {@link #SLOTS} index. The seam numbers the right hand first
+     * (1 = right thumb through 5 = right little, 6 = left thumb through 10 = left little, as
+     * its finger-name table shows) while SLOTS walks the left hand first, so the code is not
+     * index + 1: filing by index + 1 puts every left print on the right tile and vice versa.
+     */
+    private static int seamSlot(int slotIndex) {
+        return slotIndex < 5 ? slotIndex + 6 : slotIndex - 4;
+    }
+
+    /** The seam activity's own save for one finger, replayed for a session capture. */
+    private static void saveOne(Activity activity, Object records, Object bits, String user,
+                                int slot1, byte[] jpeg) throws Exception {
+        Class<?> hostClass = activity.getClass();
+        Class<?>[] nameSignature = {String.class, int.class, boolean.class};
+        Class<?>[] saveSignature = {String.class, byte[].class, boolean.class, boolean.class};
+        String tag = (String) call(activity, hostClass, "N2", nameSignature, user, slot1, true);
+        call(records, records.getClass(), "g", saveSignature, tag, jpeg, true, true);
+        String tag2 = (String) call(activity, hostClass, "M2", nameSignature, user, slot1, true);
+        call(records, records.getClass(), "g", saveSignature, tag2, jpeg, true, true);
+        int position = slot1 - 1;
+        int state = ((Number) call(bits, bits.getClass(), "c",
+                new Class<?>[]{int.class}, position)).intValue();
+        if (state == 1) {
+            int flags = ((Number) call(bits, bits.getClass(), "h",
+                    new Class<?>[]{int.class}, position)).intValue();
+            call(bits, bits.getClass(), "s", new Class<?>[]{int.class, int.class},
+                    position, flags | 1);
+        }
+    }
+
+    /** A declared field of the target's class or a superclass, made readable. */
+    private static Field findField(Class<?> type, String name) throws NoSuchFieldException {
+        for (Class<?> cursor = type; cursor != null; cursor = cursor.getSuperclass()) {
+            try {
+                Field field = cursor.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException ignored) {
+                // keep walking up the hierarchy
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    private static Object fieldValue(Object target, String name) throws Exception {
+        return findField(target.getClass(), name).get(target);
+    }
+
+    /** Invoke a seam method by name; the seam classes have no typed presence in this tree. */
+    private static Object call(Object target, Class<?> type, String name, Class<?>[] signature,
+                               Object... args) throws Exception {
+        for (Class<?> cursor = type; cursor != null; cursor = cursor.getSuperclass()) {
+            try {
+                Method method = cursor.getDeclaredMethod(name, signature);
+                method.setAccessible(true);
+                return method.invoke(target, args);
+            } catch (NoSuchMethodException ignored) {
+                // keep walking up the hierarchy
+            }
+        }
+        throw new NoSuchMethodException(name);
     }
 
     /** The AUTO control was pressed. */
@@ -284,6 +1119,7 @@ public final class DactylSequence {
         scheduledFor = -1;
         cameraSeen = false;
         tileWaits = 0;
+        disarmQueue();
         // Fingers already captured by hand are passed over right away, so the control names the
         // first finger still to do instead of stepping through the finished ones.
         while (index < SLOTS.length && findTile(activity, index) != null
@@ -308,6 +1144,7 @@ public final class DactylSequence {
         cameraSeen = false;
         skipRequested = false;
         tileWaits = 0;
+        disarmQueue();
     }
 
     private static void finish() {
@@ -321,6 +1158,7 @@ public final class DactylSequence {
         if (!running) {
             return;
         }
+        disarmQueue();
         awaiting = false;
         launchedFor = -1;
         scheduledFor = -1;
@@ -397,8 +1235,12 @@ public final class DactylSequence {
             refresh();
             return;
         }
+        // Arm the fast lane before the press: the session this opens takes every finger
+        // still to do from here on, and the captures come back by session ordinal.
+        armQueue(activity, slot);
         boolean clicked = clickThrough(tile);
         if (!clicked) {
+            disarmQueue();
             manual = true;
             refresh();
             return;
@@ -445,6 +1287,7 @@ public final class DactylSequence {
                 if (attemptsLeft <= 1) {
                     awaiting = false;
                     launchedFor = -1;
+                    disarmQueue();
                     manual = true;
                     refresh();
                     return;

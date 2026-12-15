@@ -204,7 +204,7 @@ Vérifiez le guide de capture et réessayez."</string>
     <string name="notifications_permission_confirm">Autoriser</string>
     <string name="notifications_permission_decline">"Ne pas autoriser"</string>
     <string name="notifications_permission_title">Autoriser l’application à envoyer des notifications ?</string>
-    <string name="original_perspective">Original (perspective)</string>
+    <string name="original_perspective">Original (en perspective)</string>
     <string name="palm">Empreinte palmaire</string>
     <string name="password">Mot de passe</string>
     <string name="password_error">Mot de passe invalide.</string>
