@@ -2715,7 +2715,7 @@
 .method protected a0()I
     .locals 1
 
-    iget v0, p0, Le2/f;->e:Z
+    iget-boolean v0, p0, Le2/f;->e:Z
 
     return v0
 .end method
@@ -2724,7 +2724,7 @@
 # its result is stored as a real boolean so the guard in d(I) can tell a verification
 # verdict apart from the capture ordinal d() publishes.
 .method private a()I
-    .locals 1
+    .locals 2
 
     invoke-direct {p0}, Le2/f;->a_sub()I
 
@@ -2740,7 +2740,11 @@
     return v0
 
     :cond_dactyl_store
-    iput v0, p0, Le2/f;->e:Z
+    # e is declared Z: an int must never be written through it, or ART rejects the whole
+    # class on verification and the process dies the moment a capture completes.
+    const/4 v1, 0x0
+
+    iput-boolean v1, p0, Le2/f;->e:Z
 
     return v0
 .end method
@@ -3122,7 +3126,7 @@
 # a_sub() runs the same verification a() would and leaves this instance's record alone, so
 # one helper call reads the verification result without another capture.
 .method private d(I)V
-    .locals 3
+    .locals 4
 
     invoke-direct {p0, p1}, Le2/f;->d_sub(I)V
 
@@ -3134,7 +3138,16 @@
 
     move-result v2
 
-    iput v2, p0, Le2/f;->e:Z
+    # e is declared Z. Store a real boolean, never the raw int, or the verifier rejects
+    # this class and every capture completion kills the process.
+    const/4 v3, 0x0
+
+    if-eqz v2, :cond_dactyl_guard_store
+
+    const/4 v3, 0x1
+
+    :cond_dactyl_guard_store
+    iput-boolean v3, p0, Le2/f;->e:Z
 
     :cond_dactyl_guard_done
     return-void
