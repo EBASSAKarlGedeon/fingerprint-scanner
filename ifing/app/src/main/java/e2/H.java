@@ -2,10 +2,6 @@ package e2;
 
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.content.res.Configuration;
-import android.content.res.Resources;
-import android.os.Build;
-import java.util.Locale;
 
 /* JADX INFO: loaded from: C:\Users\Gedeon\Documents\Coding\fingerprint-scanner\local-only\classes.dex */
 public class H extends ContextWrapper {
@@ -13,31 +9,40 @@ public class H extends ContextWrapper {
         super(context);
     }
 
+    /**
+     * Dactyl: the seam used to resolve the UI language here, on its own -- from its private
+     * "localization" preference, which nothing in this APK ever writes, so it always read the
+     * "auto" default and followed the phone. It then rewrote the locale of the context and
+     * called Locale.setDefault(), which is process-wide.
+     *
+     * <p>The camera activity's attachBaseContext applies the app's Settings language with
+     * ThemeManager.wrap() and then calls this method, so this overwrote that choice: a phone
+     * set to English rendered the settings screen in English even with French selected in the
+     * app. The Settings choice is now the single source of truth, and the wrapper is applied
+     * exactly once, by ThemeManager, before we get here.</p>
+     */
     public static ContextWrapper a(Context context) {
-        String strA = X.z(context).a();
-        Configuration configuration = context.getResources().getConfiguration();
-        if ("auto".equals(strA)) {
-            strA = Build.VERSION.SDK_INT >= 24 ? androidx.core.os.c.a(Resources.getSystem().getConfiguration()).c(0).getLanguage() : configuration.locale.getLanguage();
-        }
-        if (!e.t(strA)) {
-            strA = "en";
-        }
-        Locale locale = new Locale(strA);
-        Locale.setDefault(locale);
-        int i = Build.VERSION.SDK_INT;
-        if (i >= 24) {
-            configuration.setLocale(locale);
-        } else {
-            configuration.locale = locale;
-        }
-        if (i >= 24) {
-            context = context.createConfigurationContext(configuration);
-        } else {
-            context.getResources().updateConfiguration(configuration, context.getResources().getDisplayMetrics());
-        }
-        if (!strA.equalsIgnoreCase(Y.g())) {
-            Y.d(context, Y.i(), strA);
-        }
+        dactylPublishLanguageToSdk(context);
         return new H(context);
+    }
+
+    /**
+     * Mirrors the app's Settings language into the seam's private "localization" preference, so
+     * SDK code that consults {@code X.z(context).a()} agrees with what the UI shows. Writing it
+     * through the SDK's own preferences store keeps both readers in step.
+     */
+    private static void dactylPublishLanguageToSdk(Context context) {
+        try {
+            String language = com.dactyl.scanner.ThemeManager.getLanguage(context);
+            String current = X.z(context).a();
+            if (language.equals(current)) {
+                return;
+            }
+            android.content.SharedPreferences prefs = context.getSharedPreferences(
+                    "com.winningi.aerox.preferences", Context.MODE_PRIVATE);
+            prefs.edit().putString("localization", language).apply();
+        } catch (Throwable ignored) {
+            // A language preference must never be able to crash a capture screen.
+        }
     }
 }
