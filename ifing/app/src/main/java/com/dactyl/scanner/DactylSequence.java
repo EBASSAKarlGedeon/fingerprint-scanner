@@ -125,7 +125,7 @@ public final class DactylSequence {
      * null while no session is armed. Armed by {@link #launch} just before the tile press,
      * read by the launch config ({@link #fastLaneCount}) and drained by {@link #saveQueue}.
      */
-    private static int[] queueSlots;
+    private static volatile int[] queueSlots;
 
     /** In-session SKIP tapped: the patched capture dispatcher consumes it between fingers. */
     private static volatile boolean sessionSkip;
@@ -269,6 +269,40 @@ public final class DactylSequence {
         sessionSkip = false;
         sessionSkipped = true;
         return true;
+    }
+
+    /**
+     * Called from the patched ordinal setter ({@code a.p0(I)V}) at every capture boundary, on
+     * the thread that finished the capture. The seam sets the session's expected finger once,
+     * from the tile that opened it, and processes every capture of the session as that finger.
+     * Re-point it at the finger this capture belongs to, doing what a tap in the seam's own
+     * finger picker does: the activity's {@code m1} and the live preview's {@code setIndex},
+     * which is the pipeline's copy. That write is the one capture processing reads, so it has
+     * to happen here, before the next capture starts - not posted to another thread.
+     *
+     * <p>No view is touched. The guide was laid out for the session when the camera opened;
+     * re-running the seam's own relayout here sized it from a preview rect that is about to
+     * change, and the guide visibly jumped between fingers. A manual session arms no queue,
+     * so this is a no-op for it.
+     */
+    public static synchronized void onStepOrdinal(Activity activity, int ordinal) {
+        int[] queue = queueSlots;
+        if (activity == null || queue == null || ordinal < 0 || ordinal >= queue.length) {
+            return;
+        }
+        int finger = seamSlot(queue[ordinal]);
+        try {
+            findField(activity.getClass(), "m1").setInt(activity, finger);
+            // The seam keeps one preview renderer per capture mode and runs whichever the
+            // busy counter says; only that one's pipeline index matters.
+            boolean alternate = findField(activity.getClass(), "D").getInt(activity) == 1;
+            Object preview = findField(activity.getClass(), alternate ? "E" : "F").get(activity);
+            if (preview != null) {
+                call(preview, preview.getClass(), "setIndex", new Class<?>[]{int.class}, finger);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "capture finger sync failed", e);
+        }
     }
 
     /**
