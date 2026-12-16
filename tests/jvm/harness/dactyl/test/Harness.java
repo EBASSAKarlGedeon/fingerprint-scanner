@@ -340,6 +340,7 @@ public final class Harness {
         CaptureAccess.invokeStatic("stop", new Class<?>[0]);
         CaptureAccess.invokeStatic("refresh", new Class<?>[0]);
         FakeSave.reset();
+        com.example.aerox_contactless.AEROX_BSP_FINGER_NDK.resetForTest();
         Log.clear();
         android.app.AlertDialog.lastShown = null;
         DactylFingerCameraActivity.last = null;

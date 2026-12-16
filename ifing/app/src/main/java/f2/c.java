@@ -207,17 +207,25 @@ public class c {
 
     // Fast-lane store entry points called from the seam capture processor: they take the
     // capture record itself (its l() is the session ordinal) so the seam side needs no
-    // scratch register, which the verifier rejects at those points.
+    // scratch register, which the verifier rejects at those points. Keep the first bytes
+    // stored for a slot: Dactyl stores a fresh export as soon as a capture is accepted, and
+    // the seam's late session-end export (from an expired handle) must not overwrite them.
     public void w3(byte[] bArr, m mVar) {
         if (mVar != null && bArr != null) {
-            w2(bArr, mVar.l());
+            int i = mVar.l();
+            if (i >= 0 && i < 16 && this.o[i] == null) {
+                w2(bArr, i);
+            }
             dactylStored = true;
         }
     }
 
     public void x3(byte[] bArr, m mVar) {
         if (mVar != null && bArr != null) {
-            x2(bArr, mVar.l());
+            int i = mVar.l();
+            if (i >= 0 && i < 16 && this.p[i] == null) {
+                x2(bArr, i);
+            }
             dactylStored = true;
         }
     }

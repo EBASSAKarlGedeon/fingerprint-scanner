@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Point;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -22,10 +25,15 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import e2.m;
+
+import java.io.ByteArrayOutputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Walks the ten finger tiles in order, starting the next capture as soon as one print is saved,
@@ -280,29 +288,340 @@ public final class DactylSequence {
      * which is the pipeline's copy. That write is the one capture processing reads, so it has
      * to happen here, before the next capture starts - not posted to another thread.
      *
-     * <p>No view is touched. The guide was laid out for the session when the camera opened;
-     * re-running the seam's own relayout here sized it from a preview rect that is about to
-     * change, and the guide visibly jumped between fingers. A manual session arms no queue,
-     * so this is a no-op for it.
+     * <p>The capture that just finished is ALSO exported here, while its native handle is still
+     * fresh. The raw handle expires after a few seconds; by the time the seam exports the
+     * session at the end, the decoder refuses it and the seam JPEG-encodes the handle bytes
+     * instead - the block of noise Dactyl0029 showed. Storing the fresh export now, and keeping
+     * the first bytes stored for a slot, makes the late session-end export harmless.
+     *
+     * <p>In mode 1 the guide is relaid out for the next finger with the seam's own mode-1
+     * formulas (ellipse/circle sizes scaled by the finger percentage, thumb tilt 45 degrees,
+     * all others 10), so the overlay behaves like a sequence of single-finger sessions. A
+     * manual session arms no queue, so this is a no-op for it.
      */
     public static synchronized void onStepOrdinal(Activity activity, int ordinal) {
         int[] queue = queueSlots;
-        if (activity == null || queue == null || ordinal < 0 || ordinal >= queue.length) {
+        if (activity == null || queue == null || ordinal < 0 || ordinal > queue.length) {
+            return;
+        }
+        // The ordinal has already been advanced to the next step: the capture that ended is
+        // the previous one, and its record is in the engine's list.
+        if (ordinal > 0) {
+            exportFreshCapture(activity, ordinal - 1);
+        }
+        if (ordinal == queue.length) {
             return;
         }
         int finger = seamSlot(queue[ordinal]);
+        int syncedM1 = -1;
+        int syncedPipeline = -1;
+        boolean syncedPreview = false;
         try {
             findField(activity.getClass(), "m1").setInt(activity, finger);
             // The seam keeps one preview renderer per capture mode and runs whichever the
             // busy counter says; only that one's pipeline index matters.
             boolean alternate = findField(activity.getClass(), "D").getInt(activity) == 1;
             Object preview = findField(activity.getClass(), alternate ? "E" : "F").get(activity);
+            if (preview == null) {
+                preview = findField(activity.getClass(), alternate ? "F" : "E").get(activity);
+            }
             if (preview != null) {
                 call(preview, preview.getClass(), "setIndex", new Class<?>[]{int.class}, finger);
+                syncedPreview = true;
+                syncedPipeline = readPipelineIndex(preview);
             }
+            syncedM1 = findField(activity.getClass(), "m1").getInt(activity);
         } catch (Exception e) {
             Log.w(TAG, "capture finger sync failed", e);
         }
+        Log.i(TAG, "capture finger synced finger=" + finger + " m1=" + syncedM1
+                + " pipeline=" + syncedPipeline + " preview=" + syncedPreview);
+        relayoutGuide(activity, finger, guideSide(queue[ordinal]));
+    }
+
+    /** The capture pipeline's finger index ({@code e2.F.r}), as set by preview.setIndex. */
+    private static int readPipelineIndex(Object preview) {
+        try {
+            // V holds the engine in k, Z in l (where k is the camera helper object).
+            for (String name : new String[]{"k", "l"}) {
+                Object engine;
+                try {
+                    engine = findField(preview.getClass(), name).get(preview);
+                } catch (NoSuchFieldException e) {
+                    continue;
+                }
+                if (engine == null) {
+                    continue;
+                }
+                try {
+                    Object index = findField(engine.getClass(), "r").get(engine);
+                    if (index instanceof Number) {
+                        return ((Number) index).intValue();
+                    }
+                } catch (NoSuchFieldException e) {
+                    // not the engine object; try the other field
+                }
+            }
+        } catch (Exception ignored) {
+            // preview shape unknown (JVM harness); the setIndex call still succeeded
+        }
+        return -1;
+    }
+
+    /**
+     * Export the capture record for {@code ordinal} right now, through the same native decode
+     * and grayscale-to-JPEG path the seam uses at session end, and hand the bytes to the
+     * fast-lane store. The store keeps the first bytes stored for a slot, so the seam's late
+     * export cannot replace them with noise from an expired handle.
+     */
+    private static void exportFreshCapture(Activity activity, int ordinal) {
+        try {
+            List<?> records = findSessionRecords(activity);
+            if (records == null) {
+                return;
+            }
+            m record = null;
+            long handle = 0L;
+            for (int i = records.size() - 1; i >= 0; i--) {
+                Object item = records.get(i);
+                if (!(item instanceof m)) {
+                    continue;
+                }
+                m candidate = (m) item;
+                if (candidate.l() != ordinal) {
+                    continue;
+                }
+                long[] handles = candidate.i();
+                if (handles != null && handles.length > 0 && handles[0] != 0L) {
+                    record = candidate;
+                    handle = handles[0];
+                    break;
+                }
+            }
+            if (record == null) {
+                return;
+            }
+            int mode = 1;
+            try {
+                Object settings = findField(activity.getClass(), "G").get(activity);
+                if (settings != null) {
+                    mode = ((Number) call(settings, settings.getClass(), "b",
+                            new Class<?>[0])).intValue();
+                }
+            } catch (Exception ignored) {
+                // fall back to mode 1, the mode Dactyl runs in
+            }
+            int dim = mode == 3 ? 2000 : 600;
+            Class<?> ndkClass = Class.forName("com.example.aerox_contactless.AEROX_BSP_FINGER_NDK");
+            Object ndk = call(null, ndkClass, "e", new Class<?>[0]);
+            byte[] gray = new byte[dim * dim];
+            int rc = ((Number) call(ndk, ndk.getClass(), "GetImageFromHandle",
+                    new Class<?>[]{android.content.Context.class, int.class, int.class,
+                            long.class, byte[].class},
+                    activity, dim, dim, handle, gray)).intValue();
+            if (rc != 0) {
+                // A failed decode leaves the buffer untouched; storing it would save a black
+                // block and, worse, block the seam's own export for the slot.
+                Log.w(TAG, "fresh export decode failed ordinal=" + ordinal + " finger="
+                        + record.j() + " handle=" + handle + " mode=" + mode + " dim=" + dim
+                        + " rc=" + rc);
+                return;
+            }
+            // e2.e.g's exact grayscale-to-ARGB mapping: each gray byte becomes
+            // {gray, gray, gray, 0xFF}, read as little-endian 0xFFgggggg.
+            byte[] argb = new byte[dim * dim * 4];
+            for (int i = 0, j = 0; i < gray.length; i++, j += 4) {
+                byte g = gray[i];
+                argb[j] = g;
+                argb[j + 1] = g;
+                argb[j + 2] = g;
+                argb[j + 3] = (byte) 0xFF;
+            }
+            Bitmap bitmap = Bitmap.createBitmap(dim, dim, Bitmap.Config.ARGB_8888);
+            bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(argb));
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            boolean compressed = bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
+            bitmap.recycle();
+            byte[] jpeg = out.toByteArray();
+            Object store = call(null, Class.forName("f2.c"), "f", new Class<?>[0]);
+            call(store, store.getClass(), "w3", new Class<?>[]{byte[].class, m.class},
+                    jpeg, record);
+            Log.i(TAG, "fresh export ordinal=" + ordinal + " finger=" + record.j()
+                    + " handle=" + handle + " mode=" + mode + " dim=" + dim + " rc=" + rc
+                    + " compressed=" + compressed + " bytes=" + jpeg.length);
+        } catch (Throwable e) {
+            Log.w(TAG, "fresh export failed ordinal=" + ordinal, e);
+        }
+    }
+
+    /** The engine's record list, found through whichever preview renderer is alive. */
+    private static List<?> findSessionRecords(Activity activity) {
+        try {
+            boolean alternate = findField(activity.getClass(), "D").getInt(activity) == 1;
+            List<?> records = recordsOf(findField(activity.getClass(),
+                    alternate ? "E" : "F").get(activity));
+            if (records != null) {
+                return records;
+            }
+            return recordsOf(findField(activity.getClass(),
+                    alternate ? "F" : "E").get(activity));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** A preview renderer's engine holds capture records in its {@code C} list field. */
+    private static List<?> recordsOf(Object holder) {
+        if (holder == null) {
+            return null;
+        }
+        for (Class<?> cursor = holder.getClass();
+             cursor != null && cursor != Object.class; cursor = cursor.getSuperclass()) {
+            for (Field field : cursor.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                try {
+                    Field recordsField = findField(field.getType(), "C");
+                    if (!List.class.isAssignableFrom(recordsField.getType())) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    Object engine = field.get(holder);
+                    if (engine == null) {
+                        continue;
+                    }
+                    recordsField.setAccessible(true);
+                    Object value = recordsField.get(engine);
+                    if (value instanceof List) {
+                        return (List<?>) value;
+                    }
+                } catch (Exception ignored) {
+                    // not an engine field; keep looking
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Lay the guide out for the finger about to be captured, with the seam's own mode-1
+     * formulas from U1. The fingertip ellipse gets its size and in-plane rotation, but its
+     * rotationY is deliberately left alone (Dactyl never flips that view); the background and
+     * label mirror with the hand as before.
+     */
+    private static void relayoutGuide(final Activity activity, final int finger,
+                                      final float side) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (activity.isFinishing() || activity.getWindow() == null) {
+                    return;
+                }
+                try {
+                    Object settings = findField(activity.getClass(), "G").get(activity);
+                    if (settings == null) {
+                        return;
+                    }
+                    int mode = ((Number) call(settings, settings.getClass(), "b",
+                            new Class<?>[0])).intValue();
+                    if (mode != 1) {
+                        return;
+                    }
+                    Rect rect = (Rect) findField(activity.getClass(), "N1").get(activity);
+                    if (rect == null) {
+                        return;
+                    }
+                    float p2 = (finger % 5 == 1) ? 45f : 10f;
+                    call(activity, activity.getClass(), "a2",
+                            new Class<?>[]{float.class}, p2);
+                    float f1 = 1.0f;
+                    try {
+                        f1 = findField(activity.getClass(), "F1").getFloat(activity);
+                    } catch (Exception ignored) {
+                        // keep the neutral preview scale
+                    }
+                    if (f1 <= 0f) {
+                        f1 = 1.0f;
+                    }
+                    Point point = new Point();
+                    activity.getWindowManager().getDefaultDisplay().getSize(point);
+                    int[] c = {120, 100, 98, 90, 80};
+                    float f10 = (point.x / 7.0f) * f1 * c[(finger - 1) % 5] / 100f;
+                    int size = (int) (1.8f * f10 * 1.15f);
+                    View decor = activity.getWindow().getDecorView();
+                    View background = findById(activity, decor,
+                            "view_single_finger_guide_background");
+                    if (background != null) {
+                        int width = background.getWidth();
+                        int height = background.getHeight();
+                        ViewGroup.LayoutParams params = background.getLayoutParams();
+                        if (params == null) {
+                            params = new ViewGroup.LayoutParams(width, height);
+                        } else {
+                            params.width = width;
+                            params.height = height;
+                        }
+                        background.setLayoutParams(params);
+                        background.setX(rect.left + rect.width() / 2 - width / 2);
+                        background.setY(rect.top + rect.height() / 2 - height / 2);
+                        background.setRotationX(0f);
+                        setRotationY(background, side);
+                    }
+                    View idle = findById(activity, decor,
+                            "imageView_single_finger_guideline_circle");
+                    if (idle != null) {
+                        ViewGroup.LayoutParams params = idle.getLayoutParams();
+                        if (params == null) {
+                            params = new ViewGroup.LayoutParams(0, 0);
+                        }
+                        params.width = (size * 150) / 100;
+                        params.height = size;
+                        idle.setLayoutParams(params);
+                        idle.setRotation(p2);
+                    }
+                    View ellipse = findById(activity, decor,
+                            "imageView_single_finger_guideline");
+                    if (ellipse != null) {
+                        ViewGroup.LayoutParams params = ellipse.getLayoutParams();
+                        if (params == null) {
+                            params = new ViewGroup.LayoutParams(0, 0);
+                        }
+                        params.width = (size * 450) / 100;
+                        params.height = size;
+                        ellipse.setLayoutParams(params);
+                        ellipse.setRotation(p2);
+                    }
+                    View tracking = findById(activity, decor,
+                            "imageView_single_finger_circle");
+                    if (tracking != null) {
+                        int tx = (int) (tracking.getX()
+                                + (tracking.getWidth() - size) / 2);
+                        int ty = (int) (tracking.getY()
+                                + (tracking.getHeight() - size) / 2);
+                        ViewGroup.LayoutParams params = tracking.getLayoutParams();
+                        if (params == null) {
+                            params = new ViewGroup.LayoutParams(0, 0);
+                        }
+                        params.width = size;
+                        params.height = size;
+                        tracking.setLayoutParams(params);
+                        tracking.setX(tx);
+                        tracking.setY(ty);
+                    }
+                    View label = findById(activity, decor,
+                            "textView_single_finger_guide_index");
+                    if (label != null) {
+                        setRotationY(label, side);
+                    }
+                    Log.i(TAG, "guide relaid out finger=" + finger + " mode=1 size=" + size
+                            + " ellipse=" + ((size * 450) / 100) + "x" + size
+                            + " idle=" + ((size * 150) / 100) + "x" + size + " P2=" + p2);
+                } catch (Exception e) {
+                    Log.w(TAG, "guide relayout failed", e);
+                }
+            }
+        });
     }
 
     /**

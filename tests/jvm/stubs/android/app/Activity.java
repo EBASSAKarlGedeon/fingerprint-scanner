@@ -27,9 +27,14 @@ public class Activity extends Context implements DialogInterface {
     public int startedForResultRequestCode = Integer.MIN_VALUE;
 
     private final Window window = new Window(this);
+    private final android.view.WindowManager windowManager = new android.view.WindowManager();
 
     public Window getWindow() {
         return window;
+    }
+
+    public android.view.WindowManager getWindowManager() {
+        return windowManager;
     }
 
     public View findViewById(int id) {
