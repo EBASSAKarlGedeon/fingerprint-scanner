@@ -9809,6 +9809,12 @@
     .line 1
     iput p1, p0, Lcom/winningi/aerox/aeroxsdk/view/a;->y1:I
 
+    # Dactyl fast-lane: the ordinal counts finished captures, so this write names the finger
+    # about to be captured next. Point the session's expected finger at that finger before
+    # the next capture is processed; a no-op outside an armed AUTO queue, so a manual
+    # session keeps the finger its tile was pressed for.
+    invoke-static {p0, p1}, Lcom/dactyl/scanner/DactylSequence;->onStepOrdinal(Landroid/app/Activity;I)V
+
     .line 2
     .line 3
     return-void
