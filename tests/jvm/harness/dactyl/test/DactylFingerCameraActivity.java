@@ -24,16 +24,52 @@ public class DactylFingerCameraActivity extends FakeCameraBaseActivity {
 
     /**
      * One of the seam's preview renderers, as far as the finger sync touches it: the
-     * pipeline's expected finger, taken at the top of every capture.
+     * pipeline's expected finger, taken at the top of every capture, and the engine's
+     * accepted-capture record list.
      */
-    public static final class Preview {
+    public static final class Preview extends View {
 
         public int index = -1;
+        /** The seam's engine field holds the engine with its capture records in C. */
+        public final FakeEngine k = new FakeEngine();
+
+        public Preview() {
+            super(null);
+        }
 
         /** Seam method: point the capture pipeline at a finger. */
         public void setIndex(int value) {
             index = value;
         }
+    }
+
+    /** The engine's accepted-capture list, as far as the fresh export reads it. */
+    public static final class FakeEngine {
+        public final java.util.ArrayList<e2.m> C = new java.util.ArrayList<>();
+    }
+
+    /** The seam's settings object: mode 1 is the mode Dactyl runs in on the handset. */
+    public static final class FakeSettings {
+        public int mode = 1;
+
+        /** Seam method: the session's runtime mode. */
+        public int b() {
+            return mode;
+        }
+    }
+
+    /** The preview scale the seam computes at preview start; neutral for tests. */
+    public float F1 = 1.0f;
+    /** The seam settings object. */
+    public final FakeSettings G = new FakeSettings();
+    /** The preview rectangle the seam lays the guide over. */
+    public android.graphics.Rect N1 = new android.graphics.Rect(0, 0, 1080, 2400);
+    /** The guide tilt the seam applies to the ellipse and idle circle. */
+    public float P2;
+
+    /** Seam method: set the guide tilt. */
+    public void a2(float value) {
+        P2 = value;
     }
 
     public int Z0Calls;
@@ -89,6 +125,13 @@ public class DactylFingerCameraActivity extends FakeCameraBaseActivity {
             text(res, id);
         }
 
+        // The laid-out sizes the seam's mode-1 relayout reads: the background is full screen
+        // and the tracking square starts small around its initial position.
+        guideBackground.setLayoutParams(
+                new android.view.ViewGroup.LayoutParams(1080, 2400));
+        guideBackground.setMeasuredForTest(1080, 2400);
+        trackingCircle.setLayoutParams(new android.view.ViewGroup.LayoutParams(100, 100));
+        trackingCircle.setMeasuredForTest(100, 100);
         content.addView(guideBackground);
         content.addView(guidelineCircle);
         content.addView(trackingCircle);

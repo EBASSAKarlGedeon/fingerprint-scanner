@@ -21,7 +21,13 @@ public class View {
     private Object tag;
     private Object tag2;
     private int visibility = VISIBLE;
+    private float rotation;
+    private float rotationX;
     private float rotationY;
+    private float x;
+    private float y;
+    private int measuredWidth;
+    private int measuredHeight;
     private float elevation;
     private ViewGroup.LayoutParams layoutParams;
     private OnClickListener clickListener;
@@ -105,12 +111,64 @@ public class View {
         attached = value;
     }
 
+    public float getRotation() {
+        return rotation;
+    }
+
+    public void setRotation(float value) {
+        rotation = value;
+    }
+
+    public float getRotationX() {
+        return rotationX;
+    }
+
+    public void setRotationX(float value) {
+        rotationX = value;
+    }
+
     public float getRotationY() {
         return rotationY;
     }
 
     public void setRotationY(float value) {
         rotationY = value;
+    }
+
+    public float getX() {
+        return x;
+    }
+
+    public void setX(float value) {
+        x = value;
+    }
+
+    public float getY() {
+        return y;
+    }
+
+    public void setY(float value) {
+        y = value;
+    }
+
+    /** The laid-out width: the layout params when explicit, otherwise the measured size. */
+    public int getWidth() {
+        if (layoutParams != null && layoutParams.width >= 0) {
+            return layoutParams.width;
+        }
+        return measuredWidth;
+    }
+
+    public int getHeight() {
+        if (layoutParams != null && layoutParams.height >= 0) {
+            return layoutParams.height;
+        }
+        return measuredHeight;
+    }
+
+    public void setMeasuredForTest(int width, int height) {
+        measuredWidth = width;
+        measuredHeight = height;
     }
 
     public float getElevation() {

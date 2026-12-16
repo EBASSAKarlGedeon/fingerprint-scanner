@@ -1,12 +1,10 @@
 package dactyl.test;
 
-import android.widget.TextView;
-
 /**
  * The AUTO walk's finger sync: at every capture boundary the session's expected finger has to
  * be re-pointed at the finger that capture belongs to, because the seam sets it once from the
- * tile that opened the session. The sync touches the pipeline and nothing else: the guide the
- * session was laid out with must keep its size, mirror and text.
+ * tile that opened the session. In mode 1 the guide follows the same finger with the seam's
+ * own sizes and tilt, while the fingertip ellipse keeps its mirror.
  */
 public class CaptureSyncScenario extends TestBase {
 
@@ -50,20 +48,26 @@ public class CaptureSyncScenario extends TestBase {
         Shots.expect("the idle preview is left alone", -1, camera.F.index);
     }
 
-    /** The guide keeps the geometry the session opened with: the sync is not a relayout. */
-    public void testSyncLeavesTheGuideAlone() {
+    /** The guide follows the finger being captured, with the seam's mode-1 size and tilt. */
+    public void testSyncRelaysTheGuideForTheQueuedFinger() {
         DactylFingerCameraActivity camera = camera();
-        TextView name = camera.guideName;
-        name.setText("Left Thumb Finger");
-        camera.guideBackground.setRotationY(180f);
-        camera.guidelineCircle.setRotationY(180f);
         camera.fingerOverlay.setRotationY(180f);
         CaptureAccess.armQueue(camera, 5);
         CaptureAccess.onStepOrdinal(camera, 2);
-        Shots.expect("the guide name", "Left Thumb Finger", String.valueOf(name.getText()));
-        Shots.expect("the background mirror", 180f, camera.guideBackground.getRotationY());
-        Shots.expect("the idle ellipse mirror", 180f, camera.guidelineCircle.getRotationY());
-        Shots.expect("the fingertip ellipse mirror", 180f, camera.fingerOverlay.getRotationY());
+        // slot 7 -> seam finger 3 (right middle): c = 98, tilt 10, right hand 0.
+        float f10 = (1080 / 7.0f) * 1.0f * 98 / 100f;
+        int size = (int) (1.8f * f10 * 1.15f);
+        Shots.expect("the expected finger", 3, camera.m1);
+        Shots.expect("the pipeline's finger", 3, camera.F.index);
+        Shots.expect("the background mirror", 0f, camera.guideBackground.getRotationY());
+        Shots.expect("the label mirror", 0f, camera.guideName.getRotationY());
+        Shots.expect("the guide tilt", 10f, camera.P2);
+        Shots.expect("the ellipse height", size,
+                camera.fingerOverlay.getLayoutParams().height);
+        Shots.expect("the ellipse width", (size * 450) / 100,
+                camera.fingerOverlay.getLayoutParams().width);
+        Shots.expect("the fingertip ellipse keeps its mirror", 180f,
+                camera.fingerOverlay.getRotationY());
     }
 
     /** A manual single-finger session arms nothing, so the boundary hook does nothing. */
