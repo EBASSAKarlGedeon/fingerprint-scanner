@@ -7,10 +7,23 @@ Audit of, for every finger session (thumb → little finger, left and right):
    (`imageView_single_finger_guideline`)
 3. What happens to the size and rotation of the guide background
    (`view_single_finger_guide_background`)
+4. What the AUTO session does for each queued finger
 
-Findings are from the seam code (`local-only/smali-cs/full/smali`), the
-decompiled Java (`local-only/jadx-full`), the app tree (`ifing/`), and
-Dactyl's own Java (`DactylSequence.java`).
+Findings are from the seam code (`local-only/smali-cs/full/smali` and the
+rebuilt `local-only/seam-smali`), the decompiled Java (`local-only/jadx-full`),
+the app tree (`ifing/`), Dactyl's own Java (`DactylSequence.java`), the JVM
+harness under `tests/jvm/`, and the handset (`R3CR209SABV`).
+
+## 0. Runtime premise: mode 1, not mode 3
+
+The earlier version of this audit assumed Dactyl ran in the seam's default
+mode 3. Checking the live preferences on the handset showed **`mode=1`**
+(with scanner/iso/new_ux on, gender 0, `finger_thickness_mode=true`, stored
+thicknesses equal to defaults 22/17/17/16/15 mm, localization fr). The seam's
+`U1` checks `G.b() == 1` and takes its **mode-1 branch**; the mode-3
+formulas (`5.61·f5·0.88`, `1054/938`, `14.2·f5·0.88`, `P2 = 12°`, square
+background) belong to the other branch and are not what the device displays.
+The relayout log on the device confirms `mode=1` and the mode-1 sizes below.
 
 ## 1. Which finger size does the app expect?
 
@@ -29,36 +42,17 @@ public float x(int i, int i2) {
 }
 ```
 
-The defaults (`local-only/smali-cs/full/smali/e2/n.smali:424-454`):
+The defaults (`ifing/app/src/main/java/e2/n.java:9-10`):
 
-```smali
-:array_1   ; Le2/n;->e  used when gender == 0
-    0x41b00000  # 22.0f   thumb
-    0x41880000  # 17.0f   index
-    0x41880000  # 17.0f   middle
-    0x41800000  # 16.0f   ring
-    0x41700000  # 15.0f   little
-:array_2   ; Le2/n;->f  used when gender != 0
-    0x41980000  # 19.0f   thumb
-    0x41700000  # 15.0f   index
-    0x41700000  # 15.0f   middle
-    0x41600000  # 14.0f   ring
-    0x41500000  # 13.0f   little
+```java
+public static final float[] e = {22.0f, 17.0f, 17.0f, 16.0f, 15.0f}; // gender 0
+public static final float[] f = {19.0f, 15.0f, 15.0f, 14.0f, 13.0f}; // gender != 0
 ```
 
-Key facts:
-
-- Gender comes from `X.p0()` (`e2/X.java:361`), which reads
-  `gender_palm` because `mode` defaults to 3 and nothing in Dactyl ever
-  writes it (`e2/X.java:230`). Values are 0/1 from the personalization
-  screen (`X.Z(...)`, `e2/X.java:209`). Unset (−1) falls into the `f`
-  table.
-- The stored prefs (`finger_thickness_thumb`, …) are **one shared value
-  per finger name** — a left thumb and a right thumb read the same key.
-- In capture processing (`e2/L.q0`), when thickness mode is on, the
-  target is scaled by `stored ÷ default ÷ 1.1`; otherwise a second size
-  model applies: percentages `c = {120, 100, 98, 90, 80}` for
-  thumb→little (`e2/n.smali:149-177`), used as `100/c[finger]`.
+The guide percentage table (`e2/n.c`) is `{120, 100, 98, 90, 80}` for
+thumb → little, used by mode-1 `U1` and by the non-thickness capture model.
+The device's stored thickness preferences equal the gender-0 defaults, so
+the expected millimetres are 22/17/17/16/15 for both hands.
 
 | Finger | Expected mm, gender 0 | Expected mm, gender 1 | Seam index R / L |
 |---|---|---|---|
@@ -68,104 +62,137 @@ Key facts:
 | Ring | 16.0 | 14.0 | 4 / 9 |
 | Little | 15.0 | 13.0 | 5 / 10 |
 
-(Seam index mapping: `DactylSequence.java:1028`.)
+(Seam index mapping: `DactylSequence.seamSlot(slot) = slot < 5 ? slot + 6
+: slot - 4`.)
 
-## 2. Fingertip ellipse — `imageView_single_finger_guideline`
+## 2. Mode-1 guide geometry (what `U1` actually draws)
 
-Identity: `a.x0`, bound from `e2/w.P` (`0x7f080160`) at
-`AeroxFingerCameraActivity.smali:2869-2885`. Its XML is `wrap_content`
-with the 979×222 `guideline_fingertrip` drawable
-(`dactyl_single_finger_guide_background.xml:17`), but `U1` overrides the
-layout params at session setup. Dactyl runs in the default `mode == 3`
-branch for **every** finger:
+Executed when `G.b() == 1` (`DactylFingerCameraActivity.U1`, rebuilt
+smali around the `if (mode == 1)` branch):
 
 ```java
-// AeroxFingerCameraActivity.U1, mode != 1 branch
-int h = (int) (5.61f * f5 * 0.88f);
-int w = (h * 1054) / 938;
-x0.getLayoutParams().width  = w;
-x0.getLayoutParams().height = h;
-x0.setRotationY(z3 ? 180.0f : 0.0f);   // z3 = seam finger index > 5
-x0.setRotation(P2);                    // in-plane tilt
+int finger = seam index;                       // 1..5 right, 6..10 left
+float f10 = (displayWidth / 7.0f) * F1 * c[(finger - 1) % 5] / 100.0f;
+int size = (int) (1.8f * f10 * 1.15f);
+P2 = (finger % 5 == 1) ? 45f : 10f;            // thumb 45°, others 10°
 ```
 
-where `f5 = (displayWidth / 7) * F1`, and
-`F1 = min(1, (previewH/previewW) / 1.7778)`. The per-finger `c`
-percentage is applied **only in mode 1**
-(`f10 = f10 * c[(finger-1)%5] / 100`). So in Dactyl:
+F1 is the preview scale from `T1`; on the 1080×2400 handset it is 1.0.
+The display width comes from `getDefaultDisplay().getSize(Point)`.
 
-- **Size:** identical formula for thumb→little, left and right. Nothing
-  per-finger enters it.
-- **RotationY (mirror):** 180° for seam fingers 6–10 (left hand), 0° for
-  1–5 (right hand) — computed from the session's saved `m1`, at setup
-  only.
-- **In-plane rotation:** `setRotation(P2)` with `P2 = 12°` for all
-  fingers in mode 3 (set in `onCreate`; mode 1 would give thumb 45°,
-  others 10°).
-- **In AUTO:** `DactylSequence` does not touch this view (per owner
-  instruction), and the Route 1 sync (see `AUTO-Audit.md`) deliberately
-  does not re-run the seam's `U1` relayout — that sized the guide from
-  whatever preview rect was current mid-session. The ellipse therefore
-  keeps the size and mirror the session opened with, while the pipeline's
-  expected finger follows each capture. Its mirror for the other hand is
-  the one remaining gap against a TRUE Walk.
-
-## 3. Guide background — `view_single_finger_guide_background`
-
-Identity: field `p2` in `AeroxFingerCameraActivity`, bound from
-`e2/w.A1` (`0x7f080306`) at `AeroxFingerCameraActivity.smali:2823-2835`.
-The XML includes it `match_parent`
-(`dactyl_activity_finger_camera.xml:11`), but `U1` overrides it in
-mode ≠ 1:
+### Fingertip ellipse — `imageView_single_finger_guideline` (`a.x0`)
 
 ```java
-int s = (int) (14.2f * f5 * 0.88f);
-p2.getLayoutParams().width  = s;
-p2.getLayoutParams().height = s;                 // forced square
-p2.setRotationY(z3 ? 180.0f : 0.0f);
-p2.setRotation(P2);                              // 12° in mode 3
+ellipse.getLayoutParams().width  = (size * 450) / 100;
+ellipse.getLayoutParams().height = size;
+ellipse.setRotation(P2);                       // in-plane tilt
+// mode-1 U1 does not set rotationY on this view; owner rule:
+// Dactyl never flips the fingertip ellipse's rotationY.
 ```
 
-- **Size:** a square of `(int)(14.2 * f5 * 0.88)`, centred on the
-  preview rect — same for every finger and hand (mode 1 would instead
-  keep the full-screen XML size).
-- **RotationY:** seam sets it from the session's first finger, exactly
-  like the ellipse. **But** in AUTO, Dactyl's Java layer re-points it at
-  the *current* finger every frame, along with the label:
+### Idle circle — `imageView_single_finger_guideline_circle` (`q2`)
 
 ```java
-// DactylSequence.java:601
-private static float guideSide(int slot) {
-    return slot < 5 ? 180f : 0f;      // SLOTS walks left hand first
-}
-// applied in updateGuide (DactylSequence.java:540) and the pre-draw hook (:714)
-setRotationY(guide, side);
-setRotationY(guideName, side);
+idle.getLayoutParams().width  = (size * 150) / 100;
+idle.getLayoutParams().height = size;
+idle.setRotation(P2);
 ```
 
-## Summary table (all ten sessions, as shipped)
+### Tracking square — `imageView_single_finger_circle` (`r2`)
 
-| Finger | Expected size | Ellipse size | Ellipse rotY | Bg size | Bg rotY (seam / AUTO) |
-|---|---|---|---|---|---|
-| R thumb (1) | 22 / 19 mm | formula above | 0° | square, formula above | 0° / 0° |
-| R index (2) | 17 / 15 mm | same | 0° | same | 0° / 0° |
-| R middle (3) | 17 / 15 mm | same | 0° | same | 0° / 0° |
-| R ring (4) | 16 / 14 mm | same | 0° | same | 0° / 0° |
-| R little (5) | 15 / 13 mm | same | 0° | same | 0° / 0° |
-| L thumb (6) | 22 / 19 mm | same | 180° | same | 180° / 180° |
-| L index (7) | 17 / 15 mm | same | 180° | same | 180° / 180° |
-| L middle (8) | 17 / 15 mm | same | 180° | same | 180° / 180° |
-| L ring (9) | 16 / 14 mm | same | 180° | same | 180° / 180° |
-| L little (10) | 15 / 13 mm | same | 180° | same | 180° / 180° |
+```java
+int nx = (int) (tracking.getX() + (tracking.getWidth()  - size) / 2);
+int ny = (int) (tracking.getY() + (tracking.getHeight() - size) / 2);
+tracking.getLayoutParams().width = tracking.getLayoutParams().height = size;
+tracking.setX(nx);
+tracking.setY(ny);
+```
 
-## Mismatches noted
+### Guide background — `view_single_finger_guide_background` (`p2`)
 
-1. Neither guide view's size ever changes per finger in mode 3, even
-   though the expected finger width varies from 22 mm (thumb) to
-   13–15 mm (little).
-2. In an AUTO session the ellipse's mirror stays locked to whichever
-   hand the *first* queued finger belongs to, while the background and
-   label follow the current finger. The Route 1 sync (`AUTO-Audit.md`)
-   re-points the pipeline's expected finger at every capture boundary but
-   leaves the ellipse alone, so this mirror remains open: the guide's
-   background and label are correct, the fingertip ellipse is not.
+```java
+int w = background.getWidth();
+int h = background.getHeight();                // keeps full-screen size
+background.setX(N1.left + N1.width()  / 2 - w / 2);
+background.setY(N1.top  + N1.height() / 2 - h / 2);
+background.setRotationX(0f);
+background.setRotationY(side);                 // 180° left, 0° right
+```
+
+Unlike the mode-3 branch, mode 1 does **not** force a square formula size:
+the background stays at its full-screen width/height and is centred on the
+preview rect `N1`.
+
+### Label — `textView_single_finger_guide_index` (`A2`)
+
+`U1` sets the finger name text (`e2.e.b0(context, m1)`) and mirrors it:
+`rotationY = side` (180° left, 0° right).
+
+## 3. Size table for the 1080×2400 handset (F1 = 1)
+
+Left and right hands have identical sizes; only the mirror and seam index
+change.
+
+| Finger (seam R/L) | `c/100` | Expected mm | `size` | Ellipse w×h | Idle w×h | `P2` | rotY L / R |
+|---|---|---|---|---|---|---|---|
+| Thumb (1/6) | 1.20 | 22 | 383 | 1723×383 | 574×383 | 45° | 180° / 0° |
+| Index (2/7) | 1.00 | 17 | 319 | 1435×319 | 478×319 | 10° | 180° / 0° |
+| Middle (3/8) | 0.98 | 17 | 312 | 1404×312 | 468×312 | 10° | 180° / 0° |
+| Ring (4/9) | 0.90 | 16 | 287 | 1291×287 | 430×287 | 10° | 180° / 0° |
+| Little (5/10) | 0.80 | 15 | 255 | 1147×255 | 382×255 | 10° | 180° / 0° |
+
+Tracking square is `size × size` at each step. Background is full-screen
+(1080×2400), centred on `N1`, rotationX 0, mirrored per hand.
+
+## 4. What AUTO does now
+
+`DactylSequence.onStepOrdinal(activity, ordinal)` is called by the seam
+patch in `a.p0(I)V` at every capture boundary. For the next queued finger it:
+
+1. sets `m1 = seamSlot(queue[ordinal])`;
+2. calls `setIndex(finger)` on the live preview renderer (`D == 1 ? E : F`,
+   with fallback), which calls `e2.F.J(finger)` and sets the capture
+   pipeline's `e2.F.r`; it logs
+   `capture finger synced finger=… m1=… pipeline=… preview=…`;
+3. runs `relayoutGuide` on the UI thread in `mode == 1`: it calls
+   `a2(P2)`, then sets the ellipse/idle/tracking sizes and rotations, the
+   full-screen centred background's rotationX/rotationY, and the label's
+   rotationY using the formulas above. The ellipse's `rotationY` is left
+   untouched (as in mode-1 `U1` and by owner rule). In other modes the guide
+   is left alone.
+
+The sync and relayout happened for every finger in device verification
+(see `AUTO-Audit.md`); logs matched the size table exactly, e.g.:
+`guide relaid out finger=7 mode=1 size=319 ellipse=1435x319 idle=478x319 P2=10.0`,
+`capture finger synced finger=7 m1=7 pipeline=7 preview=true`.
+
+## 5. Mismatches found and their status
+
+1. **Guide size never changed per finger in AUTO** — fixed by the mode-1
+   relayout at every step; verified in JVM tests (`GuideRelayoutScenario`,
+   `CaptureSyncScenario`) and device logs/screenshots for all ten fingers.
+2. **Capture pipeline expected finger stayed on the first queued finger** —
+   fixed by `m1`/`setIndex` sync at the capture boundary; device log confirms
+   `pipeline=7` (`e2.F.r`) after advancing.
+3. **Fingertip ellipse mirror** — mode-1 `U1` does not set the ellipse's
+   `rotationY`; the old audit's mode-3 premise made this look like a gap.
+   AUTO leaves it untouched per the owner rule, matching mode-1 single-finger
+   behaviour; the background and label do mirror with the hand.
+4. **Noise “fingerprint” from late export** — separate fix documented in
+   `AUTO-Audit.md`: accepted captures are exported fresh through the same
+   decode/JPEG path, failed decodes are not stored, and `f2.c.w3/x3` keep
+   the first stored bytes per ordinal so the seam's expired-handle late
+   export cannot overwrite them.
+
+## 6. Verification
+
+- JVM suite: 40 passed / 0 failed (`tests/jvm/run.py`), including the new
+  `GuideRelayoutScenario` (5 tests) and `FreshExportScenario` (10 tests).
+- Device `R3CR209SABV`: spliced APK installed, runtime `mode=1`; all ten
+  guide relayout logs and screenshots match the table; label text and hand
+  mirror correct (`Pouce gauche` → `Index gauche` → … → `Auriculaire droit`);
+  cancelling/leaving returns to the grid.
+- Not physically verified on device: a real finger scan for the native fresh
+  decode and late-export guard (requires a physical finger; the JVM scaffold
+  models the expired-handle error and keep-first store). No print files were
+  moved or deleted; Dactyl0029's 9 prints are untouched.
