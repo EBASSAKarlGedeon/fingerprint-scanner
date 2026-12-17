@@ -65,6 +65,11 @@ public final class CaptureAccess {
         return (Boolean) invokeStatic("consumeSessionSkip", new Class<?>[0]);
     }
 
+    /** Hand the verification view to the flow, as the patched seam callback does. */
+    public static void onSessionProcessor(Object processor) {
+        invokeStatic("onSessionProcessor", new Class<?>[]{Object.class}, processor);
+    }
+
     public static int seamSlot(int slot) {
         return (Integer) invokeStatic("seamSlot", new Class<?>[]{int.class}, slot);
     }
