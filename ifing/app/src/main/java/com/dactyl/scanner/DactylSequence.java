@@ -138,11 +138,22 @@ public final class DactylSequence {
     /** In-session SKIP tapped: the patched capture dispatcher consumes it between fingers. */
     private static volatile boolean sessionSkip;
 
-    /** A skip was consumed inside the current session, so unsaved slots stay for a later run. */
-    private static boolean sessionSkipped;
+    /**
+     * A skip was consumed inside the current session, so unsaved slots stay for a later run.
+     * Written on the capture thread by {@link #consumeSessionSkip} and read on the main
+     * thread by {@link #onResult}.
+     */
+    private static volatile boolean sessionSkipped;
 
     /** When the pending in-session skip was tapped, for the label poller's fallback. */
     private static long sessionSkipAt;
+
+    /**
+     * The last session ordinal the seam reported. The seam resets it to 0 when an attempt
+     * ends without closing the camera (verification failed, no fingers, too few valid); a
+     * reset after progress is that restart, not the start of a session.
+     */
+    private static int lastOrdinal;
 
     /** Tag of the finger-name label added over the finger camera during a session. */
     private static final String LABEL_TAG = "dactyl_finger_label";
@@ -209,20 +220,31 @@ public final class DactylSequence {
         }
         if (skipRequested) {
             // The camera screen was closed by SKIP without a capture: leave this finger empty
-            // and step the run on, where a plain cancel would stop it.
+            // and step the run on, where a plain cancel would stop it. The SKIP fallback can
+            // turn an in-session skip into this cancel path, so file what the session already
+            // took before disarming; otherwise those captures are silently dropped.
             skipRequested = false;
+            if (queueSlots != null) {
+                saveQueue(activity);
+            }
             disarmQueue();
             advance(activity);
             return false;
         }
-        if (queueSlots != null && resultCode == Activity.RESULT_OK && cameraSeen) {
+        if (queueSlots != null && resultCode == Activity.RESULT_OK) {
             // One camera visit captured the whole queue: file each capture under its own
             // slot here instead of letting the seam save the last one over the first slot.
+            // The focus heuristic is not required: a result that arrives before the first
+            // focus poll used to fall through and lose the whole session.
             awaiting = false;
             int[] queue = queueSlots;
             int firstUnsaved = saveQueue(activity);
             boolean skipped = sessionSkipped;
             disarmQueue();
+            // The original onActivityResult is bypassed for a fast-lane session, so its
+            // success feedback (vibration, and the skip-tutorial flag on the first capture
+            // request) has to be replayed here or AUTO sessions feel different from manual.
+            captureFeedback(activity, requestCode);
             if (firstUnsaved < 0) {
                 index = queue[queue.length - 1];
                 finish();
@@ -245,6 +267,12 @@ public final class DactylSequence {
         awaiting = false;
         boolean fromCamera = cameraSeen;
         if (resultCode != Activity.RESULT_OK) {
+            // Save what the session took before the camera closed. The leave guard only asks
+            // when it had a chance to; the SKIP fallback and a system-driven close bypass it,
+            // and a session's captures are only filed here.
+            if (queueSlots != null) {
+                saveQueue(activity);
+            }
             // Cancel inside the camera ends the run. A tile that already holds a print opens the
             // viewer instead and never shows the camera, so that case moves on.
             if (!wasAwaiting || fromCamera) {
@@ -304,6 +332,10 @@ public final class DactylSequence {
         if (activity == null || queue == null || ordinal < 0 || ordinal > queue.length) {
             return;
         }
+        if (ordinal == 0 && lastOrdinal > 0 && !activity.isFinishing()) {
+            restartSession();
+        }
+        lastOrdinal = ordinal;
         // The ordinal has already been advanced to the next step: the capture that ended is
         // the previous one, and its record is in the engine's list.
         if (ordinal > 0) {
@@ -337,6 +369,58 @@ public final class DactylSequence {
         Log.i(TAG, "capture finger synced finger=" + finger + " m1=" + syncedM1
                 + " pipeline=" + syncedPipeline + " preview=" + syncedPreview);
         relayoutGuide(activity, finger, guideSide(queue[ordinal]));
+    }
+
+    /**
+     * The seam reset the session ordinal to 0 while the camera is still open. That is its
+     * "this attempt failed, start the count again" reset: the completion callback found no
+     * valid finger (or too few) and left the preview up. The whole session is redone, so
+     * drop the captures stored for the abandoned attempt - the keep-first store would
+     * otherwise discard every re-capture at the same ordinals. The seam's own record list
+     * can stay: its freed-handle records are skipped on the next verification pass.
+     */
+    private static void restartSession() {
+        Log.i(TAG, "session restarted after a failed attempt; clearing stored captures");
+        try {
+            Class<?> storeClass = Class.forName("f2.c");
+            Object store = call(null, storeClass, "f", new Class<?>[0]);
+            call(store, storeClass, "m", new Class<?>[0]);
+        } catch (Exception e) {
+            Log.w(TAG, "could not clear the fast-lane store", e);
+        }
+        sessionSkipped = false;
+        sessionSkipAt = 0L;
+    }
+
+    /**
+     * The seam's own success feedback, skipped when the fast-lane branch bypasses the
+     * original {@code onActivityResult}: the 300 ms success vibration and, for the first
+     * capture request, the skip-tutorial preference. Both go through reflection: the
+     * renamed vibration class has no typed presence in this tree, and the JVM harness
+     * stubs neither.
+     */
+    private static void captureFeedback(Activity activity, int requestCode) {
+        try {
+            Class<?> vibration = Class.forName("com.dactyl.scanner.c");
+            Method e0 = vibration.getDeclaredMethod("e0", int.class, int.class);
+            e0.setAccessible(true);
+            e0.invoke(null, 300, 80);
+        } catch (Exception e) {
+            Log.w(TAG, "success vibration unavailable", e);
+        }
+        if (requestCode == REQUEST_CAPTURE_A) {
+            try {
+                Class<?> prefs = Class.forName("f2.e");
+                Method a = prefs.getDeclaredMethod("a", android.content.Context.class);
+                a.setAccessible(true);
+                Object instance = a.invoke(null, activity);
+                Method h = instance.getClass().getDeclaredMethod("h", boolean.class);
+                h.setAccessible(true);
+                h.invoke(instance, true);
+            } catch (Exception e) {
+                Log.w(TAG, "skip-tutorial flag unavailable", e);
+            }
+        }
     }
 
     /** The capture pipeline's finger index ({@code e2.F.r}), as set by preview.setIndex. */
@@ -1312,6 +1396,7 @@ public final class DactylSequence {
         sessionSkip = false;
         sessionSkipped = false;
         sessionSkipAt = 0L;
+        lastOrdinal = 0;
     }
 
     /**
@@ -1331,6 +1416,7 @@ public final class DactylSequence {
         sessionSkip = false;
         sessionSkipped = false;
         sessionSkipAt = 0L;
+        lastOrdinal = 0;
     }
 
     /**
@@ -1529,7 +1615,7 @@ public final class DactylSequence {
     // ---------------------------------------------------------------- launching
 
     private static void scheduleLaunch(final Activity activity, long delayMs) {
-        if (activity == null) {
+        if (activity == null || activity.getWindow() == null) {
             return;
         }
         final int target = index;
@@ -1638,6 +1724,11 @@ public final class DactylSequence {
                     return;
                 }
                 if (attemptsLeft <= 1) {
+                    // The launch carried a fast-lane count, so the session may still open
+                    // after this point; the queue is disarmed, which leaves it with nothing
+                    // to file. Log it, since that late session's captures are not saved.
+                    Log.w(TAG, "camera did not open for slot " + slot
+                            + "; offering the step by hand");
                     awaiting = false;
                     launchedFor = -1;
                     disarmQueue();
