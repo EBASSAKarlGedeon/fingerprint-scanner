@@ -58,8 +58,13 @@ Ranked:
   (`o[finger][0] > 0`). Unverified AUTO captures are skipped, a manual result whose
   verification failed is refused in `onResult` (the seam's own save is bypassed), and a
   session with no verified capture waits for a manual retry instead of relaunching.
-- **Open**: F9 (fresh export still runs on the capture thread), F12 (upstream NPE), and the
-  device confirmation of F1/F3.
+- **F9 fixed**: the fresh export now runs on a single daemon worker for every capture except
+  the last of the queue (which stays synchronous so the session result can file it); the
+  worker is drained with a bounded wait before `saveQueue` reads the store or a restart
+  clears it.
+- **F12 fixed**: the upstream status-5 path (`throw null`) is patched to log and fall through
+  to the failure tail, so it restarts the attempt instead of killing the process.
+- **Open**: the device confirmation of F1/F3/F9.
 - Suite: 44 passed / 0 failed; APK rebuilt, spliced, and installed on the connected phone.
 
 ---
