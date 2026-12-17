@@ -69,10 +69,10 @@ public class CaptureFlowScenario extends TestBase {
         startRun();
         captureFinger("left thumb");
         f2.c.f().w2(jpeg("left index"), 1);
+        CaptureAccess.onCaptureVerified(7);
         Verdict verdict = new Verdict();
         verdict.h.add(record(6, 0));
         verdict.h.add(record(7, 1));
-        verdict.o[7][0] = 10;
         CaptureAccess.onSessionProcessor(verdict);
         harness.deliverResult();
         Shots.expect("only the verified capture is filed", "[tester-7, tester+7]",

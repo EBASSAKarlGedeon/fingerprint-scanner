@@ -53,15 +53,15 @@ Ranked:
 - **F2 fixed**: the dead `a()`/`d()`/`e` guard patch is removed and the pristine capture and
   publish methods are back under their original names, so there is no latent recursion and
   no false "verified only" claim.
-- **F3 fixed**: the patched completion callback hands its processor to `DactylSequence`, and
-  `saveQueue` files a capture only when the seam produced a template for that finger
-  (`o[finger][0] > 0`). Unverified AUTO captures are skipped, a manual result whose
-  verification failed is refused in `onResult` (the seam's own save is bypassed), and a
-  session with no verified capture waits for a manual retry instead of relaunching.
-- **F9 fixed**: the fresh export now runs on a single daemon worker for every capture except
-  the last of the queue (which stays synchronous so the session result can file it); the
-  worker is drained with a bounded wait before `saveQueue` reads the store or a restart
-  clears it.
+- **F3 fixed**: the seam's verification success block reports each verified finger to
+  `DactylSequence.onCaptureVerified` (the seam clears its own `o` array right after each
+  record, so that array cannot be read at result time). `saveQueue` files a capture only
+  when its finger was verified; unverified AUTO captures are skipped, a manual result whose
+  verification failed is refused in `onResult`, and a session with no verified capture waits
+  for a manual retry instead of relaunching.
+- **F9 reverted**: the async export worker was removed. Running the native decode on a
+  worker alongside the live preview disturbed the engine's tracking overlay; the export is
+  synchronous again on the capture thread.
 - **F12 fixed**: the upstream status-5 path (`throw null`) is patched to log and fall through
   to the failure tail, so it restarts the attempt instead of killing the process.
 - **Open**: the device confirmation of F1/F3/F9.

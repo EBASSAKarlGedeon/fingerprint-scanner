@@ -1518,6 +1518,9 @@
     .line 609
     move-result v5
 
+    # Dactyl fast-lane: remember the finger the SDK verified this session.
+    invoke-static {v5}, Lcom/dactyl/scanner/DactylSequence;->onCaptureVerified(I)V
+
     .line 610
     aget-object v3, v3, v5
 
