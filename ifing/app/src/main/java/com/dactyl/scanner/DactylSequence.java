@@ -34,6 +34,11 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Walks the ten finger tiles in order, starting the next capture as soon as one print is saved,
@@ -157,6 +162,20 @@ public final class DactylSequence {
 
     /** The session processor the seam handed over when a capture session completed. */
     private static volatile Object sessionProcessor;
+
+    /** Single worker for the fresh-export decode and encode, so the capture thread is not held. */
+    private static final ExecutorService EXPORT = Executors.newSingleThreadExecutor(
+            new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable runnable) {
+                    Thread thread = new Thread(runnable, "DactylExport");
+                    thread.setDaemon(true);
+                    return thread;
+                }
+            });
+
+    /** The latest submitted export; the executor is FIFO, so waiting on it drains the rest. */
+    private static volatile Future<?> lastExport;
 
     /** Tag of the finger-name label added over the finger camera during a session. */
     private static final String LABEL_TAG = "dactyl_finger_label";
@@ -403,6 +422,7 @@ public final class DactylSequence {
      */
     private static void restartSession() {
         Log.i(TAG, "session restarted after a failed attempt; clearing stored captures");
+        awaitExports();
         try {
             Class<?> storeClass = Class.forName("f2.c");
             Object store = call(null, storeClass, "f", new Class<?>[0]);
@@ -454,6 +474,14 @@ public final class DactylSequence {
      */
     public static void onSessionProcessor(Object processor) {
         sessionProcessor = processor;
+    }
+
+    /**
+     * The seam's status 5 path is an upstream dead end that throws a null pointer. The patch
+     * logs it and treats the attempt as failed instead of killing the process.
+     */
+    public static void onStatusFive() {
+        Log.w(TAG, "capture session reported status 5 (ticket mode); treating it as a failure");
     }
 
     /**
@@ -528,12 +556,46 @@ public final class DactylSequence {
     }
 
     /**
-     * Export the capture record for {@code ordinal} right now, through the same native decode
-     * and grayscale-to-JPEG path the seam uses at session end, and hand the bytes to the
+     * Export the capture that just finished. The last capture of the queue stays on this
+     * thread (the session result is filed from it, and it must be in the store before
+     * {@link #saveQueue} can read it); the others go to a single worker so the decode and
+     * JPEG encode no longer hold the capture thread between fingers.
+     */
+    private static void exportFreshCapture(final Activity activity, final int ordinal) {
+        int[] queue = queueSlots;
+        if (queue != null && ordinal == queue.length - 1) {
+            exportFreshCaptureNow(activity, ordinal);
+            return;
+        }
+        lastExport = EXPORT.submit(new Runnable() {
+            @Override
+            public void run() {
+                exportFreshCaptureNow(activity, ordinal);
+            }
+        });
+    }
+
+    /** Wait for the export worker to drain, with a bound, before the store is read or cleared. */
+    private static void awaitExports() {
+        Future<?> pending = lastExport;
+        if (pending == null) {
+            return;
+        }
+        try {
+            pending.get(2L, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Log.w(TAG, "fresh export did not finish in time", e);
+        }
+        lastExport = null;
+    }
+
+    /**
+     * Export the capture record for {@code ordinal} now, through the same native decode and
+     * grayscale-to-JPEG path the seam uses at session end, and hand the bytes to the
      * fast-lane store. The store keeps the first bytes stored for a slot, so the seam's late
      * export cannot replace them with noise from an expired handle.
      */
-    private static void exportFreshCapture(Activity activity, int ordinal) {
+    private static void exportFreshCaptureNow(final Activity activity, final int ordinal) {
         try {
             List<?> records = findSessionRecords(activity);
             if (records == null) {
@@ -1504,6 +1566,7 @@ public final class DactylSequence {
      * with nothing saved, or -1 when the whole session saved.
      */
     private static int saveQueue(Activity activity) {
+        awaitExports();
         try {
             Class<?> storeClass = Class.forName("f2.c");
             Object store = call(null, storeClass, "f", new Class<?>[0]);

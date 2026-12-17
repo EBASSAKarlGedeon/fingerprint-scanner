@@ -5799,10 +5799,13 @@
     .line 555
     .line 556
     .line 557
-    const/4 v1, 0x0
+    # Dactyl: status 5 is an upstream dead path that throws null. Log it and treat the
+    # attempt as failed (the tail resets the ordinal and the session restarts) instead of
+    # killing the process.
+    invoke-static {}, Lcom/dactyl/scanner/DactylSequence;->onStatusFive()V
 
     .line 558
-    throw v1
+    goto/16 :goto_5
 .end method
 
 .method public h()V
