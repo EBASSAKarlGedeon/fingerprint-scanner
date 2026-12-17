@@ -28,7 +28,12 @@ public final class c {
     public final byte[][] raw = p;
 
     /** Set when at least one capture was stored by ordinal this session. */
-    public static boolean dactylStored;
+    public static volatile boolean dactylStored;
+
+    /** Seam method: clear the per-session stores (called when a failed session restarts). */
+    public void m() {
+        reset();
+    }
 
     /** Seam method: the capture bytes for one session ordinal. */
     public byte[] y2(int ordinal) {

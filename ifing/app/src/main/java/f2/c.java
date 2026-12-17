@@ -36,7 +36,8 @@ public class c {
     // Fast-lane: set when the capture processor stored at least one capture by ordinal in
     // this session; the seam processor reads it to accept a session that ends by skipping
     // the remaining fingers. Cleared with the rest of the session state in m().
-    public static boolean dactylStored;
+    /** Written by the capture thread, read by the session's verification pass. */
+    public static volatile boolean dactylStored;
 
     public c() {
         n = this;

@@ -88,4 +88,33 @@ public class CaptureSyncScenario extends TestBase {
         Shots.expect("the expected finger", 9, camera.m1);
         Shots.expect("the pipeline's finger", -1, camera.F.index);
     }
+
+    /**
+     * A failed attempt leaves the camera open and resets the ordinal. The captures stored for
+     * that attempt must go, or the keep-first store would drop every re-capture at the same
+     * ordinals; the session restarts at the first queued finger.
+     */
+    public void testFailedSessionRestartClearsStoredCaptures() {
+        DactylFingerCameraActivity camera = camera();
+        CaptureAccess.armQueue(camera, 0);
+        CaptureAccess.onStepOrdinal(camera, 1);
+        f2.c.f().w2(new byte[]{1, 2, 3}, 0);
+        CaptureAccess.onStepOrdinal(camera, 0);
+        Shots.expectTrue("the abandoned attempt's bytes are cleared",
+                f2.c.f().y2(0) == null);
+        Shots.expect("the restarted finger", 6, camera.m1);
+        Shots.expect("the restarted pipeline finger", 6, camera.F.index);
+    }
+
+    /** The same reset on a closing camera ends a successful session: its bytes must stay. */
+    public void testClosingResetKeepsStoredCaptures() {
+        DactylFingerCameraActivity camera = camera();
+        CaptureAccess.armQueue(camera, 0);
+        CaptureAccess.onStepOrdinal(camera, 1);
+        f2.c.f().w2(new byte[]{1, 2, 3}, 0);
+        camera.finish();
+        CaptureAccess.onStepOrdinal(camera, 0);
+        Shots.expectTrue("the finished session's bytes survive",
+                f2.c.f().y2(0) != null && f2.c.f().y2(0).length == 3);
+    }
 }
