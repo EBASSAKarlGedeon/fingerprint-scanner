@@ -55,14 +55,11 @@ public final class CaptureAccess {
     public static void onStepOrdinal(android.app.Activity activity, int ordinal) {
         invokeStatic("onStepOrdinal",
                 new Class<?>[]{android.app.Activity.class, int.class}, activity, ordinal);
-        // The flow exports all but the last capture on its worker; let it land before the
-        // scenario reads the store, the same way saveQueue drains it at session end.
-        awaitExports();
     }
 
-    /** Drain the fresh-export worker, as the result path does before reading the store. */
-    public static void awaitExports() {
-        invokeStatic("awaitExports", new Class<?>[0]);
+    /** The seam's verification success hook: the finger the SDK just verified. */
+    public static void onCaptureVerified(int finger) {
+        invokeStatic("onCaptureVerified", new Class<?>[]{int.class}, finger);
     }
 
     public static int fastLaneCount() {
