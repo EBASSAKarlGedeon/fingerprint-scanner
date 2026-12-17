@@ -155,6 +155,9 @@ public final class DactylSequence {
      */
     private static int lastOrdinal;
 
+    /** The session processor the seam handed over when a capture session completed. */
+    private static volatile Object sessionProcessor;
+
     /** Tag of the finger-name label added over the finger camera during a session. */
     private static final String LABEL_TAG = "dactyl_finger_label";
 
@@ -215,7 +218,20 @@ public final class DactylSequence {
      * case the seam's own single-slot save must not run as well.
      */
     public static boolean onResult(Activity activity, int requestCode, int resultCode, int slot) {
-        if (!running || (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B)) {
+        if (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B) {
+            return false;
+        }
+        if (!running) {
+            // A manual single-finger capture. The seam would save it in its own
+            // onActivityResult; refuse that when the session's verification produced no
+            // template for the captured finger. Returning true skips that save (the seam
+            // still refreshes the grid on this path).
+            boolean verified = captureVerified(0);
+            sessionProcessor = null;
+            if (resultCode == Activity.RESULT_OK && !verified) {
+                Log.w(TAG, "not filing unverified manual capture");
+                return true;
+            }
             return false;
         }
         if (skipRequested) {
@@ -245,7 +261,13 @@ public final class DactylSequence {
             // success feedback (vibration, and the skip-tutorial flag on the first capture
             // request) has to be replayed here or AUTO sessions feel different from manual.
             captureFeedback(activity, requestCode);
-            if (firstUnsaved < 0) {
+            if (firstUnsaved == -2) {
+                // The session took captures but none verified: hold the queue at its first
+                // finger and wait for the user instead of relaunching the same failure.
+                index = queue[0];
+                manual = true;
+                refresh();
+            } else if (firstUnsaved < 0) {
                 index = queue[queue.length - 1];
                 finish();
             } else if (skipped) {
@@ -390,6 +412,7 @@ public final class DactylSequence {
         }
         sessionSkipped = false;
         sessionSkipAt = 0L;
+        sessionProcessor = null;
     }
 
     /**
@@ -420,6 +443,58 @@ public final class DactylSequence {
             } catch (Exception e) {
                 Log.w(TAG, "skip-tutorial flag unavailable", e);
             }
+        }
+    }
+
+    /**
+     * Called from the seam's completion callback (patched {@code e2.f.e(Integer)}) with the
+     * processor that just ran the session's verification. Kept until the result is filed so
+     * {@link #saveQueue} can ask, per capture, whether the SDK produced a template for that
+     * finger.
+     */
+    public static void onSessionProcessor(Object processor) {
+        sessionProcessor = processor;
+    }
+
+    /**
+     * True when the finished session's verification produced a template for the finger that
+     * owns {@code ordinal}. The seam keeps that per-finger result in the processor's
+     * {@code o} array ({@code o[finger][0]} is the template length, set only when the capture
+     * verified), and its record list {@code h} maps the session ordinal to the finger.
+     * Without a processor (a result from another source, or the JVM harness) the existing
+     * behaviour is kept.
+     */
+    private static boolean captureVerified(int ordinal) {
+        Object processor = sessionProcessor;
+        if (processor == null) {
+            return true;
+        }
+        try {
+            List<?> records = (List<?>) findField(processor.getClass(), "h").get(processor);
+            int[][] quality = (int[][]) findField(processor.getClass(), "o").get(processor);
+            if (records == null || quality == null) {
+                return true;
+            }
+            for (int i = records.size() - 1; i >= 0; i--) {
+                Object item = records.get(i);
+                if (!(item instanceof m)) {
+                    continue;
+                }
+                m record = (m) item;
+                if (record.l() != ordinal) {
+                    continue;
+                }
+                int finger = record.j();
+                if (finger < 0 || finger >= quality.length) {
+                    return false;
+                }
+                int[] row = quality[finger];
+                return row != null && row.length > 0 && row[0] > 0;
+            }
+            return false;
+        } catch (Exception e) {
+            Log.w(TAG, "verification verdict unavailable", e);
+            return true;
         }
     }
 
@@ -1397,6 +1472,7 @@ public final class DactylSequence {
         sessionSkipped = false;
         sessionSkipAt = 0L;
         lastOrdinal = 0;
+        sessionProcessor = null;
     }
 
     /**
@@ -1417,6 +1493,7 @@ public final class DactylSequence {
         sessionSkipped = false;
         sessionSkipAt = 0L;
         lastOrdinal = 0;
+        sessionProcessor = null;
     }
 
     /**
@@ -1434,6 +1511,8 @@ public final class DactylSequence {
             String user = (String) fieldValue(activity, "m0");
             Object bits = fieldValue(activity, "q0");
             int firstUnsaved = -1;
+            boolean savedAny = false;
+            boolean skippedUnverified = false;
             for (int ordinal = 0; ordinal < queueSlots.length; ordinal++) {
                 byte[] jpeg = (byte[]) call(store, storeClass, "y2",
                         new Class<?>[]{int.class}, ordinal);
@@ -1443,14 +1522,29 @@ public final class DactylSequence {
                     }
                     continue;
                 }
+                if (!captureVerified(ordinal)) {
+                    // The SDK produced no template for this capture: never file it.
+                    Log.w(TAG, "not filing unverified capture ordinal=" + ordinal);
+                    skippedUnverified = true;
+                    if (firstUnsaved < 0) {
+                        firstUnsaved = ordinal;
+                    }
+                    continue;
+                }
                 int slot1 = seamSlot(queueSlots[ordinal]);
                 try {
                     saveOne(activity, records, bits, user, slot1, jpeg);
+                    savedAny = true;
                 } catch (Exception e) {
                     if (firstUnsaved < 0) {
                         firstUnsaved = ordinal;
                     }
                 }
+            }
+            if (!savedAny && skippedUnverified) {
+                // Nothing in this session verified: tell the caller so it waits for a
+                // manual retry instead of relaunching the same failing session.
+                return -2;
             }
             return firstUnsaved;
         } catch (Exception e) {

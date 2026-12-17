@@ -50,9 +50,17 @@ Ranked:
 - **F8 fixed**: `f2.c.dactylStored` and `DactylSequence.sessionSkipped` are `volatile`.
 - **F13 fixed**: the fast-lane branch replays the 300 ms success vibration and the
   `skip_tutorial` write through reflection.
-- **Open**: F2/F3 (verification policy needs a per-ordinal verdict), F9 (fresh export still
-  runs on the capture thread), F12 (upstream NPE), and the device confirmation of F1.
-- Suite: 42 passed / 0 failed; APK rebuilt, spliced, and installed on the connected phone.
+- **F2 fixed**: the dead `a()`/`d()`/`e` guard patch is removed and the pristine capture and
+  publish methods are back under their original names, so there is no latent recursion and
+  no false "verified only" claim.
+- **F3 fixed**: the patched completion callback hands its processor to `DactylSequence`, and
+  `saveQueue` files a capture only when the seam produced a template for that finger
+  (`o[finger][0] > 0`). Unverified AUTO captures are skipped, a manual result whose
+  verification failed is refused in `onResult` (the seam's own save is bypassed), and a
+  session with no verified capture waits for a manual retry instead of relaunching.
+- **Open**: F9 (fresh export still runs on the capture thread), F12 (upstream NPE), and the
+  device confirmation of F1/F3.
+- Suite: 44 passed / 0 failed; APK rebuilt, spliced, and installed on the connected phone.
 
 ---
 
