@@ -4083,35 +4083,6 @@
     .line 137
     invoke-virtual {v0, p1, v1}, Landroidx/viewpager/widget/ViewPager;->M(IZ)V
 
-    .line 138
-    .line 139
-    .line 140
-    iget-object p1, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->S:Landroid/widget/LinearLayout;
-
-    .line 141
-    .line 142
-    sget v0, Li2/l;->Z1:I
-
-    .line 143
-    .line 144
-    invoke-virtual {p1, v0}, Landroid/view/View;->findViewById(I)Landroid/view/View;
-
-    .line 145
-    .line 146
-    .line 147
-    move-result-object p1
-
-    .line 148
-    check-cast p1, Landroid/widget/TextView;
-
-    .line 149
-    .line 150
-    const-string v0, "ver 1.0.1"
-
-    .line 151
-    .line 152
-    invoke-virtual {p1, v0}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-
     .line 153
     .line 154
     .line 155

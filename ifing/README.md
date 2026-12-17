@@ -3,12 +3,17 @@
 A source-level reconstruction of the shipped Android app iFING+ Scanner 1.2.1
 (versionCode 50, `com.winningi.www.aerox_scanner`, distributed as
 `iFING+Scanner_1.2.1_APKPure.xapk`), subsequently rebranded end-to-end (Tiers 1-3)
-as **Dactyl**: package `com.dactyl.scanner`, versionName `1.0.1` / versionCode `2`,
+as **Dactyl**: package `com.dactyl.scanner`, versionName `1.1.1` / versionCode `5`,
 vendor ads, brand artwork and outbound links removed, four palettes
 (Azure / Ridge / Graphite / Amethyst) each in light and dark, a Settings screen
 (appearance, default JPG/WSQ format for new tags, French/English language - following
 the phone until the user picks), and an AUTO capture sequence with a SKIP control on
 the camera screen.
+
+In 1.1.1, AUTO uses the queued finger for camera guidance and records each
+verified finger at the SDK success callback, before the SDK clears its results.
+Export runs synchronously on the capture thread to preserve live tracking.
+The top menu reads the version string generated from Gradle's `versionName`.
 
 It is built to be rebuilt, not merely read: the project compiles, dexes, packages and
 signs, and the merged dex holds 11,944 classes - the original 11,886 with 339 renamed

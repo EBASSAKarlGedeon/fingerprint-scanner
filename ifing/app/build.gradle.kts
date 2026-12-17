@@ -106,6 +106,7 @@ android {
         targetSdk = 36
         versionCode = 5
         versionName = "1.1.1"
+        resValue("string", "dactyl_menu_version", "ver $versionName")
         setProperty("archivesBaseName", "Dactyl")
         ndk { abiFilters += listOf("arm64-v8a") }
     }
