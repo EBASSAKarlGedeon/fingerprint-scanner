@@ -19,7 +19,21 @@ merged back into a single installable APK.
 
 ## Status
 
-This branch is the 1.0.1 release. Builds end-to-end and verified on a Samsung Galaxy S21 Ultra (SM-G998U, Android 15).
+**Dactyl 1.1.1** (version code 5) is the current build on the `release` branch.
+The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
+
+### Changes since 1.0.1
+
+- AUTO adjusts the guide to each queued finger and keeps the tracking circle visible during capture.
+- The app saves only SDK-verified captures and files each one under the correct finger.
+- Skipping a finger or closing the camera preserves verified captures. After a failed session, AUTO restarts at the first queued finger.
+- AUTO asks for confirmation before leaving after a capture. If a capture stalls, the controls become available again.
+- Camera prompts respect the selected language, including French distance warnings and G/D hand labels.
+
+### Verification
+
+The project has previously been tested on a Samsung Galaxy S21 Ultra (SM-G998U, Android 15).
+Run `python tests/jvm/run.py` from the repository root to check capture behavior against the Android model.
 Demo builds are signed with a local debug key; full end-to-end capture verification
 requires the physical scanner hardware.
 
