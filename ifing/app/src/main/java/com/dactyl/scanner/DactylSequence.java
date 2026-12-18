@@ -52,6 +52,11 @@ import java.util.List;
  * Keep open saves intermediate results before restarting the renderer in place.</p>
  */
 public final class DactylSequence {
+    /** MainActivity.O3 delegates only the display of its grid progress dialog. */
+    public static void showGridWait(Activity host, AlertDialog dialog) {
+        DactylTransition.showGridWait(host, dialog);
+    }
+
 
     /** Tile buttons in capture order, with the short names the control shows (EN, then FR). */
     private static final String[][] SLOTS = {

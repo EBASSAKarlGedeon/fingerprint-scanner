@@ -1,6 +1,8 @@
 package com.dactyl.scanner;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import java.lang.ref.WeakReference;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -21,6 +23,19 @@ final class DactylTransition {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String TAG = "dactyl_auto_transition";
     private static DactylTransition current;
+    private static WeakReference<Activity> waitHost = new WeakReference<>(null);
+    private static WeakReference<AlertDialog> gridWait = new WeakReference<>(null);
+
+    // O3 can run on either side of the grid result callback. The dialog owns a
+    // separate dimming window, so changing the elevation of the cover cannot hide it.
+    static void showGridWait(Activity host, AlertDialog dialog) {
+        if (current != null && current.grid != null && current.grid.getContext() == host) {
+            return;
+        }
+        dialog.show();
+        waitHost = new WeakReference<>(host);
+        gridWait = new WeakReference<>(dialog);
+    }
 
     private final int slot;
     private final String name;
@@ -41,6 +56,10 @@ final class DactylTransition {
         current = next;
         try {
             next.grid = next.attach(host, true);
+            AlertDialog wait = gridWait.get();
+            if (waitHost.get() == host && wait != null && wait.isShowing()) {
+                wait.dismiss();
+            }
             // Independent of the SDK and of view attachment. Never leave a blocking
             // layer behind if a camera fails to launch or a window is replaced.
             MAIN.postDelayed(() -> next.dismiss(), 5500L);

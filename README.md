@@ -19,8 +19,14 @@ merged back into a single installable APK.
 
 ## Status
 
-**Dactyl 1.1.3** (version code 7) is tagged `v1.1.3` on the `release` branch.
+**Dactyl 1.1.4** (version code 8) is the current development build.
 The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
+
+### New in 1.1.4
+
+The AUTO confirmation now replaces the grid's "Please wait" dialog while
+the next finger guide opens. This keeps the finger name visible without
+a second overlay dimming the screen. Grid loading continues in the background.
 
 ### New in 1.1.3
 

@@ -21029,7 +21029,7 @@
 
     .line 110
     .line 111
-    invoke-virtual {v0}, Landroid/app/Dialog;->show()V
+    invoke-static {p0, v0}, Lcom/dactyl/scanner/DactylSequence;->showGridWait(Landroid/app/Activity;Landroid/app/AlertDialog;)V
 
     .line 112
     .line 113
