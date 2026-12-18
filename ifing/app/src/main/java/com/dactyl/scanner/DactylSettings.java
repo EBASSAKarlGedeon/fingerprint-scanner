@@ -18,6 +18,16 @@ import java.lang.ref.WeakReference;
  */
 public final class DactylSettings {
 
+    private static final String KEY_KEEP_CAMERA = "auto_keep_camera";
+
+    public static boolean keepCamera(Context context) {
+        return prefs(context).getBoolean(KEY_KEEP_CAMERA, false);
+    }
+
+    public static void setKeepCamera(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_KEEP_CAMERA, enabled).apply();
+    }
+
     private static final String KEY_IMAGE_FORMAT = "image_format";
 
     private static WeakReference<View> watched;

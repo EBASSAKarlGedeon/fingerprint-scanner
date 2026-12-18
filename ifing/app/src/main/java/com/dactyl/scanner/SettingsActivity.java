@@ -29,6 +29,9 @@ public class SettingsActivity extends Activity {
     private static final int FORMAT_BASE = 0x4A000200;
     private static final int LANGUAGE_BASE = 0x4A000300;
 
+    private static final int AUTO_BASE = 0x4A000400;
+
+    private RadioGroup autoGroup;
     private RadioGroup themeGroup;
     private RadioGroup modeGroup;
     private RadioGroup formatGroup;
@@ -106,6 +109,16 @@ public class SettingsActivity extends Activity {
         formatGroup.check(DactylSettings.isDefaultWsq(this) ? FORMAT_BASE + 1 : FORMAT_BASE);
         root.addView(formatGroup, matchWrap());
 
+        sectionLabel(root, t("AUTO camera", "Caméra AUTO"), secondary);
+        autoGroup = new RadioGroup(this);
+        autoGroup.setOrientation(RadioGroup.VERTICAL);
+        autoGroup.addView(radio(AUTO_BASE, t("Restart for each finger",
+                "Redémarrer pour chaque doigt"), primary));
+        autoGroup.addView(radio(AUTO_BASE + 1, t("Keep open (experimental)",
+                "Garder ouverte (expérimental)"), primary));
+        autoGroup.check(AUTO_BASE + (DactylSettings.keepCamera(this) ? 1 : 0));
+        root.addView(autoGroup, matchWrap());
+
         sectionLabel(root, t("Language", "Langue"), secondary);
 
         languageGroup = new RadioGroup(this);
@@ -154,6 +167,8 @@ public class SettingsActivity extends Activity {
                         ThemeManager.MODES.length);
                 ThemeManager.setSelection(SettingsActivity.this,
                         ThemeManager.THEMES[themeIndex], ThemeManager.MODES[modeIndex]);
+                DactylSettings.setKeepCamera(SettingsActivity.this,
+                        autoGroup.getCheckedRadioButtonId() == AUTO_BASE + 1);
                 DactylSettings.setDefaultWsq(SettingsActivity.this,
                         formatGroup.getCheckedRadioButtonId() == FORMAT_BASE + 1);
                 int languageIndex = clamp(languageGroup.getCheckedRadioButtonId() - LANGUAGE_BASE,

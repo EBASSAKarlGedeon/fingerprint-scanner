@@ -26,12 +26,18 @@ public final class FakeSave {
         public final java.util.List<String> names = new java.util.ArrayList<>();
         public final java.util.List<byte[]> bytes = new java.util.ArrayList<>();
 
+        public String failName;
+
         /** Seam method: store one image under one record name. */
-        public void g(String name, byte[] jpeg, boolean a, boolean b) {
+        public boolean g(String name, byte[] jpeg, boolean a, boolean b) {
+            if (name.equals(failName)) {
+                return false;
+            }
             names.add(name);
             bytes.add(jpeg);
             writes.add(name);
             writtenBytes.add(jpeg);
+            return true;
         }
     }
 

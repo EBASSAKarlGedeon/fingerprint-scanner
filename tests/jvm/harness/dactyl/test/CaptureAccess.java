@@ -58,8 +58,13 @@ public final class CaptureAccess {
     }
 
     /** The seam's verification success hook: the finger the SDK just verified. */
-    public static void onCaptureVerified(int finger) {
-        invokeStatic("onCaptureVerified", new Class<?>[]{int.class}, finger);
+    public static void onCaptureVerified(Object processor, e2.m record) {
+        invokeStatic("onCaptureVerified", new Class<?>[]{Object.class, e2.m.class}, processor, record);
+    }
+
+    /** Exercise the older multi-capture dispatcher independently of the launch limit. */
+    public static void simulateMultiCaptureSession() {
+        writeStatic("sessionSize", queueSlots().length);
     }
 
     public static int fastLaneCount() {
@@ -92,7 +97,7 @@ public final class CaptureAccess {
     }
 
     public static boolean complete() {
-        return (Boolean) readStatic("complete");
+        return "AUTO ✓".equals(autoLabel());
     }
 
     public static boolean manual() {

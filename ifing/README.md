@@ -3,21 +3,24 @@
 A source-level reconstruction of the shipped Android app iFING+ Scanner 1.2.1
 (versionCode 50, `com.winningi.www.aerox_scanner`, distributed as
 `iFING+Scanner_1.2.1_APKPure.xapk`), subsequently rebranded end-to-end (Tiers 1-3)
-as **Dactyl**: package `com.dactyl.scanner`, versionName `1.1.1` / versionCode `5`,
+as **Dactyl**: package `com.dactyl.scanner`, versionName `1.1.3` / versionCode `7`,
 vendor ads, brand artwork and outbound links removed, four palettes
 (Azure / Ridge / Graphite / Amethyst) each in light and dark, a Settings screen
 (appearance, default JPG/WSQ format for new tags, French/English language - following
 the phone until the user picks), and an AUTO capture sequence with a SKIP control on
 the camera screen.
 
-In 1.1.1, AUTO uses the queued finger for camera guidance and records each
-verified finger at the SDK success callback, before the SDK clears its results.
-Export runs synchronously on the capture thread to preserve live tracking.
+[AUTO](../AUTO-Sequence-Report.md) opens a fresh camera for each
+empty finger slot by default. The experimental **Keep open** setting restarts
+Camera2 tracking inside the current activity after a verified intermediate save.
+Both paths export the capture synchronously. Saving requires a fresh JPEG
+and an SDK verdict for the same record. Rebuild the scanner patches together
+with the Java tree when changing the callback signatures.
 The top menu reads the version string generated from Gradle's `versionName`.
 
 It is built to be rebuilt, not merely read: the project compiles, dexes, packages and
-signs, and the merged dex holds 11,944 classes - the original 11,886 with 339 renamed
-to Dactyl names, plus 58 additive classes. REPORT.md is the dated reconstruction
+signs, and the merged dex holds 11,963 classes - the original 11,886 with 339 renamed
+to Dactyl names, plus 77 additional classes. REPORT.md is the dated reconstruction
 report (what is faithful to the binary, what is inferred, what was never verified);
 TOOLING.md is the current build/verification handbook.
 
@@ -25,15 +28,14 @@ TOOLING.md is the current build/verification handbook.
 
 The reconstruction is deliberately split in two:
 
-- app/src/main/java - Java, for every class that a Java compiler can express (1,508
-  files producing 1,664 classes; 1,632 tree-owned originals plus 32 additive ones such
-  as the `com.dactyl.scanner` theme/settings classes). Readable, editable, recompiled
+- app/src/main/java - Java, for every class that a Java compiler can express (1,509
+  source files). The build contributes 1,709 classes including generated code. Readable, editable, recompiled
   by Gradle.
 - local-only/seam-smali - the rest of the app, kept as original smali and assembled into
   one dex (10,254 classes). Those classes are the shipped bytecode itself: not
   decompiler output, not a guess. This directory is git-ignored evidence, regenerated
   by `rebuild_seam.py` - never hand-edit it.
-- seam-patches/ - 16 whole-file smali patches (pristine pre-rename coordinates)
+- seam-patches/ - 21 whole-file smali patches (pristine pre-rename coordinates)
   applied over the copied smali at seam rebuild time: the sanctioned way to change a
   seam class (live-capture self-close fixes, MainActivity hooks, format seeding).
 - seam/ - compile-only stub jar used to type-check the Java tree against the seam.
@@ -59,7 +61,7 @@ bytecode; nothing in between.
       native/                       Ghidra exports, symbols, strings, decompiled C of both .so
       rebuild/                      resource id snapshots and apktool decode metadata
       seam/                         compile-only stub jar for the smali half
-      seam-patches/                 16 whole-file seam patches (pristine coordinates)
+      seam-patches/                 21 whole-file seam patches (pristine coordinates)
       tools/                        SeamDex.java, splice_seam.py, rebuild_seam.py,
                                     compare_classes.py, check_stubs.py,
                                     check_resource_ids.py, dexinfo.py
@@ -156,7 +158,7 @@ the original app.
 | What does the home screen do? | class com.dactyl.scanner.MainActivity (seam half, patched; hosts Personalize / Image Browser / Task Browser screens) |
 | How is a fingerprint captured? | com.dactyl.scanner.aeroxsdk.view.DactylFingerCameraActivity (seam) over the SDK in com.dactyl.scanner.aeroxsdk/ |
 | Palm capture / enrollment? | DactylPalmCameraActivity / DactylEnrollActivity (seam) |
-| How does AUTO sequencing work? | com.dactyl.scanner.DactylSequence + DactylAutoButton (tree) |
+| How does AUTO sequencing work? | com.dactyl.scanner.DactylSequence + DactylTransition + DactylAutoButton (tree) |
 | Themes and Settings? | com.dactyl.scanner.ThemeManager, SettingsActivity, DactylSettings (tree) |
 | How is the license checked? | native AEROX_BSP_FINGER_API_Init plus its Java caller (library name kept verbatim) |
 | Where are captures stored? | files/DactylSdk/*.tag - keystore + AES helpers still in obfuscated seam packages |

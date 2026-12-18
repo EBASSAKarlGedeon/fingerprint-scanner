@@ -1292,6 +1292,8 @@
     .line 413
     .line 414
     :cond_13
+    # The current frame passed the busy and timing gates.
+    invoke-static {v9}, Lcom/dactyl/scanner/DactylSequence;->onPreviewFrame(Ljava/lang/Object;)V
     iput-wide v5, v0, Le2/L$d;->j:J
 
     .line 415

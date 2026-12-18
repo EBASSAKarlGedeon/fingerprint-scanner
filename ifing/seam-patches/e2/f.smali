@@ -1519,7 +1519,7 @@
     move-result v5
 
     # Dactyl fast-lane: remember the finger the SDK verified this session.
-    invoke-static {v5}, Lcom/dactyl/scanner/DactylSequence;->onCaptureVerified(I)V
+    invoke-static {v1, v6}, Lcom/dactyl/scanner/DactylSequence;->onCaptureVerified(Ljava/lang/Object;Le2/m;)V
 
     .line 610
     aget-object v3, v3, v5
@@ -4725,6 +4725,13 @@
 
     .line 35
     .line 36
+    # f$a$a.run releases the job after this method returns.
+    invoke-static {v0}, Lcom/dactyl/scanner/DactylSequence;->continueInCamera(Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :dactyl_normal_result
+    return-void
+
+    :dactyl_normal_result
     new-instance v7, Landroid/os/Bundle;
 
     .line 37

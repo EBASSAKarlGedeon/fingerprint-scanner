@@ -36,10 +36,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Walks the ten finger tiles in order, starting the next capture as soon as one print is saved,
- * so thumb through little is captured in a single run.
+ * Walks the ten finger tiles in order and files each verified record under its own finger.
  *
- * <p>Every step presses the app's own tile button instead of reimplementing the capture setup:
+ * <p>Each camera visit starts with the app's own tile button:
  * the tile click is what fills in the side, the finger slot and the label before the camera is
  * started. The AUTO control lives in the grid header ({@link DactylAutoButton}); a press starts
  * the run, a press while a step is pending starts that step by hand, and a press and hold stops.</p>
@@ -49,11 +48,8 @@ import java.util.List;
  * whose picture is still that icon. So a thumb captured by hand makes AUTO start at the index,
  * and fingers done out of order are passed over when the walk reaches them.</p>
  *
- * <p>One tile press opens one camera session for every finger still to do (the fast lane):
- * the press arms the queue of remaining slots, the launch config carries how many fingers
- * the session should take, and when the session ends each capture is filed under its own
- * slot by ordinal. Inside the session a label names the finger being captured and SKIP
- * steps to the next finger without leaving the camera.</p>
+ * <p>Each SDK attempt takes one finger. By default AUTO opens a camera per attempt.
+ * Keep open saves intermediate results before restarting the renderer in place.</p>
  */
 public final class DactylSequence {
 
@@ -111,7 +107,8 @@ public final class DactylSequence {
     private static final long TOUCH_LOCK_REPORT_MS = 1000L;
 
     private static boolean running;
-    private static boolean complete;
+    // The scanner can replace the task grid without recreating its activity.
+    private static String completedTask;
     private static boolean manual;
     private static boolean awaiting;
     private static int index;
@@ -134,6 +131,10 @@ public final class DactylSequence {
      * read by the launch config ({@link #fastLaneCount}) and drained by {@link #saveQueue}.
      */
     private static volatile int[] queueSlots;
+    // The SDK stops reporting tracking overlays after the first shutter on the S21 Ultra.
+    // Bound each camera visit independently of the number of slots left in the walk.
+    private static volatile int sessionSize;
+    private static int firstSkipped = -1;
 
     /** In-session SKIP tapped: the patched capture dispatcher consumes it between fingers. */
     private static volatile boolean sessionSkip;
@@ -153,16 +154,21 @@ public final class DactylSequence {
      * ends without closing the camera (verification failed, no fingers, too few valid); a
      * reset after progress is that restart, not the start of a session.
      */
-    private static int lastOrdinal;
+    private static volatile int lastOrdinal;
+    private static volatile Activity activeCamera;
+    private static volatile boolean layoutPending;
+    private static volatile int skipOrdinal = -1;
+    private static volatile int skippedCount;
+    private static volatile boolean retrying;
+    private static int launchGeneration;
 
-    /** The session processor the seam handed over when a capture session completed. */
-    private static volatile Object sessionProcessor;
-
-    /** Fingers the SDK verified in the session currently being processed (capture thread). */
-    private static final boolean[] pendingVerified = new boolean[11];
-
-    /** Snapshot of {@link #pendingVerified} taken when the session completed. */
-    private static volatile boolean[] sessionVerified = new boolean[11];
+    // The SDK can clear its list and reuse an ordinal during retry. A verdict belongs
+    // to one record object from one processor, never to an ordinal or hand alone.
+    private static final m[] freshRecords = new m[SLOTS.length];
+    private static final byte[][] freshImages = new byte[SLOTS.length][];
+    private static final m[] verifiedRecords = new m[SLOTS.length];
+    private static Object verifyingProcessor;
+    private static boolean verificationComplete;
 
     /** Tag of the finger-name label added over the finger camera during a session. */
     private static final String LABEL_TAG = "dactyl_finger_label";
@@ -179,10 +185,19 @@ public final class DactylSequence {
         return running;
     }
 
+    private static String currentTask() {
+        Activity activity = host == null ? null : host.get();
+        try {
+            return activity == null ? null : (String) fieldValue(activity, "m0");
+        } catch (Exception unavailable) {
+            return null;
+        }
+    }
+
     /** What the AUTO control says: where the run is, or whether it can start. */
     static String autoLabel() {
         if (!running) {
-            return complete ? "AUTO \u2713" : "AUTO";
+            return completedTask != null && completedTask.equals(currentTask()) ? "AUTO \u2713" : "AUTO";
         }
         Activity activity = host != null ? host.get() : null;
         boolean french = activity != null && ThemeManager.isFrench(activity);
@@ -199,14 +214,16 @@ public final class DactylSequence {
         host = new WeakReference<>(activity);
         DactylAutoButton.attach(activity);
         DactylSettings.attach(activity);
-        if (running && awaiting && launchedFor == index) {
+        if (running && awaiting && launchedFor == index && !cameraSeen
+                && findTile(activity, index) == null) {
             // Back from a tile that had nothing to capture: the viewer opened, so move on.
             final Activity resumed = activity;
             final int slot = index;
+            final int[] queue = queueSlots;
             MAIN.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    if (running && awaiting && launchedFor == slot) {
+                    if (running && awaiting && launchedFor == slot && queue == queueSlots && !cameraSeen) {
                         awaiting = false;
                         advance(resumed);
                     }
@@ -227,13 +244,12 @@ public final class DactylSequence {
         if (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B) {
             return false;
         }
-        if (!running) {
+        if (!running || queueSlots == null) {
             // A manual single-finger capture. The seam would save it in its own
             // onActivityResult; refuse that when the session's verification produced no
             // template for the captured finger. Returning true skips that save (the seam
             // still refreshes the grid on this path).
-            boolean verified = captureVerified(0);
-            sessionProcessor = null;
+            boolean verified = !verificationComplete || verifiedRecords[0] != null;
             clearVerified();
             if (resultCode == Activity.RESULT_OK && !verified) {
                 Log.w(TAG, "not filing unverified manual capture");
@@ -241,22 +257,48 @@ public final class DactylSequence {
             }
             return false;
         }
-        if (skipRequested) {
-            // The camera screen was closed by SKIP without a capture: leave this finger empty
-            // and step the run on, where a plain cancel would stop it. The SKIP fallback can
-            // turn an in-session skip into this cancel path, so file what the session already
-            // took before disarming; otherwise those captures are silently dropped.
-            skipRequested = false;
-            if (queueSlots != null) {
-                saveQueue(activity);
-            }
+        DactylTransition.clear();
+        if (reopening) {
             disarmQueue();
-            advance(activity);
-            return false;
+            awaiting = false;
+            launchedFor = -1;
+            refresh();
+            showTransition(activity, index, false);
+            scheduleLaunch(activity, RELAUNCH_DELAY_MS);
+            return true;
         }
-        if (queueSlots != null && resultCode == Activity.RESULT_OK) {
-            // One camera visit captured the whole queue: file each capture under its own
-            // slot here instead of letting the seam save the last one over the first slot.
+        if (skipRequested) {
+            skipRequested = false;
+            if (fastLaneCount() == 1) {
+                if (firstSkipped < 0) {
+                    firstSkipped = index;
+                }
+                int[] remaining = queueSlots;
+                advance(activity);
+                if (running && !manual && remaining.length > 1) {
+                    showTransition(activity, remaining[1], true);
+                }
+                return true;
+            }
+            int[] queue = queueSlots;
+            int ordinal = Math.min(lastOrdinal, queue.length - 1);
+            int unsaved = saveQueue(activity);
+            // A fallback close can only preserve completed, verified records. An empty
+            // session must never show the completion checkmark or jump back into capture.
+            if (ordinal + 1 >= queue.length || ordinal > skippedCount) {
+                disarmQueue();
+                awaiting = false;
+                index = queue[Math.max(0, unsaved)];
+                manual = true;
+                refresh();
+            } else {
+                index = queue[ordinal];
+                advance(activity);
+            }
+            return true;
+        }
+        if (resultCode == Activity.RESULT_OK) {
+            // Save the completed visit before scheduling any remaining slots.
             // The focus heuristic is not required: a result that arrives before the first
             // focus poll used to fall through and lose the whole session.
             awaiting = false;
@@ -267,10 +309,11 @@ public final class DactylSequence {
             // The original onActivityResult is bypassed for a fast-lane session, so its
             // success feedback (vibration, and the skip-tutorial flag on the first capture
             // request) has to be replayed here or AUTO sessions feel different from manual.
-            captureFeedback(activity, requestCode);
+            if (firstUnsaved != -2) {
+                captureFeedback(activity, requestCode);
+            }
             if (firstUnsaved == -2) {
-                // The session took captures but none verified: hold the queue at its first
-                // finger and wait for the user instead of relaunching the same failure.
+                // No progress. Wait for the user instead of reopening the same finger.
                 index = queue[0];
                 manual = true;
                 refresh();
@@ -284,34 +327,20 @@ public final class DactylSequence {
                 manual = true;
                 refresh();
             } else {
-                // The session took fewer fingers than queued (a capture renderer without the
-                // in-session loop): resume the walk at the first finger still to do.
+                // The next empty slot gets a new preview and verification session.
                 index = queue[firstUnsaved];
                 refresh();
+                showTransition(activity, index, false);
                 scheduleLaunch(activity, RELAUNCH_DELAY_MS);
             }
             return true;
         }
-        boolean wasAwaiting = awaiting;
-        awaiting = false;
-        boolean fromCamera = cameraSeen;
-        if (resultCode != Activity.RESULT_OK) {
-            // Save what the session took before the camera closed. The leave guard only asks
-            // when it had a chance to; the SKIP fallback and a system-driven close bypass it,
-            // and a session's captures are only filed here.
-            if (queueSlots != null) {
-                saveQueue(activity);
-            }
-            // Cancel inside the camera ends the run. A tile that already holds a print opens the
-            // viewer instead and never shows the camera, so that case moves on.
-            if (!wasAwaiting || fromCamera) {
-                stop();
-                refresh();
-                return false;
-            }
-        }
-        advance(activity);
-        return false;
+        // The in-activity viewer has no activity result. A cancellation here is a
+        // camera cancellation even if it arrived before the focus watcher ran.
+        saveQueue(activity);
+        stop();
+        refresh();
+        return true;
     }
 
     /**
@@ -320,7 +349,8 @@ public final class DactylSequence {
      * behaviour untouched (the manual tile taps never arm a queue).
      */
     public static int fastLaneCount() {
-        return queueSlots != null ? queueSlots.length : 0;
+        int[] queue = queueSlots;
+        return queue == null ? 0 : Math.min(sessionSize, queue.length);
     }
 
     /**
@@ -328,11 +358,12 @@ public final class DactylSequence {
      * engine thread: true once per in-session SKIP tap, abandoning the finger in progress.
      */
     public static synchronized boolean consumeSessionSkip() {
-        if (!sessionSkip) {
+        if (!sessionSkip || skipOrdinal != lastOrdinal || lastOrdinal >= fastLaneCount()) {
             return false;
         }
         sessionSkip = false;
         sessionSkipped = true;
+        skippedCount++;
         return true;
     }
 
@@ -358,46 +389,104 @@ public final class DactylSequence {
      */
     public static synchronized void onStepOrdinal(Activity activity, int ordinal) {
         int[] queue = queueSlots;
-        if (activity == null || queue == null || ordinal < 0 || ordinal > queue.length) {
+        if (activity == null || activity.isDestroyed() || queue == null || ordinal < 0
+                || ordinal > fastLaneCount() || (ordinal != 0 && ordinal < lastOrdinal)
+                || (activeCamera != null && activeCamera != activity)) {
             return;
         }
-        if (ordinal == 0 && lastOrdinal > 0 && !activity.isFinishing()) {
+        if (ordinal > 0 && pendingRestart != null) {
+            Restart restart = pendingRestart;
+            if (restart != null && restart.awaitingFrame) {
+                MAIN.post(restart::ready);
+            }
+        }
+        if (ordinal == 0 && lastOrdinal > 0) {
+            if (activity.isFinishing()) {
+                return;
+            }
             restartSession();
         }
-        lastOrdinal = ordinal;
-        // The ordinal has already been advanced to the next step: the capture that ended is
-        // the previous one, and its record is in the engine's list.
+        int previous = lastOrdinal;
+        boolean skippedStep = sessionSkipped && !sessionSkip && skipOrdinal == previous;
         if (ordinal > 0) {
+            retrying = false;
+        }
+        if (ordinal != previous) {
+            sessionSkip = false;
+            skipOrdinal = -1;
+        }
+        lastOrdinal = ordinal;
+        // Publish the next step before JPEG conversion. Keep native calls serial with
+        // capture, but let the UI render the new name and geometry during conversion.
+        if (ordinal < fastLaneCount()) {
+            syncFinger(activity, queue, ordinal);
+        } else {
+            activity.runOnUiThread(() -> {
+                if (queueSlots == queue && activeCamera == activity && lastOrdinal == ordinal) {
+                    updateLabel(activity);
+                }
+            });
+        }
+        if (ordinal > previous && !skippedStep) {
             exportFreshCapture(activity, ordinal - 1);
         }
-        if (ordinal == queue.length) {
+    }
+
+    private static Object activePreview(Activity activity) throws Exception {
+        boolean alternate = findField(activity.getClass(), "D").getInt(activity) == 1;
+        Object preview = fieldValue(activity, alternate ? "E" : "F");
+        return preview != null ? preview : fieldValue(activity, alternate ? "F" : "E");
+    }
+
+    /** A renderer can be replaced or reinitialized without a new capture boundary. */
+    private static boolean needsSync(Activity activity, int finger) {
+        if (layoutPending) {
+            return true;
+        }
+        try {
+            Object preview = activePreview(activity);
+            if (preview == null || findField(activity.getClass(), "m1").getInt(activity) != finger) {
+                return true;
+            }
+            return !matchesFinger(pipelineEngine(preview), finger);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private static synchronized void syncFinger(Activity activity, int[] queue, int ordinal) {
+        if (queue != queueSlots || ordinal != lastOrdinal
+                || (activeCamera != null && activeCamera != activity)) {
             return;
         }
         int finger = seamSlot(queue[ordinal]);
         int syncedM1 = -1;
         int syncedPipeline = -1;
+        int syncedPosition = -1;
         boolean syncedPreview = false;
         try {
             findField(activity.getClass(), "m1").setInt(activity, finger);
-            // The seam keeps one preview renderer per capture mode and runs whichever the
-            // busy counter says; only that one's pipeline index matters.
-            boolean alternate = findField(activity.getClass(), "D").getInt(activity) == 1;
-            Object preview = findField(activity.getClass(), alternate ? "E" : "F").get(activity);
-            if (preview == null) {
-                preview = findField(activity.getClass(), alternate ? "F" : "E").get(activity);
-            }
+            Object preview = activePreview(activity);
             if (preview != null) {
                 call(preview, preview.getClass(), "setIndex", new Class<?>[]{int.class}, finger);
-                syncedPreview = true;
-                syncedPipeline = readPipelineIndex(preview);
+                // F.J (setIndex) writes r only. Reproduce the other half of F's
+                // constructor before the next frame uses the finger size table.
+                Object engine = pipelineEngine(preview);
+                Field position = findField(engine.getClass(), "s");
+                position.setInt(engine, fingerPosition(finger));
+                syncedPosition = position.getInt(engine);
+                syncedPipeline = findField(engine.getClass(), "r").getInt(engine);
+                syncedPreview = matchesFinger(engine, finger);
             }
             syncedM1 = findField(activity.getClass(), "m1").getInt(activity);
         } catch (Exception e) {
             Log.w(TAG, "capture finger sync failed", e);
         }
         Log.i(TAG, "capture finger synced finger=" + finger + " m1=" + syncedM1
-                + " pipeline=" + syncedPipeline + " preview=" + syncedPreview);
-        relayoutGuide(activity, finger, guideSide(queue[ordinal]));
+                + " pipeline=" + syncedPipeline + " position=" + syncedPosition
+                + " preview=" + syncedPreview);
+        layoutPending = false;
+        relayoutGuide(activity, queue, ordinal, syncedPreview);
     }
 
     /**
@@ -419,8 +508,11 @@ public final class DactylSequence {
             Log.w(TAG, "could not clear the fast-lane store", e);
         }
         sessionSkipped = false;
+        skippedCount = 0;
+        retrying = true;
+        sessionSkip = false;
+        skipOrdinal = -1;
         sessionSkipAt = 0L;
-        sessionProcessor = null;
     }
 
     /**
@@ -454,35 +546,238 @@ public final class DactylSequence {
         }
     }
 
-    /**
-     * Called from the seam's completion callback (patched {@code e2.f.e(Integer)}) with the
-     * processor that just ran the session's verification. Kept until the result is filed so
-     * {@link #saveQueue} can ask, per capture, whether the SDK produced a template for that
-     * finger.
-     */
-    public static void onSessionProcessor(Object processor) {
-        sessionProcessor = processor;
-        synchronized (DactylSequence.class) {
-            sessionVerified = pendingVerified.clone();
-            Arrays.fill(pendingVerified, false);
+    // Only the Camera2 single-capture renderer has a known restart sequence.
+    // All state changes run on the main thread except the one-shot frame signal.
+    private static boolean keepCamera;
+    private static boolean reopening;
+    private static volatile Restart pendingRestart;
+    private static WeakReference<Object> consumedProcessor;
+
+    private static final class Restart {
+        final Activity camera;
+        final Object preview;
+        final Object engine;
+        final Object helper;
+        final int[] remaining;
+        volatile boolean awaitingFrame;
+
+        Restart(Activity camera, Object processor, int[] queue) throws Exception {
+            this.camera = camera;
+            preview = fieldValue(camera, "F");
+            engine = fieldValue(preview, "l");
+            helper = fieldValue(preview, "k");
+            if (fieldValue(processor, "a") != camera || fieldValue(processor, "b") != engine
+                    || helper == null || activePreview(camera) != preview
+                    || ((Number) fieldValue(camera, "D")).intValue() == 1
+                    || ((Number) fieldValue(processor, "k")).intValue() != 1) {
+                throw new IllegalStateException("incompatible camera processor");
+            }
+            remaining = Arrays.copyOfRange(queue, 1, queue.length);
+        }
+
+        boolean current() {
+            return pendingRestart == this && queueSlots == remaining && activeCamera == camera
+                    && running && awaiting && !camera.isFinishing() && !camera.isDestroyed();
+        }
+
+        void restart() {
+            if (!current()) {
+                return;
+            }
+            try {
+                // The completion callback runs *inside* the last SDK job. Its finally
+                // releases that job. Never dispose its records while it still owns them.
+                boolean busy;
+                synchronized (engine) {
+                    busy = ((Number) fieldValue(engine, "L")).intValue() != 0
+                            || Boolean.TRUE.equals(fieldValue(engine, "H"));
+                }
+                if (busy || Boolean.TRUE.equals(fieldValue(helper, "T"))
+                        || fieldValue(preview, "k") != helper || fieldValue(preview, "l") != engine
+                        || lockedScreen != camera) {
+                    fallback();
+                    return;
+                }
+                call(preview, preview.getClass(), "h", new Class<?>[]{boolean.class}, true);
+                // The SDK owns the native handles and clears C during h(true).
+                if (fieldValue(engine, "C") != null) {
+                    fallback();
+                    return;
+                }
+                Object store = call(null, Class.forName("f2.c"), "f", new Class<?>[0]);
+                call(store, store.getClass(), "m", new Class<?>[0]);
+                // L.r reattaches the dispatcher but does not reset the previous
+                // finger's crop, scale and detection flags. L's constructor uses W0.
+                call(engine, engine.getClass(), "W0", new Class<?>[0]);
+                call(camera, camera.getClass(), "p0", new Class<?>[]{int.class}, 0);
+                int finger = seamSlot(remaining[0]);
+                float expected = initialTilt(finger);
+                if (layoutPending || !matchesFinger(engine, finger)
+                        || findField(camera.getClass(), "O2").getFloat(camera) != expected
+                        || findField(camera.getClass(), "P2").getFloat(camera) != expected) {
+                    fallback();
+                    return;
+                }
+                showFingerLabel(camera);
+                call(helper, helper.getClass(), "N", new Class<?>[0]);
+                call(engine, engine.getClass(), "r", new Class<?>[]{helper.getClass()}, helper);
+                call(preview, preview.getClass(), "setAlpha", new Class<?>[]{float.class}, 1f);
+                awaitingFrame = true;
+                call(camera, camera.getClass(), "o0", new Class<?>[0]);
+                MAIN.postDelayed(this::fallback, 2200L);
+            } catch (Exception error) {
+                Log.w(TAG, "preview restart failed", error);
+                fallback();
+            }
+        }
+
+        void ready() {
+            if (current()) {
+                pendingRestart = null;
+                updateLabel(camera);
+                Log.i(TAG, "preview resumed in place finger=" + seamSlot(remaining[0]));
+            }
+        }
+
+        void fallback() {
+            if (!current()) {
+                return;
+            }
+            pendingRestart = null;
+            keepCamera = false;
+            if (lastOrdinal != 0) {
+                // A capture already arrived. Let its normal result finish.
+                return;
+            }
+            Log.w(TAG, "reopening preview for finger=" + seamSlot(remaining[0]));
+            reopening = true;
+            leaveCamera(camera);
         }
     }
 
-    /**
-     * Called from the seam's verification success block with the finger it just verified.
-     * The seam clears its own per-finger result array right after each record, so this is
-     * the only per-finger verdict that survives until the result is filed.
-     */
-    public static synchronized void onCaptureVerified(int finger) {
-        if (finger >= 0 && finger < pendingVerified.length) {
-            pendingVerified[finger] = true;
+    /** Called on the UI thread by the SDK shutter before it hides the preview. */
+    public static boolean keepPreviewVisible(Object preview) {
+        Activity camera = activeCamera;
+        int[] queue = queueSlots;
+        if (!keepCamera || !running || !awaiting || reopening || skipRequested
+                || queue == null || queue.length < 2 || fastLaneCount() != 1
+                || camera == null || camera != lockedScreen || camera.isFinishing()
+                || camera.isDestroyed() || preview == null) {
+            return false;
+        }
+        try {
+            if (preview == fieldValue(camera, "F") && preview == activePreview(camera)) {
+                Log.i(TAG, "keeping Camera2 preview visible at shutter");
+                return true;
+            }
+        } catch (Exception error) {
+            Log.w(TAG, "preview unavailable at shutter", error);
+        }
+        return false;
+    }
+
+    /** Called once per eligible Camera2 frame. No UI or native work on this thread. */
+    public static void onPreviewFrame(Object engine) {
+        Restart restart = pendingRestart;
+        if (restart != null && restart.engine == engine && restart.awaitingFrame) {
+            restart.awaitingFrame = false;
+            MAIN.post(restart::ready);
         }
     }
 
-    /** Forget the verification verdicts of the session being left. */
+    /** Intercept only a verified intermediate result. All other results use the grid. */
+    public static synchronized boolean continueInCamera(Object processor) {
+        if (processor != null && consumedProcessor != null && consumedProcessor.get() == processor) {
+            return true;
+        }
+        int[] queue = queueSlots;
+        Activity camera = activeCamera;
+        Activity grid = host == null ? null : host.get();
+        if (!keepCamera || !running || !awaiting || pendingRestart != null || reopening
+                || skipRequested || camera == null || camera.isFinishing() || camera.isDestroyed()
+                || grid == null || grid.isFinishing() || grid.isDestroyed()
+                || queue == null || queue.length < 2 || fastLaneCount() != 1 || lastOrdinal != 1
+                || !verificationComplete || processor != verifyingProcessor
+                || freshRecords[0] == null || verifiedRecords[0] != freshRecords[0]) {
+            return false;
+        }
+        Restart next;
+        try {
+            next = new Restart(camera, processor, queue);
+        } catch (Exception incompatible) {
+            Log.w(TAG, "keeping per-finger camera visits", incompatible);
+            keepCamera = false;
+            return false;
+        }
+        if (saveQueue(grid) != 1) {
+            // A partial write must never trigger a second automatic write on return.
+            clearVerified();
+            keepCamera = false;
+            return false;
+        }
+        consumedProcessor = new WeakReference<>(processor);
+        clearVerified();
+        lastOrdinal = 0;
+        retrying = false;
+        sessionSkip = false;
+        skipOrdinal = -1;
+        sessionSkipped = false;
+        skippedCount = 0;
+        queueSlots = next.remaining;
+        index = launchedFor = next.remaining[0];
+        pendingRestart = next;
+        captureFeedback(grid, REQUEST_CAPTURE_B);
+        try {
+            call(camera, camera.getClass(), "N0", new Class<?>[0]);
+            call(next.preview, next.preview.getClass(), "setAlpha", new Class<?>[]{float.class}, 1f);
+        } catch (Exception error) {
+            Log.w(TAG, "could not restore the capture preview", error);
+            MAIN.post(next::fallback);
+            return true;
+        }
+        updateLabel(camera);
+        DactylTransition.savedInCamera(camera, index,
+                GUIDE_NAMES[index][ThemeManager.isFrench(camera) ? 1 : 0]);
+        // Give the user time to lift their finger, then rearm under the confirmation.
+        MAIN.postDelayed(next::restart, 550L);
+        Log.i(TAG, "verified and saved in camera finger=" + seamSlot(queue[0]));
+        return true;
+    }
+
+    /** Called by e2.f.e after verification, before the camera returns its result. */
+    public static synchronized void onSessionProcessor(Object processor) {
+        if (processor != null && consumedProcessor != null && consumedProcessor.get() == processor) {
+            return;
+        }
+        verificationComplete = true;
+        if (processor != verifyingProcessor) {
+            Arrays.fill(verifiedRecords, null);
+        }
+    }
+
+    /** Called in e2.f.a while the exact record that passed the SDK checks is available. */
+    public static synchronized void onCaptureVerified(Object processor, m record) {
+        int ordinal = record.l();
+        if (ordinal < 0 || ordinal >= verifiedRecords.length) {
+            return;
+        }
+        if (queueSlots != null && freshRecords[ordinal] != record) {
+            return;
+        }
+        if (processor != verifyingProcessor) {
+            Arrays.fill(verifiedRecords, null);
+            verifyingProcessor = processor;
+            verificationComplete = false;
+        }
+        verifiedRecords[ordinal] = record;
+    }
+
     private static synchronized void clearVerified() {
-        Arrays.fill(pendingVerified, false);
-        sessionVerified = new boolean[11];
+        verifyingProcessor = null;
+        verificationComplete = false;
+        Arrays.fill(verifiedRecords, null);
+        Arrays.fill(freshRecords, null);
+        Arrays.fill(freshImages, null);
     }
 
     /**
@@ -493,70 +788,34 @@ public final class DactylSequence {
         Log.w(TAG, "capture session reported status 5 (ticket mode); treating it as a failure");
     }
 
-    /**
-     * True when the finished session's verification produced a template for the finger that
-     * owns {@code ordinal}. The seam reports each verified finger through
-     * {@link #onCaptureVerified}; its record list {@code h} maps the session ordinal to the
-     * finger. Without a processor (a result from another source, or the JVM harness) the
-     * existing behaviour is kept.
-     */
-    private static boolean captureVerified(int ordinal) {
-        Object processor = sessionProcessor;
-        if (processor == null) {
-            return true;
-        }
-        try {
-            List<?> records = (List<?>) findField(processor.getClass(), "h").get(processor);
-            if (records == null) {
-                return true;
-            }
-            boolean[] verified = sessionVerified;
-            for (int i = records.size() - 1; i >= 0; i--) {
-                Object item = records.get(i);
-                if (!(item instanceof m)) {
-                    continue;
-                }
-                m record = (m) item;
-                if (record.l() != ordinal) {
-                    continue;
-                }
-                int finger = record.j();
-                return finger >= 0 && finger < verified.length && verified[finger];
-            }
-            return false;
-        } catch (Exception e) {
-            Log.w(TAG, "verification verdict unavailable", e);
-            return true;
-        }
+    /** The SDK stores both a global finger id (r) and a within-hand size index (s). */
+    private static int fingerPosition(int finger) {
+        return (finger - 1) % 5 + 1;
     }
 
-    /** The capture pipeline's finger index ({@code e2.F.r}), as set by preview.setIndex. */
-    private static int readPipelineIndex(Object preview) {
-        try {
-            // V holds the engine in k, Z in l (where k is the camera helper object).
-            for (String name : new String[]{"k", "l"}) {
-                Object engine;
-                try {
-                    engine = findField(preview.getClass(), name).get(preview);
-                } catch (NoSuchFieldException e) {
-                    continue;
+    private static float initialTilt(int finger) {
+        return fingerPosition(finger) == 1 ? 45f : 10f;
+    }
+
+    private static Object pipelineEngine(Object preview) throws Exception {
+        // Camera2 Z.l and legacy V.k. Z.k is a camera helper, not a finger engine.
+        for (String field : new String[]{"l", "k"}) {
+            try {
+                Object engine = fieldValue(preview, field);
+                if (engine != null && findField(engine.getClass(), "r").getType() == int.class
+                        && findField(engine.getClass(), "s").getType() == int.class) {
+                    return engine;
                 }
-                if (engine == null) {
-                    continue;
-                }
-                try {
-                    Object index = findField(engine.getClass(), "r").get(engine);
-                    if (index instanceof Number) {
-                        return ((Number) index).intValue();
-                    }
-                } catch (NoSuchFieldException e) {
-                    // not the engine object; try the other field
-                }
+            } catch (NoSuchFieldException ignored) {
+                // Try the other renderer.
             }
-        } catch (Exception ignored) {
-            // preview shape unknown (JVM harness); the setIndex call still succeeded
         }
-        return -1;
+        throw new NoSuchFieldException("finger pipeline");
+    }
+
+    private static boolean matchesFinger(Object engine, int finger) throws Exception {
+        return findField(engine.getClass(), "r").getInt(engine) == finger
+                && findField(engine.getClass(), "s").getInt(engine) == fingerPosition(finger);
     }
 
     /**
@@ -593,7 +852,8 @@ public final class DactylSequence {
                     break;
                 }
             }
-            if (record == null) {
+            if (record == null || record.j() != seamSlot(queueSlots[ordinal])) {
+                Log.w(TAG, "no matching record for ordinal=" + ordinal);
                 return;
             }
             int mode = 1;
@@ -638,6 +898,12 @@ public final class DactylSequence {
             boolean compressed = bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
             bitmap.recycle();
             byte[] jpeg = out.toByteArray();
+            if (!compressed || jpeg.length == 0) {
+                Log.w(TAG, "JPEG export failed ordinal=" + ordinal);
+                return;
+            }
+            freshRecords[ordinal] = record;
+            freshImages[ordinal] = jpeg;
             Object store = call(null, Class.forName("f2.c"), "f", new Class<?>[0]);
             call(store, store.getClass(), "w3", new Class<?>[]{byte[].class, m.class},
                     jpeg, record);
@@ -705,29 +971,42 @@ public final class DactylSequence {
      * rotationY is deliberately left alone (Dactyl never flips that view); the background and
      * label mirror with the hand as before.
      */
-    private static void relayoutGuide(final Activity activity, final int finger,
-                                      final float side) {
+    private static void relayoutGuide(final Activity activity, final int[] queue,
+                                      final int ordinal, final boolean previewReady) {
+        final int finger = seamSlot(queue[ordinal]);
+        final float side = guideSide(queue[ordinal]);
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (activity.isFinishing() || activity.getWindow() == null) {
+                if (activity.isFinishing() || activity.getWindow() == null
+                        || queueSlots != queue || lastOrdinal != ordinal
+                        || (activeCamera != null && activeCamera != activity)) {
                     return;
+                }
+                if (activeCamera == activity) {
+                    updateLabel(activity);
                 }
                 try {
                     Object settings = findField(activity.getClass(), "G").get(activity);
                     if (settings == null) {
+                        layoutPending = true;
                         return;
                     }
                     int mode = ((Number) call(settings, settings.getClass(), "b",
                             new Class<?>[0])).intValue();
                     if (mode != 1) {
+                        layoutPending = !previewReady;
                         return;
                     }
                     Rect rect = (Rect) findField(activity.getClass(), "N1").get(activity);
-                    if (rect == null) {
+                    if (rect == null || rect.width() <= 0 || rect.height() <= 0) {
+                        layoutPending = true;
                         return;
                     }
-                    float p2 = (finger % 5 == 1) ? 45f : 10f;
+                    // Camera startup sets O2 (fallback angle) and P2 (live angle).
+                    // Restore both at a finger boundary.
+                    float p2 = initialTilt(finger);
+                    findField(activity.getClass(), "O2").setFloat(activity, p2);
                     call(activity, activity.getClass(), "a2",
                             new Class<?>[]{float.class}, p2);
                     float f1 = 1.0f;
@@ -747,7 +1026,7 @@ public final class DactylSequence {
                     View decor = activity.getWindow().getDecorView();
                     View background = findById(activity, decor,
                             "view_single_finger_guide_background");
-                    if (background != null) {
+                    if (background != null && background.getWidth() > 0 && background.getHeight() > 0) {
                         int width = background.getWidth();
                         int height = background.getHeight();
                         ViewGroup.LayoutParams params = background.getLayoutParams();
@@ -809,10 +1088,15 @@ public final class DactylSequence {
                     if (label != null) {
                         setRotationY(label, side);
                     }
+                    layoutPending = !previewReady || background == null
+                            || background.getWidth() <= 0 || background.getHeight() <= 0
+                            || idle == null || ellipse == null || tracking == null;
                     Log.i(TAG, "guide relaid out finger=" + finger + " mode=1 size=" + size
                             + " ellipse=" + ((size * 450) / 100) + "x" + size
-                            + " idle=" + ((size * 150) / 100) + "x" + size + " P2=" + p2);
+                            + " idle=" + ((size * 150) / 100) + "x" + size + " O2="
+                            + findField(activity.getClass(), "O2").getFloat(activity) + " P2=" + p2);
                 } catch (Exception e) {
+                    layoutPending = true;
                     Log.w(TAG, "guide relayout failed", e);
                 }
             }
@@ -836,18 +1120,44 @@ public final class DactylSequence {
         // window untouchable and every control on the screen dead, so the flag is watched on
         // every session, queued or not.
         watchTouchLock(activity);
+        if (running && manual && queueSlots != null && launchedFor == index) {
+            // A slow launch reached the camera after the watchdog offered retry.
+            manual = false;
+            awaiting = true;
+        }
         if (!running || !awaiting || launchedFor != index) {
             return;
         }
         if (activity.getWindow() == null) {
             return;
         }
+        synchronized (DactylSequence.class) {
+            if (activeCamera != activity) {
+                labelQueue = null;
+                if (activeCamera != null && lastOrdinal > 0 && cameraOrdinal(activity) == 0) {
+                    restartSession();
+                    lastOrdinal = 0;
+                }
+                activeCamera = activity;
+            }
+        }
+        cameraSeen = true;
+        DactylTransition.cameraResumed(activity, index);
+        int[] queue = queueSlots;
         installLeaveGuard(activity);
         activity.getWindow().getDecorView().post(new Runnable() {
             @Override
             public void run() {
+                if (activeCamera != activity || queue == null || queue != queueSlots
+                        || activity.isFinishing()) {
+                    return;
+                }
                 showSkip(activity);
                 showFingerLabel(activity);
+                int ordinal = cameraOrdinal(activity);
+                if (ordinal >= 0 && ordinal < fastLaneCount() && ordinal == lastOrdinal) {
+                    syncFinger(activity, queue, ordinal);
+                }
             }
         });
     }
@@ -856,6 +1166,9 @@ public final class DactylSequence {
     public static void onCameraPaused(Activity activity) {
         if (lockedScreen == activity) {
             lockedScreen = null;
+        }
+        if (activity == activeCamera && activity.isFinishing()) {
+            activity.overridePendingTransition(0, 0);
         }
     }
 
@@ -900,6 +1213,10 @@ public final class DactylSequence {
                 boolean locked = (flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0;
                 long now = System.currentTimeMillis();
                 if (!locked) {
+                    if (activeCamera == activity && pendingRestart == null
+                            && !layoutPending && since != 0L) {
+                        DactylTransition.reveal(activity);
+                    }
                     if (since != 0L) {
                         // A capture result arrived and the seam cleared the lock on its own.
                         Log.i(TAG, "capture touch lock released by the seam after "
@@ -969,15 +1286,25 @@ public final class DactylSequence {
         view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (queueSlots != null && queueSlots.length > 1) {
+                if (activity != activeCamera || activity.isFinishing() || queueSlots == null
+                        || pendingRestart != null) {
+                    return;
+                }
+                int current = cameraOrdinal(activity);
+                if (current != lastOrdinal || current >= fastLaneCount()) {
+                    return;
+                }
+                if (current + 1 == fastLaneCount() && skippedCount == current) {
+                    // With no capture at all, SDK verification would reset to finger one.
+                    skipCurrent(activity);
+                } else {
                     // Fast-lane session: abandon this finger inside the camera. The patched
                     // capture dispatcher picks the flag up and moves to the next finger.
                     if (!sessionSkip) {
-                        sessionSkip = true;
+                        skipOrdinal = current;
                         sessionSkipAt = System.currentTimeMillis();
+                        sessionSkip = true;
                     }
-                } else {
-                    skipCurrent(activity);
                 }
             }
         });
@@ -1050,14 +1377,46 @@ public final class DactylSequence {
             {"Right Little Finger", "Auriculaire droit"},
     };
 
+    private static void showTransition(Activity activity, int next, boolean skipped) {
+        String name = GUIDE_NAMES[next][ThemeManager.isFrench(activity) ? 1 : 0];
+        DactylTransition.between(activity, next, name, skipped);
+    }
+
     /** Point the session label at the finger being captured now. */
     private static void updateLabel(Activity activity) {
         if (queueSlots == null || activity.getWindow() == null) {
             return;
         }
-        int position = Math.min(Math.max(cameraOrdinal(activity), 0), queueSlots.length - 1);
-        int slot = queueSlots[position];
+        int position = Math.max(cameraOrdinal(activity), 0);
         boolean french = ThemeManager.isFrench(activity);
+        View decor = activity.getWindow().getDecorView();
+        View skip = decor.findViewWithTag(SKIP_TAG);
+        Restart restart = pendingRestart;
+        boolean restarting = restart != null && restart.camera == activity;
+        boolean checking = position >= fastLaneCount();
+        if (skip != null) {
+            skip.setVisibility(checking || restarting ? View.INVISIBLE : View.VISIBLE);
+        }
+        if (restarting) {
+            View status = decor.findViewWithTag(LABEL_TAG);
+            if (status instanceof TextView) {
+                ((TextView) status).setText(french
+                        ? "Préparation…" : "Preparing…");
+            }
+            return;
+        }
+        if (checking) {
+            View status = decor.findViewWithTag(LABEL_TAG);
+            if (status instanceof TextView) {
+                ((TextView) status).setText(french ? "Vérification…" : "Checking captures…");
+            }
+            View name = findById(activity, decor, "textView_single_finger_guide_index");
+            if (name != null) {
+                name.setVisibility(View.INVISIBLE);
+            }
+            return;
+        }
+        int slot = queueSlots[position];
         // Restore and point the seam guide first: it must come back for every finger even
         // on a tick where the label pill itself is momentarily detached. The frame hooks
         // keep the guide and the French notices in place between ticks.
@@ -1068,7 +1427,10 @@ public final class DactylSequence {
             return;
         }
         String name = SLOTS[slot][french ? 2 : 1];
-        ((TextView) label).setText((position + 1) + "/" + queueSlots.length + " " + name);
+        String prefix = retrying ? (french ? "Réessayer · " : "Retry · ") : "";
+        int step = fastLaneCount() == 1 ? slot + 1 : position + 1;
+        int total = fastLaneCount() == 1 ? SLOTS.length : queueSlots.length;
+        ((TextView) label).setText(prefix + step + "/" + total + " " + name);
     }
 
     /**
@@ -1239,7 +1601,8 @@ public final class DactylSequence {
         decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
-                if (queueSlots == null || activity.isFinishing()) {
+                if (queueSlots == null || activity != activeCamera || activity.isFinishing()
+                        || cameraOrdinal(activity) >= fastLaneCount()) {
                     return true;
                 }
                 if (ThemeManager.isFrench(activity)) {
@@ -1314,28 +1677,38 @@ public final class DactylSequence {
 
     /**
      * Keep the label on the finger being captured. If an in-session skip has not been picked
-     * up after a few seconds (a capture renderer without the fast-lane dispatcher), close the
-     * camera through SKIP's own path instead of sitting on the skipped finger forever.
+     * up after a few seconds, ask before closing a session with provisional captures.
      */
     private static void pollLabel(final Activity activity, final int slot, final int[] queue) {
         MAIN.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!running || !awaiting || launchedFor != slot || queueSlots != queue) {
-                    if (labelQueue == queue) {
+                if (!running || !awaiting || launchedFor != slot || queueSlots != queue
+                        || activity != activeCamera || activity.isFinishing() || activity.isDestroyed()) {
+                    if (labelQueue == queue && activeCamera == activity) {
                         labelQueue = null;
                     }
                     return;
                 }
-                if (sessionSkip && System.currentTimeMillis() - sessionSkipAt > 4000L) {
+                int ordinal = cameraOrdinal(activity);
+                if (sessionSkip && skipOrdinal == ordinal && ordinal == lastOrdinal
+                        && System.currentTimeMillis() - sessionSkipAt > 4000L) {
                     sessionSkip = false;
-                    skipCurrent(activity);
-                    if (labelQueue == queue) {
-                        labelQueue = null;
+                    if (ordinal > skippedCount) {
+                        // The renderer never consumed SKIP. An automatic cancel here
+                        // would discard provisional captures without warning.
+                        showLeaveDialog(activity);
+                    } else {
+                        skipCurrent(activity);
+                        return;
                     }
-                    return;
                 }
-                updateLabel(activity);
+                if (ordinal == lastOrdinal && ordinal >= 0 && ordinal < fastLaneCount()
+                        && needsSync(activity, seamSlot(queue[ordinal]))) {
+                    syncFinger(activity, queue, ordinal);
+                } else {
+                    updateLabel(activity);
+                }
                 pollLabel(activity, slot, queue);
             }
         }, 300L);
@@ -1445,7 +1818,7 @@ public final class DactylSequence {
 
     /** True when closing the camera now would throw away captures this session took. */
     private static boolean leavingLosesCaptures(Activity activity) {
-        return running && awaiting && launchedFor == index && cameraOrdinal(activity) >= 1;
+        return running && awaiting && launchedFor == index && cameraOrdinal(activity) > skippedCount;
     }
 
     /** Ask whether to leave, saying what leaving costs. */
@@ -1502,13 +1875,23 @@ public final class DactylSequence {
     // ---------------------------------------------------------------- fast lane
 
     /** Forget the armed session and any skip still pending in it. */
-    private static void disarmQueue() {
+    private static synchronized void disarmQueue() {
+        pendingRestart = null;
+        reopening = false;
         queueSlots = null;
+        sessionSize = 0;
+        activeCamera = null;
+        hookActivity = null;
+        labelQueue = null;
+        layoutPending = false;
+        skippedCount = 0;
+        retrying = false;
+        launchGeneration++;
         sessionSkip = false;
         sessionSkipped = false;
+        skipOrdinal = -1;
         sessionSkipAt = 0L;
         lastOrdinal = 0;
-        sessionProcessor = null;
         clearVerified();
     }
 
@@ -1517,7 +1900,8 @@ public final class DactylSequence {
      * already hold a print, in capture order. The count goes out with the launch config;
      * captures come back by session ordinal and {@link #saveQueue} files them by slot.
      */
-    private static void armQueue(Activity activity, int fromSlot) {
+    private static synchronized void armQueue(Activity activity, int fromSlot) {
+        disarmQueue();
         int[] slots = new int[SLOTS.length];
         int count = 0;
         for (int slot = fromSlot; slot < SLOTS.length; slot++) {
@@ -1525,13 +1909,8 @@ public final class DactylSequence {
                 slots[count++] = slot;
             }
         }
+        sessionSize = count;
         queueSlots = count == 0 ? null : Arrays.copyOf(slots, count);
-        sessionSkip = false;
-        sessionSkipped = false;
-        sessionSkipAt = 0L;
-        lastOrdinal = 0;
-        sessionProcessor = null;
-        clearVerified();
     }
 
     /**
@@ -1539,55 +1918,50 @@ public final class DactylSequence {
      * single-capture save: the same two file names per finger, the same flags, and the same
      * "has a print" bit on the record index - once per capture the session actually took (a
      * skipped finger has no bytes and its tile stays empty). Returns the first queue position
-     * with nothing saved, or -1 when the whole session saved.
+     * with nothing saved, -1 when complete, or -2 when no write succeeded.
      */
-    private static int saveQueue(Activity activity) {
+    private static synchronized int saveQueue(Activity activity) {
+        int firstUnsaved = -1;
+        int saved = 0;
+        boolean failed = false;
         try {
-            Class<?> storeClass = Class.forName("f2.c");
-            Object store = call(null, storeClass, "f", new Class<?>[0]);
             Object records = fieldValue(activity, "O");
             String user = (String) fieldValue(activity, "m0");
             Object bits = fieldValue(activity, "q0");
-            int firstUnsaved = -1;
-            boolean savedAny = false;
-            boolean skippedUnverified = false;
             for (int ordinal = 0; ordinal < queueSlots.length; ordinal++) {
-                byte[] jpeg = (byte[]) call(store, storeClass, "y2",
-                        new Class<?>[]{int.class}, ordinal);
-                if (jpeg == null) {
-                    if (firstUnsaved < 0) {
-                        firstUnsaved = ordinal;
+                int finger = seamSlot(queueSlots[ordinal]);
+                m record = freshRecords[ordinal];
+                if (verificationComplete && record != null && record == verifiedRecords[ordinal]
+                        && record.l() == ordinal && record.j() == finger) {
+                    try {
+                        saveOne(activity, records, bits, user, finger, freshImages[ordinal]);
+                        saved++;
+                        continue;
+                    } catch (Exception e) {
+                        Log.w(TAG, "save failed for finger=" + finger, e);
+                        failed = true;
                     }
-                    continue;
+                } else if (record != null || ordinal < lastOrdinal) {
+                    Log.w(TAG, "no verified fresh capture for ordinal=" + ordinal);
+                    failed = true;
                 }
-                if (!captureVerified(ordinal)) {
-                    // The SDK produced no template for this capture: never file it.
-                    Log.w(TAG, "not filing unverified capture ordinal=" + ordinal);
-                    skippedUnverified = true;
-                    if (firstUnsaved < 0) {
-                        firstUnsaved = ordinal;
-                    }
-                    continue;
-                }
-                int slot1 = seamSlot(queueSlots[ordinal]);
-                try {
-                    saveOne(activity, records, bits, user, slot1, jpeg);
-                    savedAny = true;
-                } catch (Exception e) {
-                    if (firstUnsaved < 0) {
-                        firstUnsaved = ordinal;
-                    }
+                if (firstUnsaved < 0) {
+                    firstUnsaved = ordinal;
                 }
             }
-            if (!savedAny && skippedUnverified) {
-                // Nothing in this session verified: tell the caller so it waits for a
-                // manual retry instead of relaunching the same failing session.
-                return -2;
-            }
-            return firstUnsaved;
         } catch (Exception e) {
-            return 0;
+            Log.w(TAG, "could not access AUTO save destination", e);
+            return -2;
         }
+        if (saved == 0) {
+            Log.w(TAG, "AUTO made no progress; waiting for retry");
+            return -2;
+        }
+        if (failed) {
+            // A failure needs a deliberate retry, just as a skipped finger does.
+            sessionSkipped = true;
+        }
+        return firstUnsaved;
     }
 
     /**
@@ -1607,9 +1981,13 @@ public final class DactylSequence {
         Class<?>[] nameSignature = {String.class, int.class, boolean.class};
         Class<?>[] saveSignature = {String.class, byte[].class, boolean.class, boolean.class};
         String tag = (String) call(activity, hostClass, "N2", nameSignature, user, slot1, true);
-        call(records, records.getClass(), "g", saveSignature, tag, jpeg, true, true);
         String tag2 = (String) call(activity, hostClass, "M2", nameSignature, user, slot1, true);
-        call(records, records.getClass(), "g", saveSignature, tag2, jpeg, true, true);
+        if (!Boolean.TRUE.equals(call(records, records.getClass(), "g", saveSignature,
+                tag, jpeg, true, true))
+                || !Boolean.TRUE.equals(call(records, records.getClass(), "g", saveSignature,
+                tag2, jpeg, true, true))) {
+            throw new java.io.IOException("record write returned false");
+        }
         int position = slot1 - 1;
         int state = ((Number) call(bits, bits.getClass(), "c",
                 new Class<?>[]{int.class}, position)).intValue();
@@ -1661,15 +2039,13 @@ public final class DactylSequence {
             return;
         }
         if (manual) {
+            disarmQueue();
             manual = false;
             refresh();
             launch(activity, index);
             return;
         }
-        if (awaiting) {
-            return;
-        }
-        advance(activity);
+        // A second tap during the launch delay must not skip the requested finger.
     }
 
     /** The AUTO control was held: stop where the run is. */
@@ -1681,8 +2057,10 @@ public final class DactylSequence {
     // ---------------------------------------------------------------- run control
 
     private static void start(Activity activity) {
+        firstSkipped = -1;
+        keepCamera = DactylSettings.keepCamera(activity);
         running = true;
-        complete = false;
+        completedTask = null;
         manual = false;
         awaiting = false;
         index = 0;
@@ -1706,8 +2084,9 @@ public final class DactylSequence {
     }
 
     private static void stop() {
+        DactylTransition.clear();
         running = false;
-        complete = false;
+        completedTask = null;
         manual = false;
         awaiting = false;
         launchedFor = -1;
@@ -1719,8 +2098,20 @@ public final class DactylSequence {
     }
 
     private static void finish() {
+        DactylTransition.clear();
+        if (firstSkipped >= 0) {
+            index = firstSkipped;
+            firstSkipped = -1;
+            disarmQueue();
+            awaiting = false;
+            launchedFor = -1;
+            scheduledFor = -1;
+            manual = true;
+            refresh();
+            return;
+        }
         stop();
-        complete = true;
+        completedTask = currentTask();
         refresh();
     }
 
@@ -1748,9 +2139,11 @@ public final class DactylSequence {
 
     private static void scheduleLaunch(final Activity activity, long delayMs) {
         if (activity == null || activity.getWindow() == null) {
+            DactylTransition.clear();
             return;
         }
         final int target = index;
+        final int generation = launchGeneration;
         if (scheduledFor == target) {
             return;
         }
@@ -1758,7 +2151,7 @@ public final class DactylSequence {
         activity.getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (scheduledFor != target) {
+                if (scheduledFor != target || generation != launchGeneration) {
                     return;
                 }
                 scheduledFor = -1;
@@ -1801,21 +2194,24 @@ public final class DactylSequence {
                 tileWaits++;
                 scheduleLaunch(activity, TILE_WAIT_MS);
             } else {
+                DactylTransition.clear();
                 manual = true;
             }
             refresh();
             return;
         }
-        // Arm the fast lane before the press: the session this opens takes every finger
-        // still to do from here on, and the captures come back by session ordinal.
+        // Build the remaining plan, but ask the SDK for only this finger.
         armQueue(activity, slot);
+        sessionSize = 1;
         boolean clicked = clickThrough(tile);
         if (!clicked) {
             disarmQueue();
+            DactylTransition.clear();
             manual = true;
             refresh();
             return;
         }
+        activity.overridePendingTransition(0, 0);
         tileWaits = 0;
         awaiting = true;
         launchedFor = slot;
@@ -1833,10 +2229,11 @@ public final class DactylSequence {
      * offer the step by hand rather than leaving the run waiting forever.
      */
     private static void watchLaunch(final Activity activity, final int slot, final int attemptsLeft) {
+        final int[] queue = queueSlots;
         activity.getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!running || !awaiting || launchedFor != slot || cameraSeen) {
+                if (queueSlots != queue || !running || !awaiting || launchedFor != slot || cameraSeen) {
                     return;
                 }
                 if (findTile(activity, slot) == null) {
@@ -1847,7 +2244,7 @@ public final class DactylSequence {
                     activity.getWindow().getDecorView().postDelayed(new Runnable() {
                         @Override
                         public void run() {
-                            if (running && awaiting && launchedFor == slot) {
+                            if (running && awaiting && launchedFor == slot && queue == queueSlots && !cameraSeen) {
                                 awaiting = false;
                                 advance(activity);
                             }
@@ -1856,14 +2253,11 @@ public final class DactylSequence {
                     return;
                 }
                 if (attemptsLeft <= 1) {
-                    // The launch carried a fast-lane count, so the session may still open
-                    // after this point; the queue is disarmed, which leaves it with nothing
-                    // to file. Log it, since that late session's captures are not saved.
-                    Log.w(TAG, "camera did not open for slot " + slot
-                            + "; offering the step by hand");
+                    // Keep this queue until an explicit retry or stop. A late camera
+                    // still has its original count and must retain the same mapping.
+                    Log.w(TAG, "camera launch delayed for slot " + slot);
                     awaiting = false;
-                    launchedFor = -1;
-                    disarmQueue();
+                    DactylTransition.clear();
                     manual = true;
                     refresh();
                     return;
@@ -1875,13 +2269,14 @@ public final class DactylSequence {
 
     /** Note when the camera screen takes the focus, so a cancel can be told from the viewer. */
     private static void watchCamera(final Activity activity, final int slot) {
+        final int[] queue = queueSlots;
         activity.getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!running || !awaiting || launchedFor != slot) {
+                if (queueSlots != queue || !running || !awaiting || launchedFor != slot) {
                     return;
                 }
-                if (!activity.hasWindowFocus()) {
+                if (cameraSeen || !activity.hasWindowFocus()) {
                     cameraSeen = true;
                 } else {
                     watchCamera(activity, slot);
