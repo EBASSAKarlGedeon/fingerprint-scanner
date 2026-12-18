@@ -12,12 +12,18 @@ public final class FakeSave {
     /** Names writes landed under, in order; {@code f2.c} holds the capture bytes. */
     public static final java.util.List<String> writes = new java.util.ArrayList<>();
     public static final java.util.List<byte[]> writtenBytes = new java.util.ArrayList<>();
+    private static final java.util.List<java.io.File> directories = new java.util.ArrayList<>();
 
     /** Forget the records of a session, as the store itself is reset separately. */
     public static void reset() {
         f2.c.f().reset();
         writes.clear();
         writtenBytes.clear();
+        for (java.io.File directory : directories) {
+            for (java.io.File file : directory.listFiles()) file.delete();
+            directory.delete();
+        }
+        directories.clear();
     }
 
     /** The records index the seam activity keeps on itself. */
@@ -27,12 +33,25 @@ public final class FakeSave {
         public final java.util.List<byte[]> bytes = new java.util.ArrayList<>();
 
         public String failName;
+        public final String e;
+
+        public Records() {
+            try {
+                java.io.File directory = java.nio.file.Files.createTempDirectory("dactyl-save").toFile();
+                directories.add(directory);
+                e = directory.getPath();
+            } catch (java.io.IOException error) {
+                throw new java.io.UncheckedIOException(error);
+            }
+        }
 
         /** Seam method: store one image under one record name. */
-        public boolean g(String name, byte[] jpeg, boolean a, boolean b) {
+        public boolean g(String path, byte[] jpeg, boolean a, boolean b) throws java.io.IOException {
+            String name = path.split("[.]auto-", 2)[0];
             if (name.equals(failName)) {
                 return false;
             }
+            java.nio.file.Files.write(new java.io.File(e, path).toPath(), jpeg);
             names.add(name);
             bytes.add(jpeg);
             writes.add(name);

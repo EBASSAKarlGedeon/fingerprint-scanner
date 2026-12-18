@@ -2583,6 +2583,13 @@
 .method private C2(I)V
     .locals 9
 
+    invoke-static {}, Lcom/dactyl/scanner/DactylSequence;->cameraLaunchBlocked()Z
+    move-result v0
+    if-eqz v0, :capture_available
+    return-void
+
+    :capture_available
+
     .line 1
     iget-object v0, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->q0:Li2/b;
 
@@ -2752,7 +2759,7 @@
     invoke-virtual {v0, v4, p1, v1}, Lf2/b;->C(IIF)V
 
     # Dactyl fast-lane: AUTO sessions arm the remaining-finger count on the launch config.
-    invoke-static {}, Lcom/dactyl/scanner/DactylSequence;->fastLaneCount()I
+    invoke-static {}, Lcom/dactyl/scanner/DactylSequence;->launchCaptureCount()I
 
     move-result v1
 
@@ -2816,7 +2823,7 @@
 
     .line 110
     .line 111
-    invoke-virtual {p0, p1, v3}, Landroidx/activity/ComponentActivity;->startActivityForResult(Landroid/content/Intent;I)V
+    invoke-static {p0, p1, v3}, Lcom/dactyl/scanner/DactylSequence;->startCapture(Landroid/app/Activity;Landroid/content/Intent;I)V
 
     .line 112
     .line 113

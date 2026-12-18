@@ -28,12 +28,15 @@ import android.widget.TextView;
 import e2.m;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Walks the ten finger tiles in order and files each verified record under its own finger.
@@ -75,6 +78,7 @@ public final class DactylSequence {
     /** Request codes the scanner activity uses for a capture. */
     private static final int REQUEST_CAPTURE_A = 1;
     private static final int REQUEST_CAPTURE_B = 2;
+    private static final int REQUEST_AUTO_CAPTURE = 0x4d41;
 
     /** Delay between the saved print and the next tile press, so the grid settles first. */
     private static final long RELAUNCH_DELAY_MS = 900L;
@@ -112,12 +116,18 @@ public final class DactylSequence {
     private static final long TOUCH_LOCK_REPORT_MS = 1000L;
 
     private static boolean running;
+    private static String runProfile;
+    private static WeakReference<Activity> runOwner;
+    private static boolean dispatchingTile;
+    private static boolean cameraInFlight;
+    private static int originalRequest;
     // The scanner can replace the task grid without recreating its activity.
     private static String completedTask;
 
     /** Profile names can be reused immediately after deletion. */
     public static void onProfileDeleted(String name) {
         if (name != null && name.equals(completedTask)) completedTask = null;
+        if (name != null && name.equals(runProfile)) stop();
     }
     private static boolean manual;
     private static boolean awaiting;
@@ -196,7 +206,10 @@ public final class DactylSequence {
     }
 
     private static String currentTask() {
-        Activity activity = host == null ? null : host.get();
+        return profileOf(host == null ? null : host.get());
+    }
+
+    private static String profileOf(Activity activity) {
         try {
             return activity == null ? null : (String) fieldValue(activity, "m0");
         } catch (Exception unavailable) {
@@ -204,9 +217,14 @@ public final class DactylSequence {
         }
     }
 
+    private static boolean ownsRun(Activity activity) {
+        return running && runOwner != null && runOwner.get() == activity
+                && runProfile != null && runProfile.equals(profileOf(activity));
+    }
+
     /** What the AUTO control says: where the run is, or whether it can start. */
     static String autoLabel() {
-        if (!running) {
+        if (!ownsRun(host == null ? null : host.get())) {
             return completedTask != null && completedTask.equals(currentTask()) ? "AUTO \u2713" : "AUTO";
         }
         Activity activity = host != null ? host.get() : null;
@@ -222,9 +240,10 @@ public final class DactylSequence {
             return;
         }
         host = new WeakReference<>(activity);
+        if (running && !ownsRun(activity)) stop();
         DactylAutoButton.attach(activity);
         DactylSettings.attach(activity);
-        if (running && awaiting && launchedFor == index && !cameraSeen
+        if (running && awaiting && !cameraInFlight && launchedFor == index && !cameraSeen
                 && findTile(activity, index) == null) {
             // Back from a tile that had nothing to capture: the viewer opened, so move on.
             final Activity resumed = activity;
@@ -251,6 +270,19 @@ public final class DactylSequence {
      * case the seam's own single-slot save must not run as well.
      */
     public static boolean onResult(Activity activity, int requestCode, int resultCode, int slot) {
+        if (requestCode == REQUEST_AUTO_CAPTURE) {
+            if (!cameraInFlight) return true;
+            cameraInFlight = false;
+            if (!ownsRun(activity) || queueSlots == null) {
+                stop();
+                refresh();
+                return true;
+            }
+            requestCode = originalRequest;
+        } else if (running && queueSlots != null) {
+            // Only the dedicated AUTO request may consume this queue.
+            return false;
+        }
         if (requestCode != REQUEST_CAPTURE_A && requestCode != REQUEST_CAPTURE_B) {
             return false;
         }
@@ -361,6 +393,33 @@ public final class DactylSequence {
     public static int fastLaneCount() {
         int[] queue = queueSlots;
         return queue == null ? 0 : Math.min(sessionSize, queue.length);
+    }
+
+    /** The SDK shares one capture store. Keep a dispatched camera reserved until its result. */
+    public static boolean cameraLaunchBlocked() {
+        return cameraInFlight;
+    }
+
+    public static int launchCaptureCount() {
+        return dispatchingTile ? fastLaneCount() : 0;
+    }
+
+    public static void startCapture(Activity activity, Intent intent, int requestCode) {
+        boolean auto = dispatchingTile && ownsRun(activity);
+        if (auto) {
+            cameraInFlight = true;
+            originalRequest = requestCode;
+        } else if (running) {
+            stop();
+            refresh();
+        }
+        try {
+            activity.startActivityForResult(intent, auto ? REQUEST_AUTO_CAPTURE : requestCode);
+        } catch (RuntimeException error) {
+            if (!auto) throw error;
+            cameraInFlight = false;
+            Log.w(TAG, "AUTO camera launch failed", error);
+        }
     }
 
     /**
@@ -1130,12 +1189,7 @@ public final class DactylSequence {
         // window untouchable and every control on the screen dead, so the flag is watched on
         // every session, queued or not.
         watchTouchLock(activity);
-        if (running && manual && queueSlots != null && launchedFor == index) {
-            // A slow launch reached the camera after the watchdog offered retry.
-            manual = false;
-            awaiting = true;
-        }
-        if (!running || !awaiting || launchedFor != index) {
+        if (!cameraInFlight || !running || !awaiting || launchedFor != index) {
             return;
         }
         if (activity.getWindow() == null) {
@@ -1931,12 +1985,13 @@ public final class DactylSequence {
      * with nothing saved, -1 when complete, or -2 when no write succeeded.
      */
     private static synchronized int saveQueue(Activity activity) {
+        if (!ownsRun(activity)) return -2;
         int firstUnsaved = -1;
         int saved = 0;
         boolean failed = false;
         try {
             Object records = fieldValue(activity, "O");
-            String user = (String) fieldValue(activity, "m0");
+            String user = runProfile;
             Object bits = fieldValue(activity, "q0");
             for (int ordinal = 0; ordinal < queueSlots.length; ordinal++) {
                 int finger = seamSlot(queueSlots[ordinal]);
@@ -1992,12 +2047,46 @@ public final class DactylSequence {
         Class<?>[] saveSignature = {String.class, byte[].class, boolean.class, boolean.class};
         String tag = (String) call(activity, hostClass, "N2", nameSignature, user, slot1, true);
         String tag2 = (String) call(activity, hostClass, "M2", nameSignature, user, slot1, true);
-        if (!Boolean.TRUE.equals(call(records, records.getClass(), "g", saveSignature,
-                tag, jpeg, true, true))
-                || !Boolean.TRUE.equals(call(records, records.getClass(), "g", saveSignature,
-                tag2, jpeg, true, true))) {
-            throw new java.io.IOException("record write returned false");
+        File directory = new File((String) fieldValue(records, "e"));
+        String suffix = ".auto-" + UUID.randomUUID();
+        File[] targets = {new File(directory, tag), new File(directory, tag2)};
+        File[] staged = {new File(directory, tag + suffix), new File(directory, tag2 + suffix)};
+        File[] backups = {new File(directory, tag + suffix + ".previous"),
+                new File(directory, tag2 + suffix + ".previous")};
+        boolean[] installed = new boolean[targets.length];
+        try {
+            for (File file : staged) {
+                if (!Boolean.TRUE.equals(call(records, records.getClass(), "g", saveSignature,
+                        file.getName(), jpeg, true, true))) {
+                    throw new IOException("record write returned false");
+                }
+            }
+            for (int i = 0; i < targets.length; i++) {
+                if (targets[i].exists()) {
+                    if (!targets[i].isFile()) throw new IOException("capture target is not a file");
+                    moveRecord(targets[i], backups[i]);
+                }
+                moveRecord(staged[i], targets[i]);
+                installed[i] = true;
+            }
+        } catch (Exception failure) {
+            for (int i = targets.length - 1; i >= 0; i--) {
+                try {
+                    if (backups[i].exists()) {
+                        if (installed[i]) removeRecord(targets[i]);
+                        moveRecord(backups[i], targets[i]);
+                    } else if (installed[i]) {
+                        removeRecord(targets[i]);
+                    }
+                } catch (IOException rollback) {
+                    failure.addSuppressed(rollback);
+                }
+            }
+            throw failure;
+        } finally {
+            for (File file : staged) cleanRecord(file);
         }
+        for (File file : backups) cleanRecord(file);
         int position = slot1 - 1;
         int state = ((Number) call(bits, bits.getClass(), "c",
                 new Class<?>[]{int.class}, position)).intValue();
@@ -2006,6 +2095,22 @@ public final class DactylSequence {
                     new Class<?>[]{int.class}, position)).intValue();
             call(bits, bits.getClass(), "s", new Class<?>[]{int.class, int.class},
                     position, flags | 1);
+        }
+    }
+
+    private static void moveRecord(File from, File to) throws IOException {
+        if (!from.renameTo(to)) throw new IOException("could not move " + from.getName());
+    }
+
+    private static void removeRecord(File file) throws IOException {
+        if (file.exists() && !file.delete()) throw new IOException("could not remove " + file.getName());
+    }
+
+    private static void cleanRecord(File file) {
+        try {
+            removeRecord(file);
+        } catch (IOException error) {
+            Log.w(TAG, "could not clean temporary capture file", error);
         }
     }
 
@@ -2044,6 +2149,8 @@ public final class DactylSequence {
 
     /** The AUTO control was pressed. */
     static void onAutoPressed(Activity activity) {
+        if (running && !ownsRun(activity)) stop();
+        if (cameraInFlight) return;
         if (!running) {
             start(activity);
             return;
@@ -2067,6 +2174,9 @@ public final class DactylSequence {
     // ---------------------------------------------------------------- run control
 
     private static void start(Activity activity) {
+        runProfile = profileOf(activity);
+        if (runProfile == null || runProfile.isEmpty()) return;
+        runOwner = new WeakReference<>(activity);
         firstSkipped = -1;
         keepCamera = DactylSettings.keepCamera(activity);
         running = true;
@@ -2096,6 +2206,8 @@ public final class DactylSequence {
     private static void stop() {
         DactylTransition.clear();
         running = false;
+        runOwner = null;
+        runProfile = null;
         completedTask = null;
         manual = false;
         awaiting = false;
@@ -2174,6 +2286,12 @@ public final class DactylSequence {
     }
 
     private static void launch(final Activity activity, int slot) {
+        if (!ownsRun(activity)) {
+            stop();
+            refresh();
+            return;
+        }
+        if (cameraInFlight) return;
         // Never press a tile that already holds a print: walk past finished fingers (including
         // ones done out of order) to the next tile still showing the "add" icon. A missing tile
         // means the grid is not back yet, so stop the walk there and let the retry below wait.
@@ -2213,7 +2331,13 @@ public final class DactylSequence {
         // Build the remaining plan, but ask the SDK for only this finger.
         armQueue(activity, slot);
         sessionSize = 1;
-        boolean clicked = clickThrough(tile);
+        boolean clicked;
+        dispatchingTile = true;
+        try {
+            clicked = clickThrough(tile);
+        } finally {
+            dispatchingTile = false;
+        }
         if (!clicked) {
             disarmQueue();
             DactylTransition.clear();
@@ -2228,7 +2352,6 @@ public final class DactylSequence {
         cameraSeen = false;
         manual = false;
         refresh();
-        watchCamera(activity, slot);
         watchLaunch(activity, slot, LAUNCH_POLL_ATTEMPTS);
     }
 
@@ -2243,7 +2366,8 @@ public final class DactylSequence {
         activity.getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (queueSlots != queue || !running || !awaiting || launchedFor != slot || cameraSeen) {
+                if (queueSlots != queue || !ownsRun(activity) || !awaiting
+                        || launchedFor != slot || cameraSeen || cameraInFlight) {
                     return;
                 }
                 if (findTile(activity, slot) == null) {
@@ -2275,24 +2399,6 @@ public final class DactylSequence {
                 watchLaunch(activity, slot, attemptsLeft - 1);
             }
         }, LAUNCH_POLL_MS);
-    }
-
-    /** Note when the camera screen takes the focus, so a cancel can be told from the viewer. */
-    private static void watchCamera(final Activity activity, final int slot) {
-        final int[] queue = queueSlots;
-        activity.getWindow().getDecorView().postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (queueSlots != queue || !running || !awaiting || launchedFor != slot) {
-                    return;
-                }
-                if (cameraSeen || !activity.hasWindowFocus()) {
-                    cameraSeen = true;
-                } else {
-                    watchCamera(activity, slot);
-                }
-            }
-        }, 200L);
     }
 
     /**

@@ -69,4 +69,29 @@ public class AutoControlScenario extends TestBase {
         Shots.expect("the French label", "1/10 G pouce", french);
         Shots.expect("the English label", "1/10 L thumb", english);
     }
+
+    public void testChangingProfileRestartsAutoAtFirstFinger() {
+        tapAuto();
+        CaptureAccess.invokeStatic("advance", new Class<?>[] {android.app.Activity.class}, harness.main);
+        CaptureAccess.writeStatic("manual", true);
+        harness.main.m0 = "another-profile";
+        tapAuto();
+        Shots.expect("new profile starts from its own first finger", 0, CaptureAccess.index());
+        harness.elapse(1200L);
+        Shots.expect("new profile launches once", 1, harness.main.presses[0]);
+        Shots.expect("old profile launch retired", 0, harness.main.presses[1]);
+    }
+
+    public void testSystemLanguageTracksPhoneAfterApplyingSettings() {
+        com.dactyl.scanner.ThemeManager.setLanguage(harness.context, "system");
+        harness.phoneLanguage(java.util.Locale.FRANCE);
+        Shots.expect("French phone", "fr",
+                com.dactyl.scanner.ThemeManager.getLanguage(harness.context));
+        harness.phoneLanguage(java.util.Locale.US);
+        Shots.expect("English phone", "en",
+                com.dactyl.scanner.ThemeManager.getLanguage(harness.context));
+        harness.language("fr");
+        Shots.expect("explicit French override", "fr",
+                com.dactyl.scanner.ThemeManager.getLanguage(harness.context));
+    }
 }

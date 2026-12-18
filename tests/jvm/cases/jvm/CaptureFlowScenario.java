@@ -392,9 +392,35 @@ public class CaptureFlowScenario extends TestBase {
         completeSession();
         harness.elapse(2000L);
         Shots.expect("flag clear", 0, bits.flag(5));
+        Shots.expect("no partial files", 0,
+                new java.io.File(((FakeSave.Records) harness.main.O).e).list().length);
         Shots.expect("no confirmation on write failure", null, cover(harness.main));
         Shots.expectTrue("explicit retry required", CaptureAccess.manual());
         Shots.expect("no relaunch", 1, harness.main.presses[0]);
+    }
+
+    public void testInstallFailureRestoresPreviousFile() throws Exception {
+        startRun();
+        FakeSave.Records records = (FakeSave.Records) harness.main.O;
+        java.nio.file.Path directory = java.nio.file.Paths.get(records.e);
+        java.nio.file.Path first = directory.resolve("tester-6");
+        java.nio.file.Files.write(first, jpeg("previous"));
+        java.nio.file.Files.createDirectory(directory.resolve("tester+6"));
+        capture(6, true);
+        completeSession();
+        Shots.expectTrue("old capture restored", java.util.Arrays.equals(
+                jpeg("previous"), java.nio.file.Files.readAllBytes(first)));
+        Shots.expect("only the original paths remain", 2, directory.toFile().list().length);
+        Shots.expectTrue("retry offered", CaptureAccess.manual());
+    }
+
+    public void testCaptureResultCannotSaveToAnotherProfile() {
+        startRun();
+        capture(6, true);
+        harness.main.m0 = "another-profile";
+        completeSession();
+        Shots.expect("no write to the new profile", 0, FakeSave.writes.size());
+        Shots.expectFalse("original run retired", CaptureAccess.running());
     }
 
     public void testSparseQueueCrossesHandsWithSkip() {
