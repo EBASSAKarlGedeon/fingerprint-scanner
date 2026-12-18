@@ -19,8 +19,15 @@ merged back into a single installable APK.
 
 ## Status
 
-**Dactyl 1.1.4** (version code 8) is the current development build.
+**Dactyl 1.1.5** (version code 9) is the current development build.
 The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
+
+### New in 1.1.5
+
+New profiles use the lowest available number. For example, if Dactyl0001
+and Dactyl0003 exist, the next suggestion is Dactyl0002. Existing names
+stay unchanged. Deleting all profiles resets numbering to Dactyl0001,
+unless a leftover capture or backup still reserves that name.
 
 ### New in 1.1.4
 
