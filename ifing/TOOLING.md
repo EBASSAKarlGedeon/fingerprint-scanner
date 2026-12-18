@@ -37,8 +37,8 @@ adb install -r ..\local-only\spliced.apk
 
 `compare_classes.py` exits non-zero whenever `missing` is non-zero. Since the Tier 2/3
 renames, `missing 339` is the *expected* steady state: every missing class is an original
-`com.winningi...` descriptor whose renamed equivalent is in `extra` (extra = missing + 53
-pre-existing Dactyl/synthetic classes). If `missing` shows anything that is not a renamed
+`com.winningi...` descriptor whose renamed equivalent is in `extra` (416 extra descriptors in this AUTO build,
+including 77 additional Dactyl and synthetic classes). If `missing` shows anything that is not a renamed
 original, the seam and the tree disagree and nothing below will explain it: check that the
 case-sensitive directories still carry their attribute (section 6, item 1) before anything
 else.
@@ -226,9 +226,9 @@ seam. It mirrors the seam tree: each file is a whole replacement for the class a
 path, applied after the copy, and the script refuses to write a file that has no seam
 class behind it. Patches exist because the seam is regenerated from pristine smali, so a
 hand edit in `local-only/seam-smali` would be erased by the next rebuild. The directory
-holds 16 patch files (grid title, version string, neutralized vendor link, log tags,
+holds 21 patch files (grid title, version string, neutralized vendor link, log tags,
 keystore alias, SDK data directory name, the two live-capture self-close fixes, the
-MainActivity hooks, and the Settings image-format seeding in `MainActivity`/`$F0`).
+MainActivity hooks, AUTO camera and verification callbacks, and image-format seeding in `MainActivity`/`$F0`).
 
 `rebuild_seam.py` syncs the output directory in place instead of deleting and recreating
 it. That is deliberate: the seam directory carries the NTFS case-sensitive attribute, and a
@@ -248,9 +248,9 @@ Splicing runs `d8 --min-api 23 --no-desugaring` over the tree's dex files plus t
 so the result is a single `classes.dex`, then `zipalign -p -f 4`, then `apksigner` with the
 debug key. `local-only\spliced.apk` is the artifact to install and test.
 
-Number as of the last run: 11,886 original classes, 1,661 classes from the tree, 10,254
-smali files in the seam, and a merged dex of 11,939 classes - 339 original descriptors
-renamed away (Tier 2/3, each replaced by its new-name equivalent) plus 53 compiler/Dactyl
+The 1.1.3 debug APK contains 11,963 classes. The seam contributes 10,254
+and the other 1,709 come from the Java tree and build tools. Compared with the
+11,886 originals, 339 descriptors were renamed in Tier 2/3. There are 77 compiler/Dactyl
 extras (`R`/`R$*`, `$1`, `-IA`, `-CC`, `$$ExternalSyntheticBackportWithForwarding0`, and the
 Dactyl-only classes).
 
@@ -535,16 +535,16 @@ placed the wrong widget gets caught; `-b crash` gives the real cause line under 
     stay English by design. A language change recreates through the same `desiredKey`
     mechanism as theme/mode (the key includes the language).
 
-19. **The AUTO run's SKIP control is hung on the application lifecycle, not a resume hook.**
-    The finger camera is a separate seam activity, so `DactylSequence.onResumed` never sees
-    it. `DactylApp`'s lifecycle callbacks call `DactylSequence.onCameraResumed`, which adds a
-    SKIP pill to the camera decor view only while a run is awaiting that camera. SKIP sets
-    the `skipRequested` flag and clicks the camera's own Cancel control (`onResult` checks
-    the flag before the cancel-stops-the-run rule, so the run steps on with the tile left
-    empty). The close must go through Cancel, never a bare `finish()`: every seam camera exit
-    funnels through its Z0 cleanup, and bypassing it leaves the grid's tiles ignoring taps
-    until the process restarts (device-verified 2026-12-10). Manual (non-AUTO) captures
-    never see the control.
+19. **AUTO uses both application lifecycle callbacks and scanner patches.**
+    `DactylApp` calls `onCameraResumed` to install the camera overlays. Each
+    SDK attempt takes one finger. SKIP uses Cancel and its `Z0` cleanup
+    before AUTO opens a new preview for the next empty tile. A bare `finish()`
+    can leave the grid unresponsive. The verification hook in `e2/f.smali`
+    calls `onCaptureVerified(Object, e2.m)`. For 1.1.3 also include its
+    `continueInCamera(Object)` hook and the `onPreviewFrame(Object)` signal
+    in `e2/L$d.smali`. The Camera2 shutter in `e2/L$g$b.smali` calls
+    `keepPreviewVisible(Object)` before hiding the texture. Rebuild the scanner dex and Java
+    together. See the [AUTO report](../AUTO-Sequence-Report.md).
 
 ## 8. Reproducing from nothing
 

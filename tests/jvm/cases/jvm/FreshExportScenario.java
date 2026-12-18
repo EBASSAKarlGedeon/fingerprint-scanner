@@ -52,7 +52,7 @@ public class FreshExportScenario extends TestBase {
         DactylFingerCameraActivity camera = camera();
         byte[] gray = pattern();
         AEROX_BSP_FINGER_NDK.IMAGES.put(101L, gray);
-        camera.F.k.C.add(record(0, 6, 101L));
+        camera.F.l.C.add(record(0, 6, 101L));
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 1);
         byte[] stored = f2.c.f().y2(0);
@@ -76,8 +76,8 @@ public class FreshExportScenario extends TestBase {
         DactylFingerCameraActivity camera = camera();
         AEROX_BSP_FINGER_NDK.IMAGES.put(11L, pattern());
         AEROX_BSP_FINGER_NDK.IMAGES.put(22L, pattern());
-        camera.F.k.C.add(record(0, 6, 11L));
-        camera.F.k.C.add(record(1, 7, 22L));
+        camera.F.l.C.add(record(0, 6, 11L));
+        camera.F.l.C.add(record(1, 7, 22L));
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 1);
         Shots.expect("exported handle", 11L, AEROX_BSP_FINGER_NDK.lastHandle);
@@ -93,7 +93,7 @@ public class FreshExportScenario extends TestBase {
         camera.m1 = 3;
         camera.F.index = -1;
         AEROX_BSP_FINGER_NDK.IMAGES.put(909L, pattern());
-        camera.F.k.C.add(record(9, 5, 909L));
+        camera.F.l.C.add(record(9, 5, 909L));
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 10);
         Shots.expect("last handle decoded", 909L, AEROX_BSP_FINGER_NDK.lastHandle);
@@ -111,9 +111,9 @@ public class FreshExportScenario extends TestBase {
         AEROX_BSP_FINGER_NDK.IMAGES.put(11L, pattern());
         AEROX_BSP_FINGER_NDK.IMAGES.put(22L, pattern());
         AEROX_BSP_FINGER_NDK.IMAGES.put(33L, pattern());
-        camera.F.k.C.add(record(0, 6, 11L));
-        camera.F.k.C.add(record(1, 7, 22L));
-        camera.F.k.C.add(record(2, 8, 33L));
+        camera.F.l.C.add(record(0, 6, 11L));
+        camera.F.l.C.add(record(1, 7, 22L));
+        camera.F.l.C.add(record(2, 8, 33L));
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 2);
         Shots.expect("second record decoded", 22L, AEROX_BSP_FINGER_NDK.lastHandle);
@@ -125,7 +125,7 @@ public class FreshExportScenario extends TestBase {
     /** A record with no native handle is left to the seam's normal path. */
     public void testExportSkipsRecordsWithoutAHandle() {
         DactylFingerCameraActivity camera = camera();
-        camera.F.k.C.add(record(0, 6, 0L));
+        camera.F.l.C.add(record(0, 6, 0L));
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 1);
         Shots.expect("no decode", 0, AEROX_BSP_FINGER_NDK.calls);
@@ -135,7 +135,7 @@ public class FreshExportScenario extends TestBase {
     /** An expired handle fails the decode; nothing is stored and the step still syncs on. */
     public void testFailedDecodeIsNotStored() {
         DactylFingerCameraActivity camera = camera();
-        camera.F.k.C.add(record(0, 6, 404L));
+        camera.F.l.C.add(record(0, 6, 404L));
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 1);
         Shots.expect("decode attempted", 1, AEROX_BSP_FINGER_NDK.calls);
@@ -162,7 +162,7 @@ public class FreshExportScenario extends TestBase {
         byte[] gray = pattern();
         AEROX_BSP_FINGER_NDK.IMAGES.put(101L, gray);
         m record = record(0, 6, 101L);
-        camera.F.k.C.add(record);
+        camera.F.l.C.add(record);
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 1);
         byte[] fresh = f2.c.f().y2(0);
@@ -201,7 +201,7 @@ public class FreshExportScenario extends TestBase {
         byte[] gray = new byte[2000 * 2000];
         java.util.Arrays.fill(gray, (byte) 77);
         AEROX_BSP_FINGER_NDK.IMAGES.put(55L, gray);
-        camera.F.k.C.add(record(0, 6, 55L));
+        camera.F.l.C.add(record(0, 6, 55L));
         CaptureAccess.armQueue(camera, 0);
         CaptureAccess.onStepOrdinal(camera, 1);
         Shots.expect("decode width", 2000, AEROX_BSP_FINGER_NDK.lastWidth);

@@ -12,7 +12,7 @@ Audit of, for every finger session (thumb → little finger, left and right):
 Findings are from the seam code (`local-only/smali-cs/full/smali` and the
 rebuilt `local-only/seam-smali`), the decompiled Java (`local-only/jadx-full`),
 the app tree (`ifing/`), Dactyl's own Java (`DactylSequence.java`), the JVM
-harness under `tests/jvm/`, and the handset (`R3CR209SABV`).
+harness under `tests/jvm/`, and the Galaxy S21 Ultra test handset.
 
 ## 0. Runtime premise: mode 1, not mode 3
 
@@ -146,53 +146,37 @@ Tracking square is `size × size` at each step. Background is full-screen
 
 ## 4. What AUTO does now
 
-`DactylSequence.onStepOrdinal(activity, ordinal)` is called by the seam
-patch in `a.p0(I)V` at every capture boundary. For the next queued finger it:
+Each finger opens a fresh camera visit by default. In 1.1.3 the experimental
+**Keep open** option resets the ordinal and synchronizes the next guide
+inside the existing camera after a verified save. On resume, `DactylSequence`
+synchronizes the preview at ordinal zero for the first remaining slot. It:
 
 1. sets `m1 = seamSlot(queue[ordinal])`;
 2. calls `setIndex(finger)` on the live preview renderer (`D == 1 ? E : F`,
    with fallback), which calls `e2.F.J(finger)` and sets the capture
-   pipeline's `e2.F.r`; it logs
-   `capture finger synced finger=… m1=… pipeline=… preview=…`;
-3. runs `relayoutGuide` on the UI thread in `mode == 1`: it calls
-   `a2(P2)`, then sets the ellipse/idle/tracking sizes and rotations, the
+   pipeline's `e2.F.r`. AUTO writes `e2.F.s = (finger - 1) % 5 + 1` and logs
+   `capture finger synced finger=… m1=… pipeline=… position=… preview=…`;
+3. runs `relayoutGuide` on the UI thread in `mode == 1`: it sets
+   `O2` to the initial tilt, calls `a2(P2)` with the same value, then sets the ellipse/idle/tracking sizes and rotations, the
    full-screen centred background's rotationX/rotationY, and the label's
    rotationY using the formulas above. The ellipse's `rotationY` is left
    untouched (as in mode-1 `U1` and by owner rule). In other modes the guide
    is left alone.
 
-The sync and relayout happened for every finger in device verification
-(see `AUTO-Audit.md`); logs matched the size table exactly, e.g.:
-`guide relaid out finger=7 mode=1 size=319 ellipse=1435x319 idle=478x319 P2=10.0`,
-`capture finger synced finger=7 m1=7 pipeline=7 preview=true`.
+The UI update is dispatched before JPEG conversion. If the preview or
+its rectangle is unavailable, the label poll retries setup for the current
+step. When the session ordinal reaches one the camera displays a
+verification message. A failed attempt that resets the ordinal displays
+a retry prompt. See the [guide audit](AUTO-Audit.md).
 
-## 5. Mismatches found and their status
+## 5. Verification scope
 
-1. **Guide size never changed per finger in AUTO** — fixed by the mode-1
-   relayout at every step; verified in JVM tests (`GuideRelayoutScenario`,
-   `CaptureSyncScenario`) and device logs/screenshots for all ten fingers.
-2. **Capture pipeline expected finger stayed on the first queued finger** —
-   fixed by `m1`/`setIndex` sync at the capture boundary; device log confirms
-   `pipeline=7` (`e2.F.r`) after advancing.
-3. **Fingertip ellipse mirror** — mode-1 `U1` does not set the ellipse's
-   `rotationY`; the old audit's mode-3 premise made this look like a gap.
-   AUTO leaves it untouched per the owner rule, matching mode-1 single-finger
-   behaviour; the background and label do mirror with the hand.
-4. **Noise “fingerprint” from late export** — separate fix documented in
-   `AUTO-Audit.md`: accepted captures are exported fresh through the same
-   decode/JPEG path, failed decodes are not stored, and `f2.c.w3/x3` keep
-   the first stored bytes per ordinal so the seam's expired-handle late
-   export cannot overwrite them.
+An earlier mode-1 device test advanced through the queue with PASSER.
+It showed the expected sizes and mirrors, including the index guide at
+1435×319 and 10° on the 1080 px display. That test skipped native capture.
+The [subsequent live test](AUTO-Sequence-Report.md#device-results) captured
+five left fingers on the revised 1.1.1 build and five right fingers on 1.1.2.
 
-## 6. Verification
-
-- JVM suite: 40 passed / 0 failed (`tests/jvm/run.py`), including the new
-  `GuideRelayoutScenario` (5 tests) and `FreshExportScenario` (10 tests).
-- Device `R3CR209SABV`: spliced APK installed, runtime `mode=1`; all ten
-  guide relayout logs and screenshots match the table; label text and hand
-  mirror correct (`Pouce gauche` → `Index gauche` → … → `Auriculaire droit`);
-  cancelling/leaving returns to the grid.
-- Not physically verified on device: a real finger scan for the native fresh
-  decode and late-export guard (requires a physical finger; the JVM scaffold
-  models the expired-handle error and keep-first store). No print files were
-  moved or deleted; Dactyl0029's 9 prints are untouched.
+Run `python tests/jvm/run.py` for the simulated guide and capture tests.
+The [device checklist](AUTO-Sequence-Report.md#device-checklist) covers
+actual capture, tracking continuity and saved-image verification.

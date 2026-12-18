@@ -31,7 +31,21 @@ public class DactylFingerCameraActivity extends FakeCameraBaseActivity {
 
         public int index = -1;
         /** The seam's engine field holds the engine with its capture records in C. */
-        public final FakeEngine k = new FakeEngine();
+        public final FakeEngine l = new FakeEngine();
+        public final FakeHelper k = new FakeHelper();
+
+        public void h(boolean release) {
+            if (!release || l.L != 0) {
+                throw new AssertionError("releasing an active camera job");
+            }
+            l.C = null;
+        }
+
+        public float alpha = 1f;
+
+        public void setAlpha(float alpha) {
+            this.alpha = alpha;
+        }
 
         public Preview() {
             super(null);
@@ -40,12 +54,50 @@ public class DactylFingerCameraActivity extends FakeCameraBaseActivity {
         /** Seam method: point the capture pipeline at a finger. */
         public void setIndex(int value) {
             index = value;
+            // F.J changes only the global id. The SDK constructor alone initializes s.
+            l.r = value;
         }
     }
 
     /** The engine's accepted-capture list, as far as the fresh export reads it. */
     public static final class FakeEngine {
-        public final java.util.ArrayList<e2.m> C = new java.util.ArrayList<>();
+        public int r;
+        public int s = 1;
+        public float[] h1 = {0f, 0f, 1f};
+        public boolean l1;
+
+        private void W0() {
+            if (C != null || L != 0) throw new AssertionError("reset before capture cleanup");
+            h1 = new float[]{0f, 0f, 1f};
+            l1 = false;
+        }
+        public java.util.ArrayList<e2.m> C = new java.util.ArrayList<>();
+        public int L;
+        public boolean H;
+
+        public void r(FakeHelper helper) {
+            if (C != null || !helper.started) {
+                throw new AssertionError("preview restart out of order");
+            }
+            C = new java.util.ArrayList<>();
+            helper.started = false;
+        }
+    }
+
+    public static final class FakeHelper {
+        public boolean T;
+        public boolean started;
+
+        public void N() {
+            started = true;
+        }
+    }
+
+    public void N0() {}
+
+    public void p0(int ordinal) {
+        y1 = ordinal;
+        com.dactyl.scanner.DactylSequence.onStepOrdinal(this, ordinal);
     }
 
     /** The seam's settings object: mode 1 is the mode Dactyl runs in on the handset. */
@@ -65,6 +117,7 @@ public class DactylFingerCameraActivity extends FakeCameraBaseActivity {
     /** The preview rectangle the seam lays the guide over. */
     public android.graphics.Rect N1 = new android.graphics.Rect(0, 0, 1080, 2400);
     /** The guide tilt the seam applies to the ellipse and idle circle. */
+    public float O2 = 45f;
     public float P2;
 
     /** Seam method: set the guide tilt. */

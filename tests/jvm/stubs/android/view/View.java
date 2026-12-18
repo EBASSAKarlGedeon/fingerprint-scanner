@@ -175,6 +175,12 @@ public class View {
         return elevation;
     }
 
+    public void setScaleX(float value) {
+    }
+
+    public void setScaleY(float value) {
+    }
+
     public void setElevation(float value) {
         elevation = value;
     }

@@ -6,7 +6,7 @@ tag records stored on device.
 
 Dactyl was rebuilt from the shipped app binary into a fully buildable, modifiable
 source tree and rebranded end-to-end as **Dactyl** (package `com.dactyl.scanner`):
-roughly 1,664 readable Java classes plus the original bytecode seam (10,254 classes),
+1,509 Java source files plus a patched bytecode seam (10,254 classes),
 merged back into a single installable APK.
 
 ## Features
@@ -19,23 +19,71 @@ merged back into a single installable APK.
 
 ## Status
 
-**Dactyl 1.1.1** (version code 5) is the current build on the `release` branch.
+**Dactyl 1.1.3** (version code 7) is tagged `v1.1.3` on the `release` branch.
 The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
 
-### Changes since 1.0.1
+### New in 1.1.3
 
-- AUTO adjusts the guide to each queued finger and keeps the tracking circle visible during capture.
+Select **Settings → AUTO camera → Keep open (experimental)** to try the
+next finger in the same camera screen. The choice applies to future AUTO
+runs across tasks. Each finger still gets its own SDK verification and save.
+After each verified intermediate save, a full-screen checkmark shows the
+next empty finger and its position. Lift your finger while the confirmation
+is visible. It fades away after about 0.8 seconds. Tracking restarts in the
+same camera activity. AUTO resets the finger size, initial angle and
+tracking offsets for each new finger.
+
+This fixes two problems seen after starting on a thumb. A saved middle
+print could appear tilted, and a ring finger inside the guide could trigger
+repeated “Too far” warnings. Existing prints are unchanged. The **AUTO ✓**
+completion mark now belongs to the task that finished.
+
+If the restart fails or no eligible frame arrives within 2.2 seconds of the restart, AUTO opens a fresh
+camera at the next unsaved finger and uses fresh cameras for the rest of the run.
+
+If the video moves but the circles stay missing, cancel and select **Restart
+for each finger** before resuming AUTO. This is the default. A frame alone
+cannot confirm working finger detection.
+
+### Default behavior since 1.1.2
+
+AUTO opens a fresh camera for each finger to restore live tracking. A short
+transition covers the gallery while the next camera starts. It confirms a
+successful save with a checkmark or identifies a skipped finger with an arrow.
+The prompt names the next empty slot in English or French.
+
+### Other changes since 1.0.1
+
+- AUTO updates the guide and progress label together. The camera controls the tracking circle while it detects a finger.
 - The app saves only SDK-verified captures and files each one under the correct finger.
-- Skipping a finger or closing the camera preserves verified captures. After a failed session, AUTO restarts at the first queued finger.
+- SKIP leaves a finger empty. Closing early can discard captures that have not finished verification.
 - AUTO asks for confirmation before leaving after a capture. If a capture stalls, the controls become available again.
 - Camera prompts respect the selected language, including French distance warnings and G/D hand labels.
 
+### Using AUTO
+
+Tap AUTO on the grid, then follow the finger named in the camera. The counter
+shows the position in the full ten-finger walk. AUTO skips filled tiles.
+After each capture, lift your finger and wait for the next guide.
+AUTO advances after verification and saving.
+**Retry** in the camera means the SDK reset the attempt. On the grid, tap a
+finger label marked ▸ to retry or hold it to stop.
+
+See [AUTO behavior and troubleshooting](AUTO-Sequence-Report.md) and the
+[guide audit](AUTO-Audit.md) for the capture sequence and device checks.
+
 ### Verification
 
-The project has previously been tested on a Samsung Galaxy S21 Ultra (SM-G998U, Android 15).
-Run `python tests/jvm/run.py` from the repository root to check capture behavior against the Android model.
-Demo builds are signed with a local debug key; full end-to-end capture verification
-requires the physical scanner hardware.
+On a Galaxy S21 Ultra, AUTO completed all ten slots across several runs.
+In a separate right-hand test, the thumb, index, middle and ring fingers
+saved in one camera visit. The operator confirmed that the middle print
+aligned with the index. A single uninterrupted ten-finger run remains
+untested.
+
+All 79 JVM tests passed. Run `python tests/jvm/run.py` from the repository
+root to repeat them. The tests simulate the Android camera and SDK.
+Live tracking and image quality require a physical device. The test APK
+uses a local debug signing key.
 
 ## Repository map
 

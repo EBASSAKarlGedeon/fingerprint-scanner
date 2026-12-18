@@ -290,7 +290,7 @@
 
 .field protected y0:Landroid/widget/ImageView;
 
-.field protected y1:I
+.field protected volatile y1:I
 
 .field protected z0:Landroid/view/View;
 

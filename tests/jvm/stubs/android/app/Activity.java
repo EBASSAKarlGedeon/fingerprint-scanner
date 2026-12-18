@@ -75,6 +75,9 @@ public class Activity extends Context implements DialogInterface {
         this.resultData = data;
     }
 
+    public void overridePendingTransition(int enter, int exit) {
+    }
+
     public void finish() {
         finishing = true;
     }
