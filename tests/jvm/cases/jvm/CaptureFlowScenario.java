@@ -499,6 +499,27 @@ public class CaptureFlowScenario extends TestBase {
         Shots.expect("grid cover removed", null, cover(harness.main));
     }
 
+    public void testGridWaitDoesNotDimAutoSkip() {
+        startRun();
+        harness.openCamera().settle();
+        harness.camera().getWindow().getDecorView().findViewWithTag("dactyl_skip_button").performClick();
+        android.app.AlertDialog early = new android.app.AlertDialog.Builder(harness.main).create();
+        DactylSequence.showGridWait(harness.main, early);
+        Shots.expectTrue("ordinary wait shown", early.isShowing());
+        harness.deliverResult();
+        Shots.expectTrue("skip cover present", cover(harness.main) != null);
+        Shots.expectFalse("existing wait removed", early.isShowing());
+        android.app.AlertDialog late = new android.app.AlertDialog.Builder(harness.main).create();
+        DactylSequence.showGridWait(harness.main, late);
+        Shots.expectFalse("no dimming window over skip", late.isShowing());
+        harness.elapse(900L);
+        harness.openCamera().settle();
+        harness.elapse(1900L);
+        DactylSequence.showGridWait(harness.main, late);
+        Shots.expectTrue("normal wait restored", late.isShowing());
+        late.dismiss();
+    }
+
     public void testSkipTransitionNamesNextEmptyFingerAndTimesOut() {
         program.filled[1] = true;
         harness.showSavedTiles();
