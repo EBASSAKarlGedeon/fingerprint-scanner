@@ -2922,93 +2922,12 @@
 .end method
 
 .method private D2()Ljava/lang/String;
-    .locals 6
+    .locals 1
 
-    .line 1
-    invoke-static {p0}, Li2/h;->c(Landroid/content/Context;)Li2/h;
-
-    .line 2
-    .line 3
-    .line 4
+    iget-object v0, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->O:Lcom/winningi/www/aerox_scanner/g;
+    iget-object v0, v0, Lcom/winningi/www/aerox_scanner/g;->e:Ljava/lang/String;
+    invoke-static {v0}, Lcom/dactyl/scanner/DactylProfileNames;->next(Ljava/lang/String;)Ljava/lang/String;
     move-result-object v0
-
-    .line 5
-    const-string v1, "PREF_KEY_LAST_TAG_NUM"
-
-    .line 6
-    .line 7
-    const/4 v2, 0x0
-
-    .line 8
-    invoke-virtual {v0, v1, v2}, Li2/h;->a(Ljava/lang/String;I)I
-
-    .line 9
-    .line 10
-    .line 11
-    move-result v0
-
-    .line 12
-    const/4 v1, 0x1
-
-    .line 13
-    if-gez v0, :cond_0
-
-    .line 14
-    .line 15
-    move v0, v1
-
-    .line 16
-    goto :goto_0
-
-    .line 17
-    :cond_0
-    add-int/2addr v0, v1
-
-    .line 18
-    :goto_0
-    sget-object v3, Ljava/util/Locale;->ENGLISH:Ljava/util/Locale;
-
-    .line 19
-    .line 20
-    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    .line 21
-    .line 22
-    .line 23
-    move-result-object v0
-
-    .line 24
-    const/4 v4, 0x2
-
-    .line 25
-    new-array v4, v4, [Ljava/lang/Object;
-
-    .line 26
-    .line 27
-    const-string v5, "Dactyl"
-
-    .line 28
-    .line 29
-    aput-object v5, v4, v2
-
-    .line 30
-    .line 31
-    aput-object v0, v4, v1
-
-    .line 32
-    .line 33
-    const-string v0, "%s%04d"
-
-    .line 34
-    .line 35
-    invoke-static {v3, v0, v4}, Ljava/lang/String;->format(Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
-
-    .line 36
-    .line 37
-    .line 38
-    move-result-object v0
-
-    .line 39
     return-object v0
 .end method
 
@@ -12806,6 +12725,8 @@
 .method private o3(Ljava/lang/String;)V
     .locals 5
 
+    invoke-static {p1}, Lcom/dactyl/scanner/DactylSequence;->onProfileDeleted(Ljava/lang/String;)V
+
     .line 1
     const/4 v0, 0x0
 
@@ -19137,6 +19058,32 @@
     .line 1
     move-object/from16 v1, p0
 
+    # Resolve the default before replacing the current screen. Edits keep their name.
+    const/4 v15, 0x0
+    if-eqz p1, :allocate_profile
+    invoke-virtual/range {p1 .. p1}, Ljava/lang/String;->length()I
+    move-result v0
+    const/4 v2, 0x3
+    if-ge v0, v2, :profile_ready
+
+    :allocate_profile
+    invoke-direct {v1}, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->D2()Ljava/lang/String;
+    move-result-object v15
+    if-nez v15, :profile_ready
+    invoke-static {v1}, Lcom/dactyl/scanner/ThemeManager;->isFrench(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :profile_error_en
+    const-string v0, "Impossible de lire les profils. R?essayez."
+    goto :profile_error
+
+    :profile_error_en
+    const-string v0, "Cannot read profiles. Try again."
+
+    :profile_error
+    invoke-virtual {v1, v0}, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->P3(Ljava/lang/String;)V
+    return-void
+
+    :profile_ready
     .line 2
     .line 3
     iget-object v0, v1, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->Q:Lcom/winningi/www/aerox_scanner/MainActivity_Scanner$o1;
@@ -19491,12 +19438,7 @@
     .line 172
     .line 173
     .line 174
-    invoke-direct {v1}, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->D2()Ljava/lang/String;
-
-    .line 175
-    .line 176
-    .line 177
-    move-result-object v4
+    move-object v4, v15
 
     .line 178
     iput-object v4, v1, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->m0:Ljava/lang/String;

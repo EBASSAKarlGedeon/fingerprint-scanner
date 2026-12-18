@@ -91,6 +91,17 @@ public class CaptureFlowScenario extends TestBase {
         Shots.expect("new task starts clear", "AUTO", CaptureAccess.autoLabel());
     }
 
+    public void testReusedNameDoesNotInheritCompletion() {
+        java.util.Arrays.fill(program.filled, true);
+        harness.main.m0 = "Dactyl0001";
+        harness.showSavedTiles();
+        tapAuto();
+        DactylSequence.onProfileDeleted("Dactyl0002");
+        Shots.expect("unrelated deletion", "AUTO \u2713", CaptureAccess.autoLabel());
+        DactylSequence.onProfileDeleted("Dactyl0001");
+        Shots.expect("reused name", "AUTO", CaptureAccess.autoLabel());
+    }
+
     public void testKeepOpenAllTen() {
         DactylFingerCameraActivity camera = startKeepOpen();
         int[] fingers = {6,7,8,9,10,1,2,3,4,5};

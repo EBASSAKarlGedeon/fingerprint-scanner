@@ -114,6 +114,11 @@ public final class DactylSequence {
     private static boolean running;
     // The scanner can replace the task grid without recreating its activity.
     private static String completedTask;
+
+    /** Profile names can be reused immediately after deletion. */
+    public static void onProfileDeleted(String name) {
+        if (name != null && name.equals(completedTask)) completedTask = null;
+    }
     private static boolean manual;
     private static boolean awaiting;
     private static int index;
