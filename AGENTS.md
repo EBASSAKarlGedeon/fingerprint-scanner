@@ -9,7 +9,7 @@ Dactyl is a reconstructed Android fingerprint and palm capture app. The app pack
 - Tracked Smali changes belong in `ifing/seam-patches/`, using the original pre-rename paths. `local-only/` contains ignored tools, generated files, and reference material. Rebuild generated seam files from the tracked patches rather than treating them as the source of truth.
 - Preserve resource IDs pinned in `ifing/app/stable-ids.txt`. Changes to Java and Smali integration must agree on class names, method signatures, and the final merged APK.
 - Preserve existing user changes and unrelated untracked files. Do not commit biometric captures or device dumps.
-- Make regular, focused commits as work progresses. Write a clear subject and a descriptive commit body that explains what changed, why, and how it was verified. Follow the user's instructions for branches, pushes, tags, and releases.
+- Make a focused commit at each major step or version. Write a clear subject and a descriptive commit body that explains what changed, why, and how it was verified. Follow the user's instructions for branches, pushes, tags, and releases.
 
 ## Build and verification
 
