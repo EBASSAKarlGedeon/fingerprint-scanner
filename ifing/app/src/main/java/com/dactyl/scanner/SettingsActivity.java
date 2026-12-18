@@ -123,11 +123,15 @@ public class SettingsActivity extends Activity {
 
         languageGroup = new RadioGroup(this);
         languageGroup.setOrientation(RadioGroup.VERTICAL);
+        int systemLanguageId = LANGUAGE_BASE + ThemeManager.LANGUAGES.length;
+        languageGroup.addView(radio(systemLanguageId, t("Follow phone language",
+                "Suivre la langue du téléphone"), primary));
         for (int i = 0; i < ThemeManager.LANGUAGES.length; i++) {
             languageGroup.addView(radio(LANGUAGE_BASE + i, ThemeManager.LANGUAGE_LABELS[i], primary));
         }
         languageGroup.check(LANGUAGE_BASE + ThemeManager.indexOf(
-                ThemeManager.LANGUAGES, ThemeManager.getLanguage(this), 0));
+                ThemeManager.LANGUAGES, ThemeManager.getLanguageOverride(this),
+                ThemeManager.LANGUAGES.length));
         root.addView(languageGroup, matchWrap());
 
         TextView note = new TextView(this);
@@ -171,10 +175,11 @@ public class SettingsActivity extends Activity {
                         autoGroup.getCheckedRadioButtonId() == AUTO_BASE + 1);
                 DactylSettings.setDefaultWsq(SettingsActivity.this,
                         formatGroup.getCheckedRadioButtonId() == FORMAT_BASE + 1);
-                int languageIndex = clamp(languageGroup.getCheckedRadioButtonId() - LANGUAGE_BASE,
-                        ThemeManager.LANGUAGES.length);
+                int selectedLanguage = languageGroup.getCheckedRadioButtonId();
                 ThemeManager.setLanguage(SettingsActivity.this,
-                        ThemeManager.LANGUAGES[languageIndex]);
+                        selectedLanguage == systemLanguageId ? "system"
+                                : ThemeManager.LANGUAGES[clamp(selectedLanguage - LANGUAGE_BASE,
+                                        ThemeManager.LANGUAGES.length)]);
                 finish();
             }
         });

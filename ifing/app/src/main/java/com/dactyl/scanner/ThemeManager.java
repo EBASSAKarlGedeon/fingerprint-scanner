@@ -159,16 +159,19 @@ public final class ThemeManager {
      * language decides: a French phone gets French, anything else gets English.
      */
     public static String getLanguage(Context context) {
-        String value = prefs(context).getString(KEY_LANGUAGE, null);
-        if (value != null) {
-            return valid(value, LANGUAGES, frenchPhone(context) ? "fr" : "en");
-        }
-        return frenchPhone(context) ? "fr" : "en";
+        String value = getLanguageOverride(context);
+        if (!"system".equals(value)) return value;
+        Context app = context.getApplicationContext();
+        return frenchPhone(app != null ? app : context) ? "fr" : "en";
+    }
+
+    public static String getLanguageOverride(Context context) {
+        return valid(prefs(context).getString(KEY_LANGUAGE, "system"), LANGUAGES, "system");
     }
 
     public static void setLanguage(Context context, String language) {
         prefs(context).edit()
-                .putString(KEY_LANGUAGE, valid(language, LANGUAGES, "en"))
+                .putString(KEY_LANGUAGE, valid(language, LANGUAGES, "system"))
                 .apply();
     }
 

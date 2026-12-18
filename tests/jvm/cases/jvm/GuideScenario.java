@@ -103,7 +103,9 @@ public class GuideScenario extends TestBase {
         harness.elapse(400L);
         harness.main.windowFocus = true;
         harness.elapse(5000L);
-        Shots.expectTrue("retry offered", CaptureAccess.manual());
+        Shots.expectFalse("no retry while original camera is in flight", CaptureAccess.manual());
+        tapAuto();
+        Shots.expect("only one camera launched", 1, harness.main.presses[0]);
         CaptureAccess.simulateMultiCaptureSession();
         harness.openCamera().settle();
         step(harness.camera(), 5);

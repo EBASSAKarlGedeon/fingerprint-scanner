@@ -158,6 +158,7 @@ public final class Harness {
             @Override
             public void onClick(View view) {
                 main.presses[slot]++;
+                DactylSequence.startCapture(main, new Intent(), 1);
                 DactylFingerCameraActivity camera = new DactylFingerCameraActivity();
                 camera.windowFocus = false;
                 camera.y1 = 0;
@@ -242,7 +243,7 @@ public final class Harness {
         deliveredCode = code;
         // The grid is in front again; the camera screen is gone.
         main.windowFocus = true;
-        return CaptureAccess.onResult(main, 1, code, 0);
+        return CaptureAccess.onResult(main, main.startedForResultRequestCode, code, 0);
     }
 
     /**
@@ -338,6 +339,7 @@ public final class Harness {
      */
     public static void reset() {
         CaptureAccess.invokeStatic("stop", new Class<?>[0]);
+        CaptureAccess.writeStatic("cameraInFlight", false);
         CaptureAccess.invokeStatic("refresh", new Class<?>[0]);
         FakeSave.reset();
         com.example.aerox_contactless.AEROX_BSP_FINGER_NDK.resetForTest();
