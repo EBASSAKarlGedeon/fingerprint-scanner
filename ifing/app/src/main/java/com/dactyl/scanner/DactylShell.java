@@ -80,6 +80,58 @@ public final class DactylShell {
         screen = next;
         gallery = next != null && next == find("toggle_jpg");
         select(gallery ? 1 : 0);
+        if (next instanceof ListView && next.getTag(android.R.id.content) == null) {
+            next.setTag(android.R.id.content,Boolean.TRUE);
+            profiles((ListView) next);
+        }
+    }
+
+    // Keep the original adapter and its position-based click handlers intact.
+    private void profiles(ListView list) {
+        TextView title = (TextView)find("textView_action_bar_title");
+        title.setText(t("Profiles","Profils"));
+        View name = find("imageButton_sort_name");
+        View date = find("imageButton_sort_time");
+        name.setContentDescription(t("Sort by name","Trier par nom"));
+        date.setContentDescription(t("Sort by date","Trier par date"));
+        LinearLayout tools = (LinearLayout) name.getParent();
+        tools.removeViewAt(1);
+        EditText search = new EditText(a);
+        search.setHint(t("Find profile","Rechercher"));
+        search.setSingleLine();
+        search.setTextSize(16);
+        search.setMinimumHeight(dp(48));
+        tools.addView(search,0,new LinearLayout.LayoutParams(0,-2,10));
+        tools.setPadding(dp(16),0,dp(16),0);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            public void afterTextChanged(android.text.Editable value) {
+                String query = value.toString().trim().toLowerCase(java.util.Locale.ROOT);
+                search.setError(null);
+                if (query.isEmpty()) { list.setSelection(0); return; }
+                for (int i=0;i<list.getCount();i++) {
+                    Object item = list.getItemAtPosition(i);
+                    if (item == null) continue;
+                    try {
+                        java.lang.reflect.Field field = item.getClass().getDeclaredField("d");
+                        field.setAccessible(true);
+                        String label = DactylUi.displayTagName((String)field.get(item));
+                        if (label != null && label.toLowerCase(java.util.Locale.ROOT).contains(query)) {
+                            list.setSelection(i);
+                            return;
+                        }
+                    } catch (ReflectiveOperationException ignored) { break; }
+                }
+                search.setError(t("No profile found","Aucun profil trouvé"));
+            }
+        });
+        ((TextView)find("button_confirm")).setText(t("New profile","Nouveau profil"));
+        Icon menu = new Icon(5,ink);
+        tools.addView(menu,dp(48),dp(48));
+        menu.setContentDescription(t("Settings","Paramètres"));
+        menu.setVisibility(View.VISIBLE);
+        menu.setOnClickListener(v -> a.startActivity(new Intent(a,SettingsActivity.class)));
     }
 
     TextView text(String s,int size,int color) {
