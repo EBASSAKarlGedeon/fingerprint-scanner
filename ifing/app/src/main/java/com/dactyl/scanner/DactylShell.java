@@ -14,7 +14,7 @@ public final class DactylShell {
     private static final String TAG = "dactyl.destinations";
     final Activity a;
     final LinearLayout main, nav;
-    final View body, bar;
+    View body, bar;
     final int accent, ink, muted;
     View screen, panel;
     boolean gallery, opened, verifyNext;
@@ -31,7 +31,7 @@ public final class DactylShell {
     public static boolean back(Activity a) {
         View nav = a.getWindow().getDecorView().findViewWithTag(TAG);
         if (nav == null || !nav.isShown()) return false;
-        DactylShell shell = (DactylShell) nav.getTag(android.R.id.content);
+        DactylShell shell = (DactylShell) nav.getTag(id(a,"linearLayout_main"));
         if (shell.panel != null) {
             shell.select(shell.gallery ? 1 : 0);
             return true;
@@ -42,17 +42,17 @@ public final class DactylShell {
     DactylShell(Activity activity, LinearLayout root) {
         a = activity;
         main = root;
-        body = find("frameLayout_body");
-        bar = find("view_actionBar");
         accent = color(android.R.attr.colorAccent);
         ink = color(android.R.attr.textColorPrimary);
         muted = color(android.R.attr.textColorSecondary);
+        main.setBackgroundColor(color(android.R.attr.colorBackground));
         nav = new LinearLayout(a);
         nav.setBackgroundColor(DactylUi.surfaceColor(a));
+        nav.setMinimumHeight(dp(64));
         nav.setTag(TAG);
-        nav.setTag(android.R.id.content,this);
+        nav.setTag(id(a,"linearLayout_main"),this);
         nav.setVisibility(View.GONE);
-        main.addView(nav,-1,-2);
+        main.addView(nav,new LinearLayout.LayoutParams(-1,dp(64)));
     }
 
     static int id(Activity a,String name) {
@@ -74,9 +74,22 @@ public final class DactylShell {
             opened = true;
             home.post(() -> { if (home.isShown()) home.performClick(); });
         }
+        View back = find("imageView_action_bar_back");
+        if (back != null && back.getContentDescription() == null)
+            back.setContentDescription(t("Back","Retour"));
         View next = find("listView_tag");
         if (next == null) next = find("toggle_jpg");
+        if (nav.getParent() == null) {
+            main.addView(nav,new LinearLayout.LayoutParams(-1,dp(64)));
+        }
         if (next == screen) return;
+        if (next == null) {
+            View save = find("button_confirm");
+            if (save instanceof TextView && find("imageView_fingerprint") != null)
+                ((TextView)save).setText(t("Save","Enregistrer"));
+            if (save instanceof TextView && find("editText_tag") != null)
+                ((TextView)save).setText(t("Continue","Continuer"));
+        }
         screen = next;
         gallery = next != null && next == find("toggle_jpg");
         select(gallery ? 1 : 0);
@@ -85,8 +98,8 @@ public final class DactylShell {
             verifyNext = false;
             next.post(() -> { if (gallery && screen != null) DactylMatcher.chooseFinger(a,false); });
         } else if (next == null && home != null) verifyNext = false;
-        if (next instanceof ListView && next.getTag(android.R.id.content) == null) {
-            next.setTag(android.R.id.content,Boolean.TRUE);
+        if (next instanceof ListView && next.getTag(id(a,"linearLayout_main")) == null) {
+            next.setTag(id(a,"linearLayout_main"),Boolean.TRUE);
             profiles((ListView) next);
         }
     }
@@ -100,7 +113,20 @@ public final class DactylShell {
         name.setContentDescription(t("Sort by name","Trier par nom"));
         date.setContentDescription(t("Sort by date","Trier par date"));
         LinearLayout tools = (LinearLayout) name.getParent();
-        tools.removeViewAt(1);
+        View separator = tools.getChildAt(1);
+        if (separator != name && separator != date) separator.setVisibility(View.GONE);
+        name.setVisibility(View.GONE);
+        date.setVisibility(View.GONE);
+        TextView sort = text(t("Sort","Trier"),16,accent);
+        sort.setGravity(Gravity.CENTER);
+        sort.setPadding(dp(12),0,dp(12),0);
+        touch(sort,() -> {
+            PopupMenu menu = new PopupMenu(a,sort);
+            menu.getMenu().add(t("Name","Nom")).setOnMenuItemClickListener(item -> name.performClick());
+            menu.getMenu().add(t("Recent","Récents")).setOnMenuItemClickListener(item -> date.performClick());
+            menu.show();
+        });
+        tools.addView(sort,-2,-2);
         EditText search = new EditText(a);
         search.setHint(t("Find profile","Rechercher"));
         search.setSingleLine();
@@ -132,11 +158,10 @@ public final class DactylShell {
             }
         });
         ((TextView)find("button_confirm")).setText(t("New profile","Nouveau profil"));
-        Icon menu = new Icon(5,ink);
-        tools.addView(menu,dp(48),dp(48));
-        menu.setContentDescription(t("Settings","Paramètres"));
-        menu.setVisibility(View.VISIBLE);
-        menu.setOnClickListener(v -> a.startActivity(new Intent(a,SettingsActivity.class)));
+        View settings = find("imageView_action_bar_menu");
+        settings.setContentDescription(t("Settings","Paramètres"));
+        settings.setVisibility(View.VISIBLE);
+        settings.setOnClickListener(v -> DactylSettings.open(a));
     }
 
     TextView text(String s,int size,int color) {
@@ -236,8 +261,8 @@ public final class DactylShell {
         if (panel != null) {
             main.removeView(panel);
             panel = null;
-            body.setVisibility(View.VISIBLE);
-            bar.setVisibility(View.VISIBLE);
+            if (body != null) body.setVisibility(View.VISIBLE);
+            if (bar != null) bar.setVisibility(View.VISIBLE);
         }
         nav.removeAllViews();
         nav.setVisibility(screen == null ? View.GONE : View.VISIBLE);
@@ -261,11 +286,13 @@ public final class DactylShell {
                     find("button_task_browser").performClick();
                 } else select(index);
             });
-            nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
+            nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
         }
         if (target == 0 || (target == 1 && gallery)) return;
-        body.setVisibility(View.GONE);
-        bar.setVisibility(View.GONE);
+        body = find("frameLayout_body");
+        bar = find("view_actionBar");
+        if (body != null) body.setVisibility(View.GONE);
+        if (bar != null) bar.setVisibility(View.GONE);
         ScrollView scroll = new ScrollView(a);
         panel = scroll;
         LinearLayout content = column();

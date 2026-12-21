@@ -582,7 +582,7 @@ public final class DactylMatcher {
         saveHistory(activity, summary, outcome, message, current.started);
         View nav = activity.getWindow().getDecorView().findViewWithTag("dactyl.destinations");
         if (nav != null && nav.isShown()) {
-            DactylShell shell = (DactylShell)nav.getTag(android.R.id.content);
+            DactylShell shell = (DactylShell)nav.getTag(DactylShell.id(activity,"linearLayout_main"));
             if (shell.tab == 2) shell.select(2);
         }
         Log.i(TAG, "attempt=" + current.id + " finger=" + current.finger + " outcome=" + outcome

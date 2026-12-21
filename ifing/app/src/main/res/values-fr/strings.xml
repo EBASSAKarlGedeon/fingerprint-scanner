@@ -189,7 +189,7 @@ Vérifiez le guide de capture et réessayez."</string>
     <string name="fingertip_positioning">Touchez l’icône d’empreinte.</string>
     <string name="how_to_use">Mode d’emploi</string>
     <string name="id_length_min">Veuillez saisir au moins 3 caractères.</string>
-    <string name="image_browser_info">Vous pouvez scanner de nouvelles empreintes (palmaires) et afficher ou modifier des images.</string>
+    <string name="image_browser_info">Choisissez un doigt ou une paume</string>
     <string name="important_information">Informations importantes</string>
     <string name="list_button">Liste</string>
     <string name="locked">Verrouillé</string>

@@ -253,7 +253,7 @@ Please check the capture guide and try again."</string>
     <string name="id_length_min">Please enter at least 3 digits.</string>
     <string name="dactyl_ruler">Dactyl Ruler</string>
     <string name="dactyl_tm">Dactyl</string>
-    <string name="image_browser_info">You can scan new fingerprints(palmprints) and view or edit images.</string>
+    <string name="image_browser_info">Select a finger or palm</string>
     <string name="important_information">Important Information</string>
     <string name="ipalm_tm"> iPALM<small><small><sup><small>®</small></sup></small></small>"
 
