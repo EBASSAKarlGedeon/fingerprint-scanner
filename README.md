@@ -19,7 +19,7 @@ merged back into a single installable APK.
 
 ## Status
 
-**Dactyl 1.2.0-alpha.3** (version code 10) is the current development build.
+**Dactyl 1.2.0-beta.1** (version code 11) is the current development build. The latest tagged build is **1.2.0-alpha.3**.
 The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
 
 ### New in 1.2.0-alpha.3

@@ -3,7 +3,7 @@
 A source-level reconstruction of the shipped Android app iFING+ Scanner 1.2.1
 (versionCode 50, `com.winningi.www.aerox_scanner`, distributed as
 `iFING+Scanner_1.2.1_APKPure.xapk`), subsequently rebranded end-to-end (Tiers 1-3)
-as **Dactyl**: package `com.dactyl.scanner`, versionName `1.2.0-alpha.3` / versionCode `10`,
+as **Dactyl**: package `com.dactyl.scanner`, versionName `1.2.0-beta.1` / versionCode `11`,
 vendor ads, brand artwork and outbound links removed, four palettes
 (Azure / Ridge / Graphite / Amethyst) each in light and dark, a Settings screen
 (appearance, default JPG/WSQ format for new tags, French/English language - following

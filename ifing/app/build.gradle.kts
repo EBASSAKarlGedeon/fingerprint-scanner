@@ -104,8 +104,8 @@ android {
         applicationId = "com.dactyl.scanner"
         minSdk = 23
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.2.0-alpha.3"
+        versionCode = 11
+        versionName = "1.2.0-beta.1"
         resValue("string", "dactyl_menu_version", "ver $versionName")
         setProperty("archivesBaseName", "Dactyl")
         ndk { abiFilters += listOf("arm64-v8a") }
