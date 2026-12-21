@@ -97,7 +97,7 @@ Voulez-vous enregistrer ?"</string>
     <string name="dactyl_left_thumb_finger">Pouce gauche</string>
     <string name="dactyl_little_finger">Auriculaire</string>
     <string name="dactyl_message_2_debug_2">"Ne faites pas trembler la caméra"</string>
-    <string name="dactyl_message_2_debug_2_finger">Placez votre doigt sur les guides</string>
+    <string name="dactyl_message_2_debug_2_finger">Tournez la pulpe du doigt vers la caméra et alignez-la sur le guide. Gardez le doigt immobile.</string>
     <string name="dactyl_message_2_debug_2_palm">Placez votre paume sur les guides</string>
     <string name="dactyl_message_2_debug_3">Placez votre paume à l’horizontale</string>
     <string name="dactyl_message_2_debug_4_finger">Contrôle qualité…</string>
@@ -129,14 +129,14 @@ Voulez-vous enregistrer ?"</string>
 Voulez-vous les supprimer par sécurité ?"</string>
     <string name="dactyl_thumb_finger">Pouce</string>
     <string name="dactyl_to_exit">Voulez-vous quitter ?</string>
-    <string name="dactyl_toast_message_10">Trop loin.</string>
+    <string name="dactyl_toast_message_10">Rapprochez-vous légèrement de la caméra.</string>
     <string name="dactyl_toast_message_11">"Réglez l’écran sur « Rotation auto »."</string>
-    <string name="dactyl_toast_message_12">Aucun doigt détecté.</string>
+    <string name="dactyl_toast_message_12">Gardez le bout du doigt dans le guide.</string>
     <string name="dactyl_toast_message_15">Évitez les reflets du contre-jour.</string>
     <string name="dactyl_toast_message_16">4 doigts joints, attendez un instant</string>
     <string name="dactyl_toast_message_19">Alignez votre paume à l’horizontale</string>
-    <string name="dactyl_toast_message_2">Qualité d’image insuffisante.</string>
-    <string name="dactyl_toast_message_20">Regardez le centre d’une empreinte</string>
+    <string name="dactyl_toast_message_2">Restez immobile et réessayez sous un éclairage uniforme.</string>
+    <string name="dactyl_toast_message_20">Centrez la pulpe du doigt dans le guide.</string>
     <string name="dactyl_toast_message_21">Détection de votre visage…</string>
     <string name="dactyl_toast_message_23">Utilisez un fond simple et sombre</string>
     <string name="dactyl_toast_message_3_finger">Prenez le même doigt en photo.</string>
@@ -147,7 +147,7 @@ Reprenez une photo."</string>
 Vérifiez le guide de capture et réessayez."</string>
     <string name="dactyl_toast_message_7">Pas d’accès à la caméra.</string>
     <string name="dactyl_toast_message_8">Cet appareil n’est pas pris en charge.</string>
-    <string name="dactyl_toast_message_9">Trop près.</string>
+    <string name="dactyl_toast_message_9">Éloignez-vous légèrement de la caméra.</string>
     <string name="dactyl_toast_message_enroll_step1">Bien !</string>
     <string name="dactyl_toast_message_enroll_step2">Bien, encore une fois !</string>
     <string name="dactyl_toast_message_enroll_step3">Encore une fois !</string>

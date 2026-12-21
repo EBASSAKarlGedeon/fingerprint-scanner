@@ -34,3 +34,9 @@ The camera timestamps show when the camera first resumed and when the app receiv
 Open **Matcher → Recent results** to review the last 25 attempts, including canceled and failed attempts. History stores result text and scores locally in app-private preferences. Fingerprint images and templates are excluded, and results from earlier builds are unavailable in this list.
 
 When reporting a problem, include the attempt ID, the finger presented, whether the reference was recently enrolled, and the visible result. The Android log tag DactylMatcher shows events for the same attempt ID without logging the profile name or biometric contents.
+
+## Camera guidance trial
+
+In one four-scan trial, an experienced operator reached the camera result in about 7–9 seconds per attempt. A new operator took about 64 seconds. The timings include placement and capture processing, so they cannot isolate the time spent focusing.
+
+The camera already requests autofocus. The first usability change gives explicit instructions to face the fingertip pad toward the camera, center it, hold still, and move closer or farther when prompted. It also suggests even lighting after an image-quality warning. Autofocus behavior and the match threshold of 40 are unchanged. Compare camera times and note which prompts are visible on repeated attempts before considering a manual refocus control.

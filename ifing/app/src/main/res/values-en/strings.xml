@@ -97,7 +97,7 @@ Do you want to save?"</string>
     <string name="dactyl_left_thumb_finger">Left Thumb Finger</string>
     <string name="dactyl_little_finger">Little Finger</string>
     <string name="dactyl_message_2_debug_2">"Don't shake the camera"</string>
-    <string name="dactyl_message_2_debug_2_finger">Set your finger to guidelines</string>
+    <string name="dactyl_message_2_debug_2_finger">Face the fingertip pad toward the camera, align it with the guide, and hold still.</string>
     <string name="dactyl_message_2_debug_2_palm">Set your palm to guidelines</string>
     <string name="dactyl_message_2_debug_3">Set your palm horizontally</string>
     <string name="dactyl_message_2_debug_4_finger">Quality Check…</string>
@@ -128,14 +128,14 @@ Do you want to save?"</string>
 Do you want to delete the data for safety?"</string>
     <string name="dactyl_thumb_finger">Thumb Finger</string>
     <string name="dactyl_to_exit">Do you want to exit?</string>
-    <string name="dactyl_toast_message_10">Too far.</string>
+    <string name="dactyl_toast_message_10">Move slightly closer to the camera.</string>
     <string name="dactyl_toast_message_11">"Set the device screen to 'Auto Rotate'."</string>
-    <string name="dactyl_toast_message_12">No fingers detected.</string>
+    <string name="dactyl_toast_message_12">Keep your fingertip inside the guide.</string>
     <string name="dactyl_toast_message_15">Avoid backlight reflection.</string>
     <string name="dactyl_toast_message_16">4-fingers together and wait a moment</string>
     <string name="dactyl_toast_message_19">Align your palm horizontally</string>
-    <string name="dactyl_toast_message_2">Image quality is poor.</string>
-    <string name="dactyl_toast_message_20">Look at the center of a fingerprint</string>
+    <string name="dactyl_toast_message_2">Hold still and try again in even light.</string>
+    <string name="dactyl_toast_message_20">Center the pad of your finger in the guide.</string>
     <string name="dactyl_toast_message_21">Detecting your face…</string>
     <string name="dactyl_toast_message_23">Use a simple, dark background</string>
     <string name="dactyl_toast_message_3_finger">Take pictures of the same finger.</string>
@@ -146,7 +146,7 @@ Take a picture once again."</string>
 Please check the capture guide and try again."</string>
     <string name="dactyl_toast_message_7">Do not have access to the camera.</string>
     <string name="dactyl_toast_message_8">This device is not supported.</string>
-    <string name="dactyl_toast_message_9">Too close.</string>
+    <string name="dactyl_toast_message_9">Move slightly farther from the camera.</string>
     <string name="dactyl_toast_message_enroll_step1">Good!</string>
     <string name="dactyl_toast_message_enroll_step2">Good, once more!</string>
     <string name="dactyl_toast_message_enroll_step3">Once more!</string>
