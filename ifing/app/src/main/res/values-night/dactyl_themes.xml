@@ -4,8 +4,8 @@
     <!-- Dactyl dark palettes. Same style names as values/, selected by the wrapped uiMode. -->
 
     <style name="DactylThemeAzure" parent="@style/Theme.MaterialComponents.NoActionBar">
-        <item name="android:windowBackground">#0B1220</item>
-        <item name="android:colorBackground">#0B1220</item>
+        <item name="android:windowBackground">#0C111B</item>
+        <item name="android:colorBackground">#0C111B</item>
         <item name="android:colorPrimary">#8AB4FF</item>
         <item name="android:colorPrimaryDark">#3F6BC4</item>
         <item name="android:colorAccent">#8AB4FF</item>
@@ -14,13 +14,13 @@
         <item name="colorSecondary">#6FA5FF</item>
         <item name="colorOnPrimary">#06101F</item>
         <item name="colorOnSecondary">#06101F</item>
-        <item name="colorSurface">#141D2E</item>
-        <item name="colorOnSurface">#E7EEF9</item>
-        <item name="colorOnBackground">#E7EEF9</item>
-        <item name="android:textColorPrimary">#E7EEF9</item>
-        <item name="android:textColorSecondary">#A8B8CE</item>
-        <item name="android:statusBarColor">#0B1220</item>
-        <item name="android:navigationBarColor">#0B1220</item>
+        <item name="colorSurface">#151D2B</item>
+        <item name="colorOnSurface">#F1F5FC</item>
+        <item name="colorOnBackground">#F1F5FC</item>
+        <item name="android:textColorPrimary">#F1F5FC</item>
+        <item name="android:textColorSecondary">#AAB8CE</item>
+        <item name="android:statusBarColor">#0C111B</item>
+        <item name="android:navigationBarColor">#0C111B</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:forceDarkAllowed">false</item>
@@ -136,11 +136,11 @@
         <item name="android:colorAccent">#8AB4FF</item>
         <item name="colorAccent">#8AB4FF</item>
         <item name="colorPrimary">#8AB4FF</item>
-        <item name="colorSurface">#141D2E</item>
-        <item name="colorOnSurface">#E7EEF9</item>
-        <item name="android:colorBackground">#141D2E</item>
-        <item name="android:textColorPrimary">#E7EEF9</item>
-        <item name="android:textColorSecondary">#A8B8CE</item>
+        <item name="colorSurface">#151D2B</item>
+        <item name="colorOnSurface">#F1F5FC</item>
+        <item name="android:colorBackground">#151D2B</item>
+        <item name="android:textColorPrimary">#F1F5FC</item>
+        <item name="android:textColorSecondary">#AAB8CE</item>
         <item name="dactylBorder">#27354A</item>
         <item name="dactylTopBackground">@drawable/top_page_azure_dark</item>
         <item name="dactylLogoWordmark">@drawable/logo_dactyl_light</item>

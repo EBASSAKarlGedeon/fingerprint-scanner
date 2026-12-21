@@ -1,0 +1,242 @@
+package com.dactyl.scanner;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.util.TypedValue;
+import android.view.*;
+import android.widget.*;
+
+/** Activity-scoped navigation around the reconstructed screen host. Never reparent camera views. */
+public final class DactylShell {
+    private static final String TAG = "dactyl.destinations";
+    final Activity a;
+    final LinearLayout main, nav;
+    final View body, bar;
+    final int accent, ink, muted;
+    View screen, panel;
+    boolean gallery, opened;
+    int tab;
+
+    static void attach(Activity a) {
+        LinearLayout main = a.findViewById(id(a,"linearLayout_main"));
+        if (main == null || main.findViewWithTag(TAG) != null) return;
+        DactylShell shell = new DactylShell(a, main);
+        main.getViewTreeObserver().addOnGlobalLayoutListener(shell::sync);
+        main.post(shell::sync);
+    }
+
+    public static boolean back(Activity a) {
+        View nav = a.getWindow().getDecorView().findViewWithTag(TAG);
+        if (nav == null || !nav.isShown()) return false;
+        DactylShell shell = (DactylShell) nav.getTag(android.R.id.content);
+        if (shell.panel != null) {
+            shell.select(shell.gallery ? 1 : 0);
+            return true;
+        }
+        return false;
+    }
+
+    DactylShell(Activity activity, LinearLayout root) {
+        a = activity;
+        main = root;
+        body = find("frameLayout_body");
+        bar = find("view_actionBar");
+        accent = color(android.R.attr.colorAccent);
+        ink = color(android.R.attr.textColorPrimary);
+        muted = color(android.R.attr.textColorSecondary);
+        nav = new LinearLayout(a);
+        nav.setBackgroundColor(DactylUi.surfaceColor(a));
+        nav.setTag(TAG);
+        nav.setTag(android.R.id.content,this);
+        nav.setVisibility(View.GONE);
+        main.addView(nav,-1,-2);
+    }
+
+    static int id(Activity a,String name) {
+        return a.getResources().getIdentifier(name,"id",a.getPackageName());
+    }
+    View find(String name) { return main.findViewById(id(a,name)); }
+    String t(String en,String fr) { return ThemeManager.isFrench(a) ? fr : en; }
+    int dp(int value) { return Math.round(value*a.getResources().getDisplayMetrics().density); }
+    int color(int attr) {
+        TypedValue v = new TypedValue();
+        a.getTheme().resolveAttribute(attr,v,true);
+        return v.resourceId == 0 ? v.data : a.getColorStateList(v.resourceId).getDefaultColor();
+    }
+
+    void sync() {
+        if (!main.isShown()) return;
+        View home = find("button_topMenu_task_browser");
+        if (!opened && home != null && home.isShown() && home.hasOnClickListeners()) {
+            opened = true;
+            home.post(() -> { if (home.isShown()) home.performClick(); });
+        }
+        View next = find("listView_tag");
+        if (next == null) next = find("toggle_jpg");
+        if (next == screen) return;
+        screen = next;
+        gallery = next != null && next == find("toggle_jpg");
+        select(gallery ? 1 : 0);
+    }
+
+    TextView text(String s,int size,int color) {
+        TextView v = new TextView(a);
+        v.setText(s);
+        v.setTextSize(size);
+        v.setTextColor(color);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        return v;
+    }
+
+    void touch(View v, Runnable action) {
+        v.setMinimumHeight(dp(48));
+        v.setFocusable(true);
+        TypedValue attr = new TypedValue();
+        a.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,attr,true);
+        v.setBackgroundResource(attr.resourceId);
+        v.setOnClickListener(b -> action.run());
+    }
+
+    LinearLayout column() {
+        LinearLayout content = new LinearLayout(a);
+        content.setOrientation(LinearLayout.VERTICAL);
+        return content;
+    }
+
+    void row(LinearLayout parent,int symbol,String title,String detail,Runnable action) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0,dp(16),0,dp(16));
+        row.addView(new Icon(symbol,accent),dp(32),dp(32));
+        LinearLayout copy = column();
+        copy.setPadding(dp(12),0,dp(8),0);
+        copy.addView(text(title,18,ink));
+        copy.addView(text(detail,14,muted));
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        row.addView(text("›",26,muted));
+        touch(row,action);
+        parent.addView(row,-1,-2);
+    }
+
+    void select(int target) {
+        if (panel != null) {
+            main.removeView(panel);
+            panel = null;
+            body.setVisibility(View.VISIBLE);
+            bar.setVisibility(View.VISIBLE);
+        }
+        nav.removeAllViews();
+        nav.setVisibility(screen == null ? View.GONE : View.VISIBLE);
+        if (screen == null) return;
+        tab = target;
+        String[] labels = {t("Profiles","Profils"),"Capture","Matcher"};
+        for (int i=0;i<(Build.VERSION.SDK_INT >= 24 ? 3 : 2);i++) {
+            final int index = i;
+            LinearLayout item = column();
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(0,dp(8),0,dp(8));
+            int tint = target == i ? accent : muted;
+            item.addView(new Icon(i,tint),dp(26),dp(26));
+            item.addView(text(labels[i],13,tint),-2,-2);
+            item.setSelected(target == i);
+            touch(item,() -> {
+                if (DactylSequence.isRunning()) return;
+                if (gallery && index == 0) {
+                    select(1);
+                    find("button_task_browser").performClick();
+                } else select(index);
+            });
+            nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
+        }
+        if (target == 0 || (target == 1 && gallery)) return;
+        body.setVisibility(View.GONE);
+        bar.setVisibility(View.GONE);
+        ScrollView scroll = new ScrollView(a);
+        panel = scroll;
+        LinearLayout content = column();
+        content.setPadding(dp(16),dp(16),dp(16),dp(24));
+        scroll.addView(content);
+        LinearLayout heading = new LinearLayout(a);
+        TextView title = text(labels[target],28,ink);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.addView(title,new LinearLayout.LayoutParams(0,-1,1));
+        Icon settings = new Icon(5,ink);
+        settings.setContentDescription(t("Settings","Paramètres"));
+        touch(settings,() -> a.startActivity(new Intent(a,SettingsActivity.class)));
+        heading.addView(settings,dp(48),dp(48));
+        content.addView(heading);
+        if (target == 1) {
+            row(content,1,t("New profile","Nouveau profil"),t("Start enrollment","Commencer la saisie"),() -> {
+                select(0);
+                find("button_confirm").performClick();
+            });
+            row(content,0,t("Continue enrollment","Reprendre la saisie"),
+                    t("Choose an existing profile","Choisir un profil existant"),() -> select(0));
+        } else {
+            row(content,2,t("Verify a fingerprint","Vérifier une empreinte"),
+                    t("Compare with a profile","Comparer avec un profil"),() -> {
+                        if (gallery) DactylMatcher.chooseFinger(a);
+                        else select(0);
+                    });
+            row(content,4,t("Recent results","Résultats récents"),"Matcher",() -> DactylMatcher.showHistory(a));
+        }
+        main.addView(scroll,main.indexOfChild(nav),new LinearLayout.LayoutParams(-1,0,1));
+    }
+
+    final class Icon extends View {
+        final int kind;
+        final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Icon(int kind,int color) {
+            super(a);
+            this.kind = kind;
+            pen.setColor(color);
+            pen.setStrokeWidth(1.8f);
+            pen.setStyle(Paint.Style.STROKE);
+            pen.setStrokeCap(Paint.Cap.ROUND);
+        }
+        @Override protected void onDraw(Canvas c) {
+            c.translate(getWidth()/2f,getHeight()/2f);
+            float scale = Math.min(dp(26),getWidth())/24f;
+            c.scale(scale,scale);
+            switch (kind) {
+                case 0:
+                    c.drawCircle(0,-4,4,pen);
+                    c.drawArc(-8,3,8,15,180,180,false,pen);
+                    break;
+                case 1:
+                    for (int i=0;i<4;i++) {
+                        c.drawLine(-9,-9,-4,-9,pen);
+                        c.drawLine(-9,-9,-9,-4,pen);
+                        c.rotate(90);
+                    }
+                    c.drawLine(-6,0,6,0,pen);
+                    break;
+                case 2:
+                    for (int radius=3;radius<=9;radius+=3)
+                        c.drawArc(-radius,-radius,radius,radius,148,223,false,pen);
+                    c.drawLine(0,6,3,9,pen);
+                    c.drawLine(3,9,9,3,pen);
+                    break;
+                case 3:
+                    c.drawCircle(-2,-2,7,pen);
+                    c.drawLine(3,3,9,9,pen);
+                    break;
+                case 4:
+                    c.drawCircle(0,0,9,pen);
+                    c.drawLine(0,-5,0,0,pen);
+                    c.drawLine(0,0,4,2,pen);
+                    break;
+                default:
+                    c.drawCircle(0,0,3,pen);
+                    c.drawCircle(0,0,7,pen);
+                    for (int i=0;i<8;i++) {
+                        c.drawLine(0,-7,0,-10,pen);
+                        c.rotate(45);
+                    }
+            }
+        }
+    }
+}

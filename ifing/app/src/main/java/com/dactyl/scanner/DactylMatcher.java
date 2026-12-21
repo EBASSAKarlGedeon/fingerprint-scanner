@@ -133,6 +133,7 @@ public final class DactylMatcher {
     private DactylMatcher() {}
 
     public static void attach(Activity activity) {
+        DactylShell.attach(activity);
         if (Build.VERSION.SDK_INT < 24) return;
         if (!observingCamera) {
             observingCamera = true;
@@ -239,7 +240,7 @@ public final class DactylMatcher {
         ((ViewGroup) formats.getParent()).addView(button);
     }
 
-    private static void chooseFinger(Activity activity) {
+    static void chooseFinger(Activity activity) {
         if (attempt != null || DactylSequence.isRunning() || DactylSequence.cameraLaunchBlocked()) {
             say(activity, "Finish the current capture before opening Matcher.");
             return;
@@ -542,7 +543,7 @@ public final class DactylMatcher {
                 .edit().putString(HISTORY, entries.toString()).apply();
     }
 
-    private static void showHistory(Activity activity) {
+    static void showHistory(Activity activity) {
         JSONArray entries = history(activity);
         if (entries.length() == 0) {
             say(activity, "No recent Matcher results.");

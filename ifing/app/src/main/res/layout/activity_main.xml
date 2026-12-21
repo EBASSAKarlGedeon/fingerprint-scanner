@@ -9,6 +9,6 @@
     </LinearLayout>
     <LinearLayout android:orientation="vertical" android:id="@id/linearLayout_main" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent">
         <include android:id="@id/view_actionBar" android:layout_width="match_parent" android:layout_height="wrap_content" layout="@layout/layout_action_bar" />
-        <FrameLayout android:id="@id/frameLayout_body" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <FrameLayout android:id="@id/frameLayout_body" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
     </LinearLayout>
 </RelativeLayout>
