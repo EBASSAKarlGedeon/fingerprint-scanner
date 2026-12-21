@@ -1,0 +1,22 @@
+# Dactyl Matcher
+
+The first milestone is offline verification of one live finger against the same finger on a selected profile. Identification across local profiles and duplicate detection during enrollment follow once verification works. Live capture is the initial input. Image import is deferred. Existing profiles should be reusable where their saved data supports reliable template extraction.
+
+## SDK investigation
+
+- The current scanner seam already invokes `MatchSTD` with two byte buffers and compares its return value with an SDK configuration threshold in one path. This is a stronger starting point than the native declaration alone. Confirm buffer formats, initialization, error codes, and score semantics before exposing a decision. See [scanner matching calls](ifing/seam-patches/e2/f.smali#L2246) and [threshold handling](ifing/seam-patches/e2/f.smali#L2456).
+- `MTE_Match` takes native handles. Keep those within the existing SDK session and investigate `MatchSTD` first for comparisons against saved profiles.
+- The current AUTO save path passes fresh JPEG bytes to the existing record writer. A successful capture verdict does not establish that a reusable template was persisted alongside the image. Audit manual and AUTO saves separately, including profiles configured for JPG and WSQ. See [AUTO save path](ifing/app/src/main/java/com/dactyl/scanner/DactylSequence.java#L2002).
+
+## First prototype
+
+1. Trace the SDK path that produces each comparison buffer. Determine whether a stored capture can feed that path in airplane mode. If an existing profile cannot supply a usable reference, prompt for a fresh enrollment of that finger and preserve the existing image.
+2. Add a development-only flow to select a profile and finger, capture a probe, and compare it in memory. Keep the probe separate from enrollment so verification cannot overwrite a print. Report match, no match, please rescan, or matcher unavailable as separate outcomes.
+3. Verify on the phone with consenting test participants. Compare repeated captures of the same finger, other fingers, and the same finger position from different people. Include legacy profiles, poor captures, cancellation, and airplane mode. Record aggregate results without saving biometric samples to the repository or logging their contents.
+4. Add the production UI and app-private encrypted template storage once the input contract and offline behavior are confirmed. Version stored templates by engine and format, and tie them to profile deletion.
+
+## Later milestones
+
+- Identification compares the live finger against the corresponding enrolled fingers. Measure latency with representative galleries before introducing a profile limit. Support a no-match result and surface ambiguity when candidates are close.
+- Duplicate detection reuses the gallery search before enrollment is committed. Present candidates for review and keep existing profiles intact.
+- Establish the operating threshold with genuine and impostor comparisons on representative contactless captures. Measure false accepts and false rejects before making accuracy claims.
