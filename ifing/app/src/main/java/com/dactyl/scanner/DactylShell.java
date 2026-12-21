@@ -80,6 +80,7 @@ public final class DactylShell {
         screen = next;
         gallery = next != null && next == find("toggle_jpg");
         select(gallery ? 1 : 0);
+        if (gallery && find("layout_of_10finger_button") != null) setupGallery();
         if (gallery && verifyNext) {
             verifyNext = false;
             next.post(() -> { if (gallery && screen != null) DactylMatcher.chooseFinger(a,false); });
@@ -175,6 +176,60 @@ public final class DactylShell {
         row.addView(text("›",26,muted));
         touch(row,action);
         parent.addView(row,-1,-2);
+    }
+
+    private void setupGallery() {
+        LinearLayout tabs = main.findViewWithTag("gallery-tabs");
+        LinearLayout actions = main.findViewWithTag("gallery-actions");
+        if (tabs == null || actions == null || tabs.getChildCount() > 0) return;
+        LinearLayout tiles = (LinearLayout)find("linearLayout_contentView");
+        View fingers = tiles.getChildAt(0);
+        View palms = tiles.getChildAt(1);
+        String user = DactylMatcher.profile(a);
+        int count = 0;
+        for (int slot=1;slot<=10;slot++) {
+            boolean saved = DactylMatcher.saved(a,user,slot);
+            if (saved) count++;
+            String key = (slot<=5 ? "right_" : "left_")
+                    + new String[]{"thumb","index","middle","ring","little"}[(slot-1)%5];
+            View tile = find("button_"+key+"_finger");
+            if (tile != null) tile.setContentDescription(DactylMatcher.fingerName(a,slot)
+                    +(saved ? t(" · Saved"," · Enregistré") : t(" · Empty"," · Vide")));
+        }
+        TextView prints = text(t("Fingers","Doigts")+"   "+count+"/10",16,accent);
+        TextView hands = text(t("Palms","Paumes"),16,muted);
+        for (TextView v : new TextView[]{prints,hands}) {
+            v.setGravity(Gravity.CENTER);
+            tabs.addView(v,new LinearLayout.LayoutParams(0,-2,1));
+            touch(v,() -> {
+                if (DactylSequence.isRunning() && v == hands) return;
+                fingers.setVisibility(v == prints ? View.VISIBLE : View.GONE);
+                palms.setVisibility(v == hands ? View.VISIBLE : View.GONE);
+                prints.setSelected(v == prints);
+                hands.setSelected(v == hands);
+                prints.setTextColor(v == prints ? accent : muted);
+                hands.setTextColor(v == hands ? accent : muted);
+                ((ScrollView)find("scrollView_imageBrowser")).scrollTo(0,0);
+            });
+        }
+        prints.performClick();
+        DactylAutoButton.attach(a);
+        if (Build.VERSION.SDK_INT >= 24) {
+            TextView verify = text(t("Verify","Vérifier"),16,accent);
+            verify.setGravity(Gravity.CENTER);
+            touch(verify,() -> DactylMatcher.chooseFinger(a,false));
+            actions.addView(verify,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        TextView more = text("⋮",24,ink);
+        more.setGravity(Gravity.CENTER);
+        more.setContentDescription(t("More actions","Autres actions"));
+        touch(more,() -> {
+            PopupMenu menu = new PopupMenu(a,more);
+            menu.getMenu().add(t("Export","Exporter")).setOnMenuItemClickListener(item ->
+                    find("button_confirm").performClick());
+            menu.show();
+        });
+        actions.addView(more,dp(48),dp(48));
     }
 
     void select(int target) {

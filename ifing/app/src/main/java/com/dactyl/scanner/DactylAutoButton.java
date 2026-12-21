@@ -89,19 +89,21 @@ final class DactylAutoButton {
             return false;
         }
         final TextView view = new TextView(activity);
-        view.setTextSize(13f);
+        view.setTextSize(16f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         view.setGravity(Gravity.CENTER);
-        view.setPadding(dp(activity, 14), dp(activity, 6), dp(activity, 14), dp(activity, 6));
-        view.setElevation(dp(activity, 4));
+        view.setPadding(dp(activity, 14), dp(activity, 14), dp(activity, 14), dp(activity, 14));
+        view.setElevation(0);
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                0, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.weight = 1.5f;
         params.gravity = Gravity.CENTER_VERTICAL;
         params.setMargins(dp(activity, 12), 0, dp(activity, 12), 0);
         row.addView(view, group != null ? row.indexOfChild(group) : row.getChildCount(), params);
         button = view;
         installTouch(activity, view);
+        view.setOnClickListener(v -> DactylSequence.onAutoPressed(activity));
         style(activity);
         return true;
     }
