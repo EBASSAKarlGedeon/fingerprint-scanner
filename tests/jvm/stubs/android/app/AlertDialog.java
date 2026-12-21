@@ -9,6 +9,9 @@ public class AlertDialog implements DialogInterface {
     /** The most recently created dialog, attached by {@link Builder#create()}. */
     public static AlertDialog lastShown;
 
+    public DialogInterface.OnClickListener choiceListener;
+    public int checked;
+    public CharSequence[] items;
     public String title;
     public String message;
     public String positiveText;
@@ -92,6 +95,26 @@ public class AlertDialog implements DialogInterface {
             dialog.negativeText = text == null ? null : text.toString();
             dialog.negativeListener = listener;
             return this;
+        }
+
+        public Builder setSingleChoiceItems(CharSequence[] labels, int checked, DialogInterface.OnClickListener listener) {
+            dialog.items = labels;
+            dialog.checked = checked;
+            dialog.choiceListener = listener;
+            return this;
+        }
+
+        public Builder setPositiveButton(int id, DialogInterface.OnClickListener listener) {
+            return setPositiveButton(Integer.toString(id), listener);
+        }
+
+        public Builder setNegativeButton(int id, DialogInterface.OnClickListener listener) {
+            return setNegativeButton(Integer.toString(id), listener);
+        }
+
+        public AlertDialog show() {
+            create().show();
+            return dialog;
         }
 
         public AlertDialog create() {

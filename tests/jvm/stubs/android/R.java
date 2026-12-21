@@ -5,6 +5,11 @@ package android;
  * capture code looks up by name are, and those stay the platform's values.
  */
 public final class R {
+    public static final class string {
+        public static final int ok = 17039370;
+        public static final int cancel = 17039360;
+    }
+
 
     public static final class attr {
         public static final int colorBackground = 0x01010057;

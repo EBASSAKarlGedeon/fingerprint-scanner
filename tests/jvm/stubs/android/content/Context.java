@@ -8,6 +8,8 @@ import android.content.res.Resources;
  * in-memory store the harness installs, so any screen can read and write settings.
  */
 public class Context {
+    public String getString(int id) { return Integer.toString(id); }
+
 
     public static final int MODE_PRIVATE = 0;
 

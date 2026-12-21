@@ -205,6 +205,9 @@ public class View {
         background = new android.graphics.drawable.GradientDrawable(color);
     }
 
+    public void setFocusable(boolean focusable) {}
+    public void setMinimumHeight(int height) {}
+
     public void setOnClickListener(OnClickListener listener) {
         clickListener = listener;
         clickable = listener != null;
