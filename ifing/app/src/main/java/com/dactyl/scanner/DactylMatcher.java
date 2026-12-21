@@ -4,12 +4,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.RadioGroup;
 
@@ -50,6 +52,7 @@ public final class DactylMatcher {
     private static WeakReference<View> watched = new WeakReference<>(null);
     private static volatile Attempt attempt;
     private static boolean observingCamera;
+    private static TrackingDraw trackingDraw;
 
     private static final class Reference {
         final byte[] image;
@@ -77,6 +80,10 @@ public final class DactylMatcher {
         long opened;
         long closed;
         long captureDuration = -1;
+        long cameraResumedElapsed = -1;
+        long overlayElapsed = -1;
+        long shutterElapsed = -1;
+        boolean trackingObserved;
         volatile boolean launched;
         volatile byte[] probe;
         volatile String probeStatus = "No verified capture received";
@@ -90,6 +97,37 @@ public final class DactylMatcher {
         }
     }
 
+    private static final class TrackingDraw implements ViewTreeObserver.OnDrawListener {
+        final Activity camera;
+        final Attempt current;
+        final ViewTreeObserver observer;
+        final int overlayId;
+        final Rect visibleBounds = new Rect();
+        View overlay;
+
+        TrackingDraw(Activity camera, Attempt current, int overlayId) {
+            this.camera = camera;
+            this.current = current;
+            this.overlayId = overlayId;
+            observer = camera.getWindow().getDecorView().getViewTreeObserver();
+        }
+
+        @Override public void onDraw() {
+            if (attempt != current || current.overlayElapsed >= 0 || current.shutterElapsed >= 0) return;
+            if (overlay == null || !overlay.isAttachedToWindow()) overlay = camera.findViewById(overlayId);
+            if (overlay == null) return;
+            current.trackingObserved = true;
+            for (View view = overlay; view != null; ) {
+                if (view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0) return;
+                view = view.getParent() instanceof View ? (View) view.getParent() : null;
+            }
+            if (overlay.getWindowVisibility() != View.VISIBLE || !overlay.getGlobalVisibleRect(visibleBounds)) return;
+            current.overlayElapsed = SystemClock.elapsedRealtime();
+            event(current, "tracking_overlay_drawn since_resume_ms="
+                    + (current.overlayElapsed - current.cameraResumedElapsed));
+        }
+    }
+
     private DactylMatcher() {}
 
     public static void attach(Activity activity) {
@@ -99,18 +137,27 @@ public final class DactylMatcher {
             activity.getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityResumed(Activity camera) {
                     Attempt current = attempt;
-                    if (current != null && current.opened == 0 && isCameraFor(camera, current)) {
+                    if (current == null || !isCameraFor(camera, current)) return;
+                    if (current.opened == 0) {
                         current.opened = System.currentTimeMillis();
-                        current.captureDuration = SystemClock.elapsedRealtime();
+                        current.cameraResumedElapsed = SystemClock.elapsedRealtime();
                         event(current, "camera_opened");
+                    }
+                    if (trackingDraw == null && current.overlayElapsed < 0 && current.shutterElapsed < 0) {
+                        int id = camera.getResources().getIdentifier("imageView_single_finger_circle",
+                                "id", camera.getPackageName());
+                        if (id == 0) return;
+                        trackingDraw = new TrackingDraw(camera, current, id);
+                        trackingDraw.observer.addOnDrawListener(trackingDraw);
                     }
                 }
                 @Override public void onActivityCreated(Activity activity, Bundle state) {}
                 @Override public void onActivityStarted(Activity activity) {}
-                @Override public void onActivityPaused(Activity activity) {}
+                @Override public void onActivityPaused(Activity activity) { stopTrackingDraw(activity); }
                 @Override public void onActivityStopped(Activity activity) {}
                 @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
                 @Override public void onActivityDestroyed(Activity activity) {
+                    stopTrackingDraw(activity);
                     Attempt current = attempt;
                     if (current != null && current.owner == activity && current.progress != null) {
                         current.progress.dismiss();
@@ -123,6 +170,22 @@ public final class DactylMatcher {
         watched = new WeakReference<>(content);
         content.getViewTreeObserver().addOnGlobalLayoutListener(() -> addButton(activity, content));
         addButton(activity, content);
+    }
+
+    private static void stopTrackingDraw(Activity camera) {
+        TrackingDraw listener = trackingDraw;
+        if (listener == null || listener.camera != camera) return;
+        trackingDraw = null;
+        if (listener.observer.isAlive()) listener.observer.removeOnDrawListener(listener);
+    }
+
+    /** Called on the UI thread immediately before the SDK clears the tracking overlay. */
+    public static void onShutter(Activity camera) {
+        Attempt current = attempt;
+        if (current == null || current.shutterElapsed >= 0 || !isCameraFor(camera, current)) return;
+        current.shutterElapsed = SystemClock.elapsedRealtime();
+        stopTrackingDraw(camera);
+        event(current, "shutter tracking_overlay=" + trackingStatus(current));
     }
 
     private static void addButton(Activity activity, View content) {
@@ -259,8 +322,8 @@ public final class DactylMatcher {
         Attempt current = attempt;
         if (current == null || current.closed != 0) return true;
         current.closed = System.currentTimeMillis();
-        if (current.captureDuration >= 0) {
-            current.captureDuration = SystemClock.elapsedRealtime() - current.captureDuration;
+        if (current.cameraResumedElapsed >= 0) {
+            current.captureDuration = SystemClock.elapsedRealtime() - current.cameraResumedElapsed;
         }
         event(current, "camera_result_received");
         if (current.owner != activity || result != Activity.RESULT_OK) {
@@ -366,7 +429,25 @@ public final class DactylMatcher {
     }
 
     private static void event(Attempt current, String name) {
-        Log.i(TAG, "attempt=" + current.id + " finger=" + current.finger + " event=" + name);
+        Log.i(TAG, "attempt=" + current.id + " finger=" + current.finger
+                + " mode=" + (current.gallery == null ? "1:1" : "1:N") + " event=" + name);
+    }
+
+    private static String trackingStatus(Attempt current) {
+        if (current.shutterElapsed < 0) return "shutter_not_observed";
+        if (current.overlayElapsed >= 0) return "drawn";
+        return current.trackingObserved ? "not_drawn" : "view_not_observed";
+    }
+
+    private static String trackingDetail(Attempt current) {
+        String detail = current.overlayElapsed < 0 ? "Tracking overlay not seen"
+                : "Tracking overlay first drawn " + (current.overlayElapsed - current.cameraResumedElapsed)
+                        + " ms after camera opened";
+        if (current.shutterElapsed < 0) return detail + " · shutter not observed";
+        if (current.overlayElapsed >= 0) {
+            return detail + " · " + (current.shutterElapsed - current.overlayElapsed) + " ms before shutter";
+        }
+        return current.trackingObserved ? detail + " before shutter" : "Tracking overlay view unavailable";
     }
 
     private static void finish(Attempt current, String outcome, Double score, String detail) {
@@ -386,6 +467,7 @@ public final class DactylMatcher {
                 + "\n\nCamera opened: " + time(current.opened)
                 + "\nCamera returned: " + time(current.closed)
                 + (current.captureDuration < 0 ? "" : "\nCamera time: " + current.captureDuration + " ms")
+                + (current.opened == 0 ? "" : "\n" + trackingDetail(current))
                 + (search ? "" : "\nReference: " + (current.reference == null ? "Unavailable"
                         : (current.reference.backup ? "Backup" : "Saved print") + " · " + time(current.reference.updated))
                         + "\n" + detail)

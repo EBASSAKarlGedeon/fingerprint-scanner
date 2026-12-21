@@ -59,6 +59,8 @@
     .line 8
     move-result-object v0
 
+    invoke-static {v0}, Lcom/dactyl/scanner/DactylMatcher;->onShutter(Landroid/app/Activity;)V
+
     .line 9
     invoke-virtual {v0}, Lcom/winningi/aerox/aeroxsdk/view/AeroxFingerCameraActivity;->M1()V
 

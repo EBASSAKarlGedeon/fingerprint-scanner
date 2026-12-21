@@ -46,6 +46,11 @@ Each result shows the saved profile, selected finger, outcome, score, trial thre
 
 The camera timestamps show when the camera first resumed and when the app received its result. The result also shows the reference file's modification time, whether it was the primary copy or backup, and any failure stage.
 
+Both Matcher modes record the first camera draw in which the moving tracking
+overlay is visible. Results report its timing relative to the first shutter,
+or indicate when the overlay or shutter was not observed. These diagnostics
+measure what the camera UI draws and leave the SDK capture decision unchanged.
+
 Open **Matcher → Recent results** to review the last 25 attempts, including canceled and failed attempts. History stores result text and scores locally in app-private preferences. Fingerprint images and templates are excluded, and results from earlier builds are unavailable in this list.
 
 When reporting a problem, include the attempt ID, the finger presented, whether the reference was recently enrolled, and the visible result. The Android log tag DactylMatcher shows events for the same attempt ID without logging the profile name or biometric contents.
