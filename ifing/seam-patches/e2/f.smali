@@ -1520,6 +1520,7 @@
 
     # Dactyl fast-lane: remember the finger the SDK verified this session.
     invoke-static {v1, v6}, Lcom/dactyl/scanner/DactylSequence;->onCaptureVerified(Ljava/lang/Object;Le2/m;)V
+    invoke-static {v1, v6}, Lcom/dactyl/scanner/DactylMatcher;->onVerified(Ljava/lang/Object;Le2/m;)V
 
     .line 610
     aget-object v3, v3, v5

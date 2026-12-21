@@ -2589,6 +2589,9 @@
     return-void
 
     :capture_available
+    invoke-static {p0, p1}, Lcom/dactyl/scanner/DactylMatcher;->isPreparing(Landroid/app/Activity;I)Z
+    move-result v0
+    if-nez v0, :matcher_preserve_flags
 
     .line 1
     iget-object v0, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->q0:Li2/b;
@@ -2603,6 +2606,10 @@
 
     .line 6
     invoke-virtual {v0, v1, v2}, Li2/b;->s(II)V
+
+    :matcher_preserve_flags
+    add-int/lit8 v1, p1, -0x1
+    const/4 v2, 0x0
 
     .line 7
     .line 8
@@ -2823,7 +2830,7 @@
 
     .line 110
     .line 111
-    invoke-static {p0, p1, v3}, Lcom/dactyl/scanner/DactylSequence;->startCapture(Landroid/app/Activity;Landroid/content/Intent;I)V
+    invoke-static {p0, p1, v3}, Lcom/dactyl/scanner/DactylMatcher;->startCapture(Landroid/app/Activity;Landroid/content/Intent;I)V
 
     .line 112
     .line 113
@@ -21876,6 +21883,11 @@
 
     .line 1
     invoke-super {p0, p1, p2, p3}, Landroidx/fragment/app/j;->onActivityResult(IILandroid/content/Intent;)V
+    invoke-static {p0, p1, p2}, Lcom/dactyl/scanner/DactylMatcher;->onResult(Landroid/app/Activity;II)Z
+    move-result v0
+    if-eqz v0, :not_matcher_result
+    return-void
+    :not_matcher_result
     # Dactyl: report the capture result to the sequencer (request, result, finger slot).
     iget v0, p0, Lcom/winningi/www/aerox_scanner/MainActivity_Scanner;->d0:I
 
@@ -22624,6 +22636,7 @@
     invoke-super {p0}, Landroidx/fragment/app/j;->onResume()V
     # Dactyl: refresh the capture-sequence chip, and resume a pending relaunch.
     invoke-static {p0}, Lcom/dactyl/scanner/DactylSequence;->onResumed(Landroid/app/Activity;)V
+    invoke-static {p0}, Lcom/dactyl/scanner/DactylMatcher;->attach(Landroid/app/Activity;)V
 
     .line 2
     .line 3

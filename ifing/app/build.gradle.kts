@@ -5,7 +5,7 @@ plugins {
 }
 // Reconstructed 1:1 build description of the original scanner app 1.2.1 (versionCode 50).
 //
-// There are deliberately NO library dependencies. The shipped dex contains the complete
+// The shipped dex contains the complete original
 // application code *plus* every library class it was linked against (AndroidX, Material,
 // Play services ads, Play Billing, Chromium support boundary, ...). Because the original
 // build ran full-mode R8 over the merged program, a large part of those library classes was
@@ -15,8 +15,7 @@ plugins {
 // App code calls the renamed copies, so the only class path that resolves is the decompiled
 // tree itself: pulling in androidx.* or play-services-ads as AARs would supply the original
 // names and would duplicate classes at dex time without ever providing the renamed ones.
-// The decompiled tree is therefore the dependency list. Only the Android platform
-// (android.jar, compileSdk 36) is linked from outside.
+// Keep those reconstructed dependencies. The Matcher adds its own isolated Java library.
 
 // javac identifies a compilation unit by its file path, and Windows compares paths without
 // regard to case. The dex really does contain pairs such as l2/h and L2/h, so compiling the
@@ -75,13 +74,14 @@ fun enableCaseSensitive(dir: File) {
     }
 }
 
+val matcherLibraries by configurations.creating
 val treeClasses = layout.buildDirectory.dir("tree-classes")
 val compileTree = tasks.register<JavaCompile>("compileTree") {
     dependsOn(stageJavaSources)
     source(stageJavaSources.map { layout.buildDirectory.dir("staged-java") })
     include("**/*.java")
     destinationDirectory.set(treeClasses)
-    classpath = files(android.bootClasspath) + files("../seam/dex2jar-stubs.jar")
+    classpath = files(android.bootClasspath) + files("../seam/dex2jar-stubs.jar") + matcherLibraries
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-nowarn", "-proc:none"))
     sourceCompatibility = "17"
@@ -153,6 +153,8 @@ android {
 }
 
 dependencies {
+    matcherLibraries("com.machinezoo.sourceafis:sourceafis:3.14.2")
+    implementation("com.machinezoo.sourceafis:sourceafis:3.14.2")
     // Compile-only view of every class that ships as original smali in ../seam.
     // javac needs the signatures to type-check the tree; the classes themselves are
     // never dexed from this jar. tools/splice_seam.py merges the assembled seam dex

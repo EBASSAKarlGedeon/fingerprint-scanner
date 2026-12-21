@@ -20,3 +20,7 @@ The first milestone is offline verification of one live finger against the same 
 - Identification compares the live finger against the corresponding enrolled fingers. Measure latency with representative galleries before introducing a profile limit. Support a no-match result and surface ambiguity when candidates are close.
 - Duplicate detection reuses the gallery search before enrollment is committed. Present candidates for review and keep existing profiles intact.
 - Establish the operating threshold with genuine and impostor comparisons on representative contactless captures. Measure false accepts and false rejects before making accuracy claims.
+
+## Prototype implementation
+
+Open a saved profile, tap **Matcher**, select an enrolled finger, and scan that same finger. The prototype reads the encrypted image through the existing profile store and compares it to the verified live capture in memory with SourceAFIS 3.14.2 on Android 7.0 or later. The capture result is handled separately from enrollment. Test with airplane mode enabled and repeat with a different finger as a control. The library's default image resolution and trial score threshold are provisional for Dactyl contactless imagery.
