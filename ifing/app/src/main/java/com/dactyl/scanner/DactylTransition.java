@@ -150,12 +150,12 @@ final class DactylTransition {
 
     private FrameLayout attach(Activity activity, boolean animate) {
         boolean french = ThemeManager.isFrench(activity);
-        int accent = skipped ? 0xffabcbff : 0xff63e3b7;
+        int accent = skipped ? 0xff8ab4ff : 0xff65d6a6;
         FrameLayout root = new FrameLayout(activity);
         root.setTag(TAG);
         root.setClickable(true);
         root.setElevation(dp(activity, 32));
-        root.setBackgroundColor(0xff0b1422);
+        root.setBackgroundColor(0xff0c111b);
 
         LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -181,10 +181,10 @@ final class DactylTransition {
                 : (french ? "Empreinte enregistrée" : "Print saved");
         line(column, result, 16, accent, 14);
         line(column, (french ? "À SUIVRE" : "NEXT") + "   ·   " + (slot + 1) + " / 10",
-                12, 0xffa5b7cf, 38);
-        line(column, name, 27, 0xfff8fafc, 6);
-        line(column, french ? "Retirez le doigt et préparez le suivant"
-                : "Lift your finger and get ready for the next one", 14, 0xffbdcce0, 12);
+                14, 0xffaab8ce, 28);
+        line(column, name, 27, 0xfff1f5fc, 6);
+        line(column, french ? "Retirez le doigt"
+                : "Lift your finger", 14, 0xffaab8ce, 12);
 
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         decor.addView(root, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));

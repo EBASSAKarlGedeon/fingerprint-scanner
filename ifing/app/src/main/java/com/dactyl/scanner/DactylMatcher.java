@@ -142,6 +142,11 @@ public final class DactylMatcher {
                     Attempt current = attempt;
                     if (current == null || !isCameraFor(camera, current)) return;
                     current.tracking.setResumed(true);
+                    TextView target = camera.findViewById(DactylShell.id(camera,"textView_action_bar_2"));
+                    if (target != null) {
+                        String mode = current.gallery == null ? t(camera,"Verify","Vérifier") : t(camera,"Search","Recherche");
+                        target.setText(mode+" · "+fingerName(camera,current.finger));
+                    }
                     if (current.opened == 0) {
                         current.opened = System.currentTimeMillis();
                         current.cameraResumedElapsed = SystemClock.elapsedRealtime();

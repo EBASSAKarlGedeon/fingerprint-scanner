@@ -1381,12 +1381,12 @@ public final class DactylSequence {
 
     /** The pill styling shared by the camera overlays. */
     private static void stylePill(Activity activity, TextView view) {
-        view.setTextSize(14f);
+        view.setTextSize(16f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         view.setGravity(Gravity.CENTER);
-        view.setPadding(DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 8),
-                DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 8));
-        view.setElevation(DactylAutoButton.dp(activity, 4));
+        view.setPadding(DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 14),
+                DactylAutoButton.dp(activity, 18), DactylAutoButton.dp(activity, 14));
+        view.setElevation(0);
         int text = DactylUi.primaryTextColor(activity);
         view.setTextColor(text);
         GradientDrawable background = new GradientDrawable();
@@ -1595,9 +1595,9 @@ public final class DactylSequence {
             case "Quality Check…":
                 return "Contrôle qualité…";
             case "Too far.":
-                return "Trop loin.";
+                return "Rapprochez le doigt.";
             case "Too close.":
-                return "Trop près.";
+                return "Éloignez le doigt.";
             default:
                 return null;
         }
