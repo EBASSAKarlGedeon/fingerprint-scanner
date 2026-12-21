@@ -33,6 +33,7 @@ public class DactylApp extends Application {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            DactylTrackingGate.forCamera(activity).setResumed(true);
             clearSecure(activity);
             // While an AUTO run waits on the finger camera, that screen carries a SKIP control.
             DactylSequence.onCameraResumed(activity);
@@ -71,6 +72,7 @@ public class DactylApp extends Application {
 
         @Override
         public void onActivityPaused(Activity activity) {
+            DactylTrackingGate.forCamera(activity).setResumed(false);
             // The camera screen left the foreground: its touch-lock watch is done.
             DactylSequence.onCameraPaused(activity);
         }

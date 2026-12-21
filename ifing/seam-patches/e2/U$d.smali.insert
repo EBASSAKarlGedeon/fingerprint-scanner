@@ -1,0 +1,10 @@
+    :goto_15
+    iget-object v4, v0, Le2/U$d;->k:Le2/U;
+@@
+
+    invoke-static {v4}, Le2/U;->q0(Le2/U;)Lcom/winningi/aerox/aeroxsdk/view/AeroxPalmCameraActivity;
+    move-result-object v4
+    invoke-static {v4}, Lcom/dactyl/scanner/DactylMatcher;->hasTrackingForCapture(Landroid/app/Activity;)Z
+    move-result v4
+    if-eqz v4, :goto_14
+    iget-object v4, v0, Le2/U$d;->k:Le2/U;

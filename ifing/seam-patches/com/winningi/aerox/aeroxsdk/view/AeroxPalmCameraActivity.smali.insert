@@ -1,0 +1,5 @@
+.method public R1(F)V
+    .locals 0
+@@
+
+    invoke-static {p0, p1}, Lcom/dactyl/scanner/DactylMatcher;->onPalmTracking(Landroid/app/Activity;F)V

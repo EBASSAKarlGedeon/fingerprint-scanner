@@ -197,16 +197,26 @@ public final class DactylMatcher {
 
     /** Called by the SDK before it posts the associated overlay update. */
     public static void onSdkTracking(Activity camera, float size, int quality) {
+        DactylTrackingGate.forCamera(camera).update(quality, size, SystemClock.elapsedRealtime());
         Attempt current = attempt;
         if (current != null && isCameraFor(camera, current)) {
             current.tracking.update(quality, size, SystemClock.elapsedRealtime());
         }
     }
 
+    public static void onPalmTracking(Activity camera, float size) {
+        DactylTrackingGate.forCamera(camera).update(0, size, SystemClock.elapsedRealtime());
+    }
+
     /** Leave preview processing active when the SDK has no current tracking signal. */
     public static boolean hasTrackingForCapture(Activity camera) {
         Attempt current = attempt;
-        if (current == null || !isCameraFor(camera, current)) return true;
+        if (current == null || !isCameraFor(camera, current)) {
+            boolean tracking = DactylTrackingGate.forCamera(camera).isTracking(SystemClock.elapsedRealtime());
+            Log.i(TAG, "mode=enrollment event=" + (tracking
+                    ? "capture_allowed_tracking_active" : "capture_waiting_for_tracking"));
+            return tracking;
+        }
         boolean tracking = current.tracking.isTracking(SystemClock.elapsedRealtime());
         if (tracking || !current.waitingForTracking) {
             event(current, tracking ? "capture_allowed_tracking_active" : "capture_waiting_for_tracking");

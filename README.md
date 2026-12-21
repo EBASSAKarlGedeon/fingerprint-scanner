@@ -24,7 +24,8 @@ The [Android build configuration](ifing/app/build.gradle.kts) supplies the versi
 
 ### New in 1.2.0-beta.2
 
-Both Matcher modes require recent SDK finger tracking before capture. Recent
+Finger and palm capture require recent SDK tracking before capture, including
+manual enrollment, AUTO, and both Matcher modes. Recent
 results include overlay draw timing relative to the shutter. The trial threshold
 remains 40. All 93 JVM scenarios pass. Live testing confirmed that profile search
 waited for tracking before capture.
