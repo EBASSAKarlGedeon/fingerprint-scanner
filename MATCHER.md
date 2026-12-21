@@ -17,7 +17,6 @@ The first milestone is offline verification of one live finger against the same 
 
 ## Later milestones
 
-- Identification compares the live finger against the corresponding enrolled fingers. Measure latency with representative galleries before introducing a profile limit. Support a no-match result and surface ambiguity when candidates are close.
 - Duplicate detection reuses the gallery search before enrollment is committed. Present candidates for review and keep existing profiles intact.
 - Establish the operating threshold with genuine and impostor comparisons on representative contactless captures. Measure false accepts and false rejects before making accuracy claims.
 
@@ -26,6 +25,22 @@ The first milestone is offline verification of one live finger against the same 
 Open a saved profile, tap **Matcher**, select an enrolled finger, and scan that same finger. The prototype reads the encrypted image through the existing profile store and compares it to the verified live capture in memory with SourceAFIS 3.14.2 on Android 7.0 or later. The capture result is handled separately from enrollment. The library's default image resolution and trial score threshold are provisional for Dactyl contactless imagery.
 
 ## Result history and diagnostics
+
+### Searching profiles (1:N)
+
+From any profile grid, tap **Matcher → Search profiles** and choose the finger
+you will present. Dactyl captures once and compares the selected finger across
+local profiles. Primary and backup prints use the same reader as 1:1
+verification. Profiles without a usable saved print for that finger are skipped.
+
+The result shows the number of profiles compared, the best score when available,
+and up to five candidates at or above 40 in descending score order. When more
+than one profile reaches 40, the result reports multiple possible matches.
+An empty or unreadable reference set receives its own outcome. Search results
+appear in **Recent results** alongside 1:1 attempts. Captures and templates
+are processed in memory. The search does not enroll or overwrite fingerprints.
+
+### Reading results
 
 Each result shows the saved profile, selected finger, outcome, score, trial threshold, and attempt ID. The selected finger is the reference and camera guide. For a wrong-finger control, record separately which finger the tester actually presented.
 

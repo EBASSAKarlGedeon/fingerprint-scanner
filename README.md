@@ -22,6 +22,14 @@ merged back into a single installable APK.
 **Dactyl 1.2.0-beta.1** (version code 11) is the current development build. The latest tagged build is **1.2.0-alpha.3**.
 The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
 
+### New in 1.2.0-beta.1
+
+Open any profile and choose **Matcher → Search profiles**, then select the
+finger you will scan. Dactyl compares one live scan with the corresponding
+finger across saved profiles offline and ranks candidates at the trial
+threshold of 40. Select a finger directly in the first Matcher dialog to
+verify it against the open profile. See the [Matcher guide](MATCHER.md).
+
 ### New in 1.2.0-alpha.3
 
 Open a saved profile, tap **Matcher**, and select an enrolled finger to
@@ -101,7 +109,7 @@ saved in one camera visit. The operator confirmed that the middle print
 aligned with the index. A single uninterrupted ten-finger run remains
 untested.
 
-All 88 JVM tests passed. Run `python tests/jvm/run.py` from the repository
+All 91 JVM tests passed. Run `python tests/jvm/run.py` from the repository
 root to repeat them. The tests simulate the Android camera and SDK.
 Live tracking and image quality require a physical device. The test APK
 uses a local debug signing key.

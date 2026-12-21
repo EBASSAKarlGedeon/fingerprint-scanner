@@ -24,6 +24,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
@@ -32,7 +34,7 @@ import e2.m;
 import org.json.JSONArray;
 import org.json.JSONException;
 
-/** Experimental read-only verification against the active profile. */
+/** Read-only verification and gallery search from one live capture. */
 public final class DactylMatcher {
     private static final int REQUEST = 0x4d42;
     private static final int SIZE = 600;
@@ -49,16 +51,29 @@ public final class DactylMatcher {
     private static volatile Attempt attempt;
     private static boolean observingCamera;
 
+    private static final class Reference {
+        final byte[] image;
+        final long updated;
+        final boolean backup;
+
+        Reference(byte[] image, long updated, boolean backup) {
+            this.image = image;
+            this.updated = updated;
+            this.backup = backup;
+        }
+    }
+
     private static final class Attempt {
         final Activity owner;
         final int finger;
         final String profile;
-        final byte[] reference;
+        final Reference reference;
+        final List<String> gallery;
         final String id = UUID.randomUUID().toString().substring(0, 8);
         final long started = System.currentTimeMillis();
         final long startedElapsed = SystemClock.elapsedRealtime();
-        final long referenceUpdated;
-        final boolean backup;
+        AlertDialog progress;
+        volatile boolean canceled;
         long opened;
         long closed;
         long captureDuration = -1;
@@ -66,13 +81,12 @@ public final class DactylMatcher {
         volatile byte[] probe;
         volatile String probeStatus = "No verified capture received";
 
-        Attempt(Activity owner, int finger, String profile, byte[] reference, long referenceUpdated, boolean backup) {
+        Attempt(Activity owner, int finger, String profile, Reference reference, List<String> gallery) {
             this.owner = owner;
             this.finger = finger;
             this.profile = profile;
             this.reference = reference;
-            this.referenceUpdated = referenceUpdated;
-            this.backup = backup;
+            this.gallery = gallery;
         }
     }
 
@@ -96,7 +110,12 @@ public final class DactylMatcher {
                 @Override public void onActivityPaused(Activity activity) {}
                 @Override public void onActivityStopped(Activity activity) {}
                 @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
-                @Override public void onActivityDestroyed(Activity activity) {}
+                @Override public void onActivityDestroyed(Activity activity) {
+                    Attempt current = attempt;
+                    if (current != null && current.owner == activity && current.progress != null) {
+                        current.progress.dismiss();
+                    }
+                }
             });
         }
         View content = activity.findViewById(android.R.id.content);
@@ -126,55 +145,67 @@ public final class DactylMatcher {
             return;
         }
         new AlertDialog.Builder(activity).setTitle("Verify a finger in this profile")
-                .setItems(FINGERS, (dialog, position) -> prepare(activity, position + 1))
+                .setItems(FINGERS, (dialog, position) -> prepare(activity, position + 1, false))
+                .setPositiveButton("Search profiles", (dialog, which) -> chooseSearchFinger(activity))
                 .setNeutralButton("Recent results", (dialog, which) -> showHistory(activity))
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    private static void prepare(Activity activity, int finger) {
+    private static void chooseSearchFinger(Activity activity) {
+        new AlertDialog.Builder(activity).setTitle("Search profiles · choose a finger")
+                .setItems(FINGERS, (dialog, position) -> prepare(activity, position + 1, true))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private static Reference loadReference(Activity activity, Object store, File directory, String profile,
+                                           int finger) throws ReflectiveOperationException {
+        for (String method : new String[]{"N2", "M2"}) {
+            String filename = (String) invoke(activity, method,
+                    new Class<?>[]{String.class, int.class, boolean.class}, profile, finger, true);
+            File file = new File(directory, filename);
+            if (!file.isFile()) continue;
+            Object value = invoke(store, "e", new Class<?>[]{String.class, boolean.class, boolean.class},
+                    filename, true, true);
+            if (value instanceof byte[] && ((byte[]) value).length > 0) {
+                return new Reference((byte[]) value, file.lastModified(), "M2".equals(method));
+            }
+        }
+        return null;
+    }
+
+    private static void prepare(Activity activity, int finger, boolean search) {
         if (attempt != null || DactylSequence.isRunning() || DactylSequence.cameraLaunchBlocked()) return;
-        String profile = null;
+        String profile = search ? "All saved profiles" : null;
         try {
-            profile = (String) field(activity, "m0");
+            if (!search) profile = (String) field(activity, "m0");
             if (profile == null || profile.isEmpty()) return;
             Object store = field(activity, "O");
-            String directory = (String) field(store, "e");
-            byte[] reference = null;
-            long referenceUpdated = 0;
-            boolean backup = false;
-            for (String method : new String[]{"N2", "M2"}) {
-                String filename = (String) invoke(activity, method,
-                        new Class<?>[]{String.class, int.class, boolean.class}, profile, finger, true);
-                if (directory == null) break;
-                File file = new File(directory, filename);
-                if (!file.isFile()) continue;
-                Object value = invoke(store, "e", new Class<?>[]{String.class, boolean.class, boolean.class},
-                        filename, true, true);
-                if (value instanceof byte[] && ((byte[]) value).length > 0) {
-                    reference = (byte[]) value;
-                    referenceUpdated = file.lastModified();
-                    backup = "M2".equals(method);
-                    break;
-                }
-            }
-            if (reference == null) {
-                finish(new Attempt(activity, finger, profile, null, 0, false),
-                        "Reference unavailable", null, "No readable saved print");
+            File directory = new File((String) field(store, "e"));
+            List<String> gallery = search ? DactylGallerySearch.profiles(directory) : null;
+            Reference reference = search ? null : loadReference(activity, store, directory, profile, finger);
+            Attempt current = new Attempt(activity, finger, profile, reference, gallery);
+            if (search && gallery.isEmpty()) {
+                finish(current, "No saved profiles", null, "No profiles available to search");
                 return;
             }
-            attempt = new Attempt(activity, finger, profile, reference, referenceUpdated, backup);
-            event(attempt, "reference_loaded");
+            if (!search && reference == null) {
+                finish(current, "Reference unavailable", null, "No readable saved print");
+                return;
+            }
+            attempt = current;
+            event(current, search ? "gallery_listed" : "reference_loaded");
             invoke(activity, "C2", new Class<?>[]{int.class}, finger);
-            if (attempt != null && !attempt.launched) {
-                Attempt failed = attempt;
+            if (attempt == current && !current.launched) {
                 attempt = null;
-                finish(failed, "Camera unavailable", null, "Camera launch was not dispatched");
+                finish(current, "Camera unavailable", null, "Camera launch was not dispatched");
             }
         } catch (Exception e) {
             Attempt failed = attempt;
             attempt = null;
-            if (failed == null) failed = new Attempt(activity, finger, profile, null, 0, false);
-            finish(failed, "Could not start verification", null, e.getClass().getSimpleName());
+            if (failed == null) failed = new Attempt(activity, finger, profile, null,
+                    search ? java.util.Collections.emptyList() : null);
+            finish(failed, search ? "Could not start search" : "Could not start verification",
+                    null, e.getClass().getSimpleName());
         }
     }
 
@@ -226,22 +257,32 @@ public final class DactylMatcher {
     public static boolean onResult(Activity activity, int request, int result) {
         if (request != REQUEST) return false;
         Attempt current = attempt;
-        attempt = null;
-        if (current == null) return true;
+        if (current == null || current.closed != 0) return true;
         current.closed = System.currentTimeMillis();
         if (current.captureDuration >= 0) {
             current.captureDuration = SystemClock.elapsedRealtime() - current.captureDuration;
         }
         event(current, "camera_result_received");
         if (current.owner != activity || result != Activity.RESULT_OK) {
+            attempt = null;
             finish(current, "Capture canceled", null, "Android result " + result);
             return true;
         }
         if (current.probe == null) {
+            attempt = null;
             finish(current, "No usable live print", null, current.probeStatus);
             return true;
         }
-        WORKER.execute(() -> compare(current));
+        if (current.gallery != null) {
+            current.progress = new AlertDialog.Builder(activity).setTitle("Searching profiles")
+                    .setMessage("Comparing the live scan with saved " + FINGERS[current.finger - 1]
+                            .toLowerCase(Locale.ROOT) + " prints…")
+                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> current.canceled = true)
+                    .setOnCancelListener(dialog -> current.canceled = true).show();
+            WORKER.execute(() -> search(current));
+        } else {
+            WORKER.execute(() -> compare(current));
+        }
         return true;
     }
 
@@ -251,7 +292,7 @@ public final class DactylMatcher {
         String detail;
         Double score = null;
         try {
-            FingerprintTemplate reference = new FingerprintTemplate(new FingerprintImage(current.reference));
+            FingerprintTemplate reference = new FingerprintTemplate(new FingerprintImage(current.reference.image));
             stage = "Live template";
             FingerprintTemplate probe = new FingerprintTemplate(new FingerprintImage()
                     .grayscale(SIZE, SIZE, current.probe));
@@ -263,10 +304,61 @@ public final class DactylMatcher {
             outcome = "Could not compare prints";
             detail = stage + " failed (" + e.getClass().getSimpleName() + ")";
         }
-        String result = outcome;
-        String diagnostic = detail;
-        Double finalScore = score;
-        current.owner.runOnUiThread(() -> finish(current, result, finalScore, diagnostic));
+        complete(current, outcome, score, detail, "");
+    }
+
+    private static void search(Attempt current) {
+        DactylGallerySearch results = new DactylGallerySearch(TRIAL_THRESHOLD);
+        try {
+            FingerprintMatcher matcher = new FingerprintMatcher(new FingerprintTemplate(new FingerprintImage()
+                    .grayscale(SIZE, SIZE, current.probe)));
+            Object store = field(current.owner, "O");
+            File directory = new File((String) field(store, "e"));
+            for (String profile : current.gallery) {
+                if (current.canceled) break;
+                if (!new File(directory, profile + ".tag").isFile()) continue;
+                try {
+                    Reference reference = loadReference(current.owner, store, directory, profile, current.finger);
+                    if (reference != null) {
+                        results.record(profile, matcher.match(new FingerprintTemplate(
+                                new FingerprintImage(reference.image))));
+                    }
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // A missing or unreadable print must not prevent other profiles from being compared.
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            complete(current, "Could not search profiles", null, e.getClass().getSimpleName(), "");
+            return;
+        }
+        String outcome = "No match";
+        if (results.compared() == 0) outcome = "No comparable saved prints";
+        else if (results.matches() == 1) outcome = "Possible match";
+        else if (results.matches() > 1) outcome = "Multiple possible matches";
+        String coverage = results.compared() + " of " + current.gallery.size() + " profiles compared";
+        StringBuilder candidates = new StringBuilder();
+        if (results.matches() > 0) {
+            candidates.append("\n\nCandidates at or above ").append((int) TRIAL_THRESHOLD);
+            for (DactylGallerySearch.Candidate candidate : results.candidates()) {
+                candidates.append(String.format(Locale.ROOT, "\n%s · %.2f", candidate.profile, candidate.score));
+            }
+            int hidden = results.matches() - results.candidates().size();
+            if (hidden > 0) candidates.append("\nAdditional candidates at threshold: ").append(hidden);
+        }
+        complete(current, outcome, results.bestScore(), coverage, candidates.toString());
+    }
+
+    private static void complete(Attempt current, String outcome, Double score, String detail, String candidates) {
+        current.owner.runOnUiThread(() -> {
+            if (attempt != current) return;
+            attempt = null;
+            if (current.progress != null) current.progress.dismiss();
+            if (current.canceled) {
+                finish(current, "Search canceled", null, "Profile comparison was interrupted");
+            } else {
+                finish(current, outcome, score, detail, candidates);
+            }
+        });
     }
 
     private static boolean isCameraFor(Activity activity, Attempt current) {
@@ -278,24 +370,31 @@ public final class DactylMatcher {
     }
 
     private static void finish(Attempt current, String outcome, Double score, String detail) {
+        finish(current, outcome, score, detail, "");
+    }
+
+    private static void finish(Attempt current, String outcome, Double score, String detail, String candidates) {
         Activity activity = current.owner;
         String finger = FINGERS[current.finger - 1];
-        String scoreText = score == null ? "" : String.format(java.util.Locale.ROOT,
-                "\nScore %.2f   •   Trial threshold %d", score, (int) TRIAL_THRESHOLD);
+        boolean search = current.gallery != null;
+        String scoreText = score == null ? "" : String.format(Locale.ROOT,
+                "\n%s %.2f   •   Trial threshold %d", search ? "Best score" : "Score", score, (int) TRIAL_THRESHOLD);
         String summary = outcome + " · " + finger + " · " + current.profile
-                + (score == null ? "" : " · " + String.format(java.util.Locale.ROOT, "%.2f", score));
+                + (score == null ? "" : " · " + String.format(Locale.ROOT, "%.2f", score));
         String message = current.profile + "\nSelected finger: " + finger + scoreText
+                + (search ? "\n" + detail + candidates : "")
                 + "\n\nCamera opened: " + time(current.opened)
                 + "\nCamera returned: " + time(current.closed)
                 + (current.captureDuration < 0 ? "" : "\nCamera time: " + current.captureDuration + " ms")
-                + "\nReference: " + (current.reference == null ? "Unavailable"
-                        : (current.backup ? "Backup" : "Saved print") + " · " + time(current.referenceUpdated))
-                + "\n" + detail + "\nAttempt: " + current.id
+                + (search ? "" : "\nReference: " + (current.reference == null ? "Unavailable"
+                        : (current.reference.backup ? "Backup" : "Saved print") + " · " + time(current.reference.updated))
+                        + "\n" + detail)
+                + "\nAttempt: " + current.id
                 + "\nStarted: " + time(current.started)
                 + "\nTotal time: " + (SystemClock.elapsedRealtime() - current.startedElapsed) + " ms";
         saveHistory(activity, summary, outcome, message);
         Log.i(TAG, "attempt=" + current.id + " finger=" + current.finger + " outcome=" + outcome
-                + " score=" + score + " detail=" + detail);
+                + " mode=" + (search ? "1:N" : "1:1") + " score=" + score + " detail=" + detail);
         showResult(activity, outcome, message);
     }
 

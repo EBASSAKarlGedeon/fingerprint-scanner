@@ -27,6 +27,7 @@ BUILD = TESTS / "jvm" / "build"
 APP_SOURCES = [
     "DactylSequence.java",
     "DactylProfileNames.java",
+    "DactylGallerySearch.java",
     "DactylTransition.java",
     "DactylAutoButton.java",
     "DactylUi.java",
