@@ -19,16 +19,14 @@ merged back into a single installable APK.
 
 ## Status
 
-**Dactyl 1.2.0-beta.2** (version code 12) is the current development build. The latest tagged build is **1.2.0-alpha.3**.
+**Dactyl 1.2.0** (version code 13) is the current release.
 The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
 
-### New in 1.2.0-beta.2
+### New in 1.2.0
 
-Finger and palm capture require recent SDK tracking before capture, including
-manual enrollment, AUTO, and both Matcher modes. Recent
-results include overlay draw timing relative to the shutter. The trial threshold
-remains 40. All 93 JVM scenarios pass. Live testing confirmed that profile search
-waited for tracking before capture.
+Finger and palm capture wait for recent SDK tracking, including manual
+enrollment, AUTO, and both Matcher modes. Matcher results include tracking
+overlay timing. The trial threshold remains 40.
 
 ### New in 1.2.0-beta.1
 
@@ -117,7 +115,7 @@ saved in one camera visit. The operator confirmed that the middle print
 aligned with the index. A single uninterrupted ten-finger run remains
 untested.
 
-All 93 JVM tests passed. Run `python tests/jvm/run.py` from the repository
+All 93 JVM tests pass. Run `python tests/jvm/run.py` from the repository
 root to repeat them. The tests simulate the Android camera and SDK.
 Live tracking and image quality require a physical device. The test APK
 uses a local debug signing key.

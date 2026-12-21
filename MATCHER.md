@@ -49,7 +49,8 @@ The camera timestamps show when the camera first resumed and when the app receiv
 Both Matcher modes record the first camera draw in which the moving tracking
 overlay is visible. Results report its timing relative to the first shutter,
 or indicate when the overlay or shutter was not observed. Both Matcher modes
-require a recent SDK tracking update before arming capture. The log records
+require a recent SDK tracking update before arming capture. The app applies
+the same gate to manual finger capture, AUTO, and palm capture. The log records
 when capture waits for tracking and when it is allowed. Overlay draw timing is
 recorded separately so it can be compared with the SDK signal.
 
