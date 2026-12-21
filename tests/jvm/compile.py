@@ -28,6 +28,7 @@ APP_SOURCES = [
     "DactylSequence.java",
     "DactylProfileNames.java",
     "DactylGallerySearch.java",
+    "DactylTrackingGate.java",
     "DactylTransition.java",
     "DactylAutoButton.java",
     "DactylUi.java",

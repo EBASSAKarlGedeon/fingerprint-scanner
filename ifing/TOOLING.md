@@ -218,6 +218,11 @@ java -cp '..\..\local-only\tools\apktool_3.0.3.jar;.' SeamDex '..\..\local-only\
 cd ..\..
 ```
 
+The seam rebuild also supports `.smali.insert` files at original descriptor paths.
+Put a unique multiline anchor first, then a line containing only `@@`, then the
+instructions to insert immediately after the anchor. The rebuild checks the
+anchor and applies the insertion before the rename and access-widening pass.
+
 `SeamDex` uses the smali assembler that ships inside apktool, so no extra dependency is
 needed; `23` is the API level, matching `minSdk 23`.
 

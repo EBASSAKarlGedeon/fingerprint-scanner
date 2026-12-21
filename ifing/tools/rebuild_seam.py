@@ -10,8 +10,8 @@ project can carry the NTFS case-sensitive attribute (the dex has both L2 and l2,
 u1/k), and recreating the directory silently loses it, which then drops classes.
 
 Seam classes that Dactyl actually changes live in ifing/seam-patches, mirroring the seam
-tree. They are applied after the copy, so a patch is always a whole-file replacement of a
-class that still belongs to the seam - the tree still wins anything it compiles.
+tree. Whole-file replacements and anchored .smali.insert additions are applied before
+renaming. The tree still wins anything it compiles.
 
 usage: rebuild_seam.py --smali local-only/smali-cs/full/smali
                        --tree-classes app/build/tree-classes
@@ -24,6 +24,17 @@ import os
 import re
 import shutil
 import sys
+
+
+def insert_smali(source, insertion):
+    """Insert instructions directly after a unique, verbatim multiline anchor."""
+    with open(source, encoding="utf-8") as handle:
+        text = handle.read()
+    with open(insertion, encoding="utf-8") as handle:
+        anchor, separator, addition = handle.read().partition("\n@@\n")
+    if not separator or not anchor or not addition or text.count(anchor + "\n") != 1:
+        raise ValueError(f"Expected one smali insertion anchor in {source} for {insertion}")
+    return text.replace(anchor + "\n", anchor + "\n" + addition, 1)
 
 
 def class_names(root):
@@ -317,17 +328,31 @@ def main():
 
     if args.patches:
         applied = 0
+        sources = {rel: full for _, full, rel in keep}
         for base, _, files in os.walk(args.patches):
             for name in files:
-                if not name.endswith(".smali"):
+                is_insertion = name.endswith(".smali.insert")
+                if not is_insertion and not name.endswith(".smali"):
                     continue
                 src = os.path.join(base, name)
                 rel = os.path.relpath(src, args.patches)
+                if is_insertion:
+                    rel = rel.removesuffix(".insert")
                 dest = os.path.join(args.out, rel)
-                if os.path.normcase(dest) not in wanted:
+                if rel not in sources:
                     print("patch has no seam class: %s" % rel)
                     continue
                 applied += 1
+                if is_insertion:
+                    replacement = os.path.join(args.patches, rel)
+                    original = replacement if os.path.isfile(replacement) else sources[rel]
+                    text = insert_smali(original, src)
+                    if not args.dry_run:
+                        with open(dest, "w", encoding="utf-8", newline="\n") as handle:
+                            handle.write(text)
+                    continue
+                if os.path.isfile(src + ".insert"):
+                    continue
                 if args.dry_run:
                     continue
                 os.makedirs(os.path.dirname(dest), exist_ok=True)

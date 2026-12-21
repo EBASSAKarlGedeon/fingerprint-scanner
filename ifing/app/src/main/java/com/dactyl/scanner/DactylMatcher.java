@@ -75,6 +75,7 @@ public final class DactylMatcher {
         final String id = UUID.randomUUID().toString().substring(0, 8);
         final long started = System.currentTimeMillis();
         final long startedElapsed = SystemClock.elapsedRealtime();
+        final DactylTrackingGate tracking = new DactylTrackingGate();
         AlertDialog progress;
         volatile boolean canceled;
         long opened;
@@ -84,6 +85,7 @@ public final class DactylMatcher {
         long overlayElapsed = -1;
         long shutterElapsed = -1;
         boolean trackingObserved;
+        boolean waitingForTracking;
         volatile boolean launched;
         volatile byte[] probe;
         volatile String probeStatus = "No verified capture received";
@@ -138,6 +140,7 @@ public final class DactylMatcher {
                 @Override public void onActivityResumed(Activity camera) {
                     Attempt current = attempt;
                     if (current == null || !isCameraFor(camera, current)) return;
+                    current.tracking.setResumed(true);
                     if (current.opened == 0) {
                         current.opened = System.currentTimeMillis();
                         current.cameraResumedElapsed = SystemClock.elapsedRealtime();
@@ -153,7 +156,11 @@ public final class DactylMatcher {
                 }
                 @Override public void onActivityCreated(Activity activity, Bundle state) {}
                 @Override public void onActivityStarted(Activity activity) {}
-                @Override public void onActivityPaused(Activity activity) { stopTrackingDraw(activity); }
+                @Override public void onActivityPaused(Activity activity) {
+                    Attempt current = attempt;
+                    if (current != null && isCameraFor(activity, current)) current.tracking.setResumed(false);
+                    stopTrackingDraw(activity);
+                }
                 @Override public void onActivityStopped(Activity activity) {}
                 @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
                 @Override public void onActivityDestroyed(Activity activity) {
@@ -186,6 +193,26 @@ public final class DactylMatcher {
         current.shutterElapsed = SystemClock.elapsedRealtime();
         stopTrackingDraw(camera);
         event(current, "shutter tracking_overlay=" + trackingStatus(current));
+    }
+
+    /** Called by the SDK before it posts the associated overlay update. */
+    public static void onSdkTracking(Activity camera, float size, int quality) {
+        Attempt current = attempt;
+        if (current != null && isCameraFor(camera, current)) {
+            current.tracking.update(quality, size, SystemClock.elapsedRealtime());
+        }
+    }
+
+    /** Leave preview processing active when the SDK has no current tracking signal. */
+    public static boolean hasTrackingForCapture(Activity camera) {
+        Attempt current = attempt;
+        if (current == null || !isCameraFor(camera, current)) return true;
+        boolean tracking = current.tracking.isTracking(SystemClock.elapsedRealtime());
+        if (tracking || !current.waitingForTracking) {
+            event(current, tracking ? "capture_allowed_tracking_active" : "capture_waiting_for_tracking");
+        }
+        current.waitingForTracking = !tracking;
+        return tracking;
     }
 
     private static void addButton(Activity activity, View content) {

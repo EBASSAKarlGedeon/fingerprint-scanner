@@ -1,0 +1,6 @@
+.method public R1(IFFFI)V
+    .locals 8
+@@
+
+    # Record the SDK tracking update before it is ever posted to the UI thread.
+    invoke-static {p0, p4, p5}, Lcom/dactyl/scanner/DactylMatcher;->onSdkTracking(Landroid/app/Activity;FI)V

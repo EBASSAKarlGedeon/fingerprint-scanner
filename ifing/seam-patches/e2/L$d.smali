@@ -6620,6 +6620,14 @@
     :goto_31
     iget-object v6, v0, Le2/L$d;->p:Le2/L;
 
+    # Check tracking before setting the capture latch or replacing the preview callback.
+    invoke-static {v6}, Le2/L;->p0(Le2/L;)Lcom/winningi/aerox/aeroxsdk/view/AeroxFingerCameraActivity;
+    move-result-object v6
+    invoke-static {v6}, Lcom/dactyl/scanner/DactylMatcher;->hasTrackingForCapture(Landroid/app/Activity;)Z
+    move-result v6
+    if-eqz v6, :goto_30
+    iget-object v6, v0, Le2/L$d;->p:Le2/L;
+
     .line 2935
     .line 2936
     iput-boolean v9, v6, Le2/F;->n0:Z

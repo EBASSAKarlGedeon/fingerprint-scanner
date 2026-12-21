@@ -1,0 +1,11 @@
+    :goto_32
+    iget-object v9, v1, Le2/L$c;->r:Le2/L;
+@@
+
+    # A blocked Matcher attempt returns to preview without arming the shutter.
+    invoke-static {v9}, Le2/L;->p0(Le2/L;)Lcom/winningi/aerox/aeroxsdk/view/AeroxFingerCameraActivity;
+    move-result-object v9
+    invoke-static {v9}, Lcom/dactyl/scanner/DactylMatcher;->hasTrackingForCapture(Landroid/app/Activity;)Z
+    move-result v9
+    if-eqz v9, :goto_31
+    iget-object v9, v1, Le2/L$c;->r:Le2/L;

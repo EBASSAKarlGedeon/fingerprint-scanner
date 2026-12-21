@@ -48,8 +48,10 @@ The camera timestamps show when the camera first resumed and when the app receiv
 
 Both Matcher modes record the first camera draw in which the moving tracking
 overlay is visible. Results report its timing relative to the first shutter,
-or indicate when the overlay or shutter was not observed. These diagnostics
-measure what the camera UI draws and leave the SDK capture decision unchanged.
+or indicate when the overlay or shutter was not observed. Both Matcher modes
+require a recent SDK tracking update before arming capture. The log records
+when capture waits for tracking and when it is allowed. Overlay draw timing is
+recorded separately so it can be compared with the SDK signal.
 
 Open **Matcher → Recent results** to review the last 25 attempts, including canceled and failed attempts. History stores result text and scores locally in app-private preferences. Fingerprint images and templates are excluded, and results from earlier builds are unavailable in this list.
 
