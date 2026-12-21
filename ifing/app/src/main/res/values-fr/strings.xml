@@ -97,7 +97,7 @@ Voulez-vous enregistrer ?"</string>
     <string name="dactyl_left_thumb_finger">Pouce gauche</string>
     <string name="dactyl_little_finger">Auriculaire</string>
     <string name="dactyl_message_2_debug_2">"Ne faites pas trembler la caméra"</string>
-    <string name="dactyl_message_2_debug_2_finger">Tournez la pulpe du doigt vers la caméra et alignez-la sur le guide. Gardez le doigt immobile.</string>
+    <string name="dactyl_message_2_debug_2_finger">Centrez la pulpe du doigt. Ne bougez pas.</string>
     <string name="dactyl_message_2_debug_2_palm">Placez votre paume sur les guides</string>
     <string name="dactyl_message_2_debug_3">Placez votre paume à l’horizontale</string>
     <string name="dactyl_message_2_debug_4_finger">Contrôle qualité…</string>

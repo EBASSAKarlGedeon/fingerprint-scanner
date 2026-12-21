@@ -97,7 +97,7 @@ Do you want to save?"</string>
     <string name="dactyl_left_thumb_finger">Left Thumb Finger</string>
     <string name="dactyl_little_finger">Little Finger</string>
     <string name="dactyl_message_2_debug_2">"Don't shake the camera"</string>
-    <string name="dactyl_message_2_debug_2_finger">Face the fingertip pad toward the camera, align it with the guide, and hold still.</string>
+    <string name="dactyl_message_2_debug_2_finger">Center your fingertip pad. Hold still.</string>
     <string name="dactyl_message_2_debug_2_palm">Set your palm to guidelines</string>
     <string name="dactyl_message_2_debug_3">Set your palm horizontally</string>
     <string name="dactyl_message_2_debug_4_finger">Quality Check…</string>
