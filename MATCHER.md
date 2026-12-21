@@ -23,4 +23,14 @@ The first milestone is offline verification of one live finger against the same 
 
 ## Prototype implementation
 
-Open a saved profile, tap **Matcher**, select an enrolled finger, and scan that same finger. The prototype reads the encrypted image through the existing profile store and compares it to the verified live capture in memory with SourceAFIS 3.14.2 on Android 7.0 or later. The capture result is handled separately from enrollment. Test with airplane mode enabled and repeat with a different finger as a control. The library's default image resolution and trial score threshold are provisional for Dactyl contactless imagery.
+Open a saved profile, tap **Matcher**, select an enrolled finger, and scan that same finger. The prototype reads the encrypted image through the existing profile store and compares it to the verified live capture in memory with SourceAFIS 3.14.2 on Android 7.0 or later. The capture result is handled separately from enrollment. The library's default image resolution and trial score threshold are provisional for Dactyl contactless imagery.
+
+## Result history and diagnostics
+
+Each result shows the saved profile, selected finger, outcome, score, trial threshold, and attempt ID. The selected finger is the reference and camera guide. For a wrong-finger control, record separately which finger the tester actually presented.
+
+The camera timestamps show when the camera first resumed and when the app received its result. The result also shows the reference file's modification time, whether it was the primary copy or backup, and any failure stage.
+
+Open **Matcher → Recent results** to review the last 25 attempts, including canceled and failed attempts. History stores result text and scores locally in app-private preferences. Fingerprint images and templates are excluded, and results from earlier builds are unavailable in this list.
+
+When reporting a problem, include the attempt ID, the finger presented, whether the reference was recently enrolled, and the visible result. The Android log tag DactylMatcher shows events for the same attempt ID without logging the profile name or biometric contents.
