@@ -17,7 +17,7 @@ public final class DactylShell {
     final View body, bar;
     final int accent, ink, muted;
     View screen, panel;
-    boolean gallery, opened;
+    boolean gallery, opened, verifyNext;
     int tab;
 
     static void attach(Activity a) {
@@ -80,6 +80,10 @@ public final class DactylShell {
         screen = next;
         gallery = next != null && next == find("toggle_jpg");
         select(gallery ? 1 : 0);
+        if (gallery && verifyNext) {
+            verifyNext = false;
+            next.post(() -> { if (gallery && screen != null) DactylMatcher.chooseFinger(a,false); });
+        } else if (next == null && home != null) verifyNext = false;
         if (next instanceof ListView && next.getTag(android.R.id.content) == null) {
             next.setTag(android.R.id.content,Boolean.TRUE);
             profiles((ListView) next);
@@ -184,6 +188,7 @@ public final class DactylShell {
         nav.setVisibility(screen == null ? View.GONE : View.VISIBLE);
         if (screen == null) return;
         tab = target;
+        if (target != 0) verifyNext = false;
         String[] labels = {t("Profiles","Profils"),"Capture","Matcher"};
         for (int i=0;i<(Build.VERSION.SDK_INT >= 24 ? 3 : 2);i++) {
             final int index = i;
@@ -229,11 +234,19 @@ public final class DactylShell {
                     t("Choose an existing profile","Choisir un profil existant"),() -> select(0));
         } else {
             row(content,2,t("Verify a fingerprint","Vérifier une empreinte"),
-                    t("Compare with a profile","Comparer avec un profil"),() -> {
-                        if (gallery) DactylMatcher.chooseFinger(a);
-                        else select(0);
+                    gallery ? DactylUi.displayTagName(DactylMatcher.profile(a))
+                        : t("Choose a saved profile","Choisir un profil enregistré"),() -> {
+                        if (gallery) DactylMatcher.chooseFinger(a,false);
+                        else {
+                            select(0);
+                            verifyNext = true;
+                            Toast.makeText(a,t("Choose a profile to verify","Choisissez un profil à vérifier"),Toast.LENGTH_LONG).show();
+                        }
                     });
-            row(content,4,t("Recent results","Résultats récents"),"Matcher",() -> DactylMatcher.showHistory(a));
+            row(content,3,t("Search profiles","Rechercher dans les profils"),
+                    t("Compare one finger across all profiles","Comparer un doigt à tous les profils"),
+                    () -> DactylMatcher.chooseFinger(a,true));
+            DactylMatcher.recent(this,content);
         }
         main.addView(scroll,main.indexOfChild(nav),new LinearLayout.LayoutParams(-1,0,1));
     }

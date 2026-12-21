@@ -12,8 +12,8 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.Button;
-import android.widget.RadioGroup;
+import android.widget.*;
+
 
 import com.example.aerox_contactless.AEROX_BSP_FINGER_NDK;
 import com.machinezoo.sourceafis.FingerprintImage;
@@ -21,7 +21,7 @@ import com.machinezoo.sourceafis.FingerprintMatcher;
 import com.machinezoo.sourceafis.FingerprintTemplate;
 
 import java.io.File;
-import java.lang.ref.WeakReference;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.text.DateFormat;
@@ -41,7 +41,7 @@ public final class DactylMatcher {
     private static final int REQUEST = 0x4d42;
     private static final int SIZE = 600;
     private static final double TRIAL_THRESHOLD = 40;
-    private static final String BUTTON = "dactyl_matcher";
+
     private static final String TAG = "DactylMatcher";
     private static final String ATTEMPT_EXTRA = "com.dactyl.scanner.MATCHER_ATTEMPT";
     private static final String HISTORY = "recent_results";
@@ -49,7 +49,7 @@ public final class DactylMatcher {
     private static final String[] FINGERS = {"Right thumb", "Right index", "Right middle", "Right ring", "Right little",
             "Left thumb", "Left index", "Left middle", "Left ring", "Left little"};
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    private static WeakReference<View> watched = new WeakReference<>(null);
+
     private static volatile Attempt attempt;
     private static boolean observingCamera;
     private static TrackingDraw trackingDraw;
@@ -173,11 +173,6 @@ public final class DactylMatcher {
                 }
             });
         }
-        View content = activity.findViewById(android.R.id.content);
-        if (content == null || watched.get() == content) return;
-        watched = new WeakReference<>(content);
-        content.getViewTreeObserver().addOnGlobalLayoutListener(() -> addButton(activity, content));
-        addButton(activity, content);
     }
 
     private static void stopTrackingDraw(Activity camera) {
@@ -226,36 +221,88 @@ public final class DactylMatcher {
         return tracking;
     }
 
-    private static void addButton(Activity activity, View content) {
-        if (content.findViewWithTag(BUTTON) != null) return;
-        int id = activity.getResources().getIdentifier("toggle_jpg", "id", activity.getPackageName());
-        View toggle = content.findViewById(id);
-        if (toggle == null || !(toggle.getParent() instanceof RadioGroup)) return;
-        RadioGroup formats = (RadioGroup) toggle.getParent();
-        if (!(formats.getParent() instanceof ViewGroup)) return;
-        Button button = new Button(activity);
-        button.setTag(BUTTON);
-        button.setText("Matcher");
-        button.setOnClickListener(v -> chooseFinger(activity));
-        ((ViewGroup) formats.getParent()).addView(button);
+    static String t(Activity a,String en,String fr) {
+        return ThemeManager.isFrench(a) ? fr : en;
     }
 
-    static void chooseFinger(Activity activity) {
+    private static final String[] FR = {"Pouce droit","Index droit","Majeur droit","Annulaire droit","Auriculaire droit",
+            "Pouce gauche","Index gauche","Majeur gauche","Annulaire gauche","Auriculaire gauche"};
+
+    static String fingerName(Activity a,int finger) {
+        return (ThemeManager.isFrench(a) ? FR : FINGERS)[finger-1];
+    }
+
+    static String profile(Activity a) {
+        try { return (String)field(a,"m0"); }
+        catch (ReflectiveOperationException e) { return null; }
+    }
+
+    static boolean saved(Activity a,String profile,int finger) {
+        if (profile == null) return false;
+        try {
+            File directory = new File((String)field(field(a,"O"),"e"));
+            for (String method : new String[]{"N2","M2"}) {
+                String name = (String)invoke(a,method,new Class<?>[]{String.class,int.class,boolean.class},
+                        profile,finger,true);
+                if (new File(directory,name).isFile()) return true;
+            }
+        } catch (ReflectiveOperationException e) { Log.w(TAG,"Profile unavailable",e); }
+        return false;
+    }
+
+    static void chooseFinger(Activity a,boolean search) {
         if (attempt != null || DactylSequence.isRunning() || DactylSequence.cameraLaunchBlocked()) {
-            say(activity, "Finish the current capture before opening Matcher.");
+            say(a,t(a,"Finish the current capture first.","Terminez la capture en cours."));
             return;
         }
-        new AlertDialog.Builder(activity).setTitle("Verify a finger in this profile")
-                .setItems(FINGERS, (dialog, position) -> prepare(activity, position + 1, false))
-                .setPositiveButton("Search profiles", (dialog, which) -> chooseSearchFinger(activity))
-                .setNeutralButton("Recent results", (dialog, which) -> showHistory(activity))
-                .setNegativeButton(android.R.string.cancel, null).show();
-    }
-
-    private static void chooseSearchFinger(Activity activity) {
-        new AlertDialog.Builder(activity).setTitle("Search profiles · choose a finger")
-                .setItems(FINGERS, (dialog, position) -> prepare(activity, position + 1, true))
-                .setNegativeButton(android.R.string.cancel, null).show();
+        String selected = search ? null : profile(a);
+        if (!search && selected == null) return;
+        LinearLayout form = new LinearLayout(a);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int margin = Math.round(16*a.getResources().getDisplayMetrics().density);
+        form.setPadding(margin,margin,margin,0);
+        RadioGroup hands = new RadioGroup(a);
+        hands.setOrientation(LinearLayout.HORIZONTAL);
+        RadioGroup fingers = new RadioGroup(a);
+        form.addView(hands);
+        form.addView(fingers);
+        ScrollView scroll = new ScrollView(a);
+        scroll.addView(form);
+        String title = search ? t(a,"Search profiles","Rechercher dans les profils") : DactylUi.displayTagName(selected);
+        AlertDialog dialog = new AlertDialog.Builder(a).setTitle(title).setView(scroll)
+                .setPositiveButton(t(a,"Start scanning","Scanner"),(d,w) -> {
+                    int slot = fingers.getCheckedRadioButtonId();
+                    if (slot >= 1 && slot <= 10 && (search || selected.equals(profile(a)))) prepare(a,slot,search);
+                }).setNegativeButton(android.R.string.cancel,null).show();
+        Button start = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        start.setEnabled(false);
+        boolean[] available = new boolean[11];
+        boolean anyRight = false;
+        for (int i=1;i<=10;i++) {
+            available[i] = search || saved(a,selected,i);
+            if (i <= 5 && available[i]) anyRight = true;
+        }
+        for (int offset : new int[]{5,0}) {
+            RadioButton side = new RadioButton(a);
+            side.setId(100+offset);
+            side.setText(offset == 5 ? t(a,"Left","Gauche") : t(a,"Right","Droite"));
+            side.setMinHeight(margin*3);
+            hands.addView(side,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        fingers.setOnCheckedChangeListener((group,id) -> start.setEnabled(id >= 1 && id <= 10 && available[id]));
+        hands.setOnCheckedChangeListener((group,id) -> {
+            fingers.clearCheck();
+            fingers.removeAllViews();
+            for (int i=id-99;i<=id-95;i++) {
+                RadioButton option = new RadioButton(a);
+                option.setId(i);
+                option.setEnabled(available[i]);
+                option.setMinHeight(margin*3);
+                option.setText(fingerName(a,i)+(available[i] ? "" : t(a," · Empty"," · Vide")));
+                fingers.addView(option,-1,-2);
+            }
+        });
+        hands.check(anyRight ? 100 : 105);
     }
 
     private static Reference loadReference(Activity activity, Object store, File directory, String profile,
@@ -295,7 +342,23 @@ public final class DactylMatcher {
             }
             attempt = current;
             event(current, search ? "gallery_listed" : "reference_loaded");
-            invoke(activity, "C2", new Class<?>[]{int.class}, finger);
+            // SDK validation uses its persisted mode, which may still describe a palm.
+            f2.e.a(activity).e(1);
+            if (search) {
+                // A gallery-wide probe has no enrolled subject. Use the SDK default
+                // sizing preset (i2.b constructor) without changing profile metadata.
+                f2.c sdk = (f2.c)field(activity,"M");
+                f2.b config = new f2.b();
+                config.K(2);
+                config.z((String)field(store,"d"));
+                config.J(sdk.l(1,finger,0,6));
+                config.M((Boolean)field(activity,"E"));
+                config.C(0,finger,e2.n.e[(finger-1)%5]);
+                Intent intent = sdk.w(activity,config);
+                if (intent != null && "result_success".equals(intent.getAction())) startCapture(activity,intent,2);
+            } else {
+                invoke(activity, "C2", new Class<?>[]{int.class}, finger);
+            }
             if (attempt == current && !current.launched) {
                 attempt = null;
                 finish(current, "Camera unavailable", null, "Camera launch was not dispatched");
@@ -375,9 +438,8 @@ public final class DactylMatcher {
             return true;
         }
         if (current.gallery != null) {
-            current.progress = new AlertDialog.Builder(activity).setTitle("Searching profiles")
-                    .setMessage("Comparing the live scan with saved " + FINGERS[current.finger - 1]
-                            .toLowerCase(Locale.ROOT) + " prints…")
+            current.progress = new AlertDialog.Builder(activity).setTitle(t(activity,"Searching profiles","Recherche en cours"))
+                    .setMessage(fingerName(activity,current.finger))
                     .setNegativeButton(android.R.string.cancel, (dialog, which) -> current.canceled = true)
                     .setOnCancelListener(dialog -> current.canceled = true).show();
             WORKER.execute(() -> search(current));
@@ -512,10 +574,15 @@ public final class DactylMatcher {
                 + "\nAttempt: " + current.id
                 + "\nStarted: " + time(current.started)
                 + "\nTotal time: " + (SystemClock.elapsedRealtime() - current.startedElapsed) + " ms";
-        saveHistory(activity, summary, outcome, message);
+        saveHistory(activity, summary, outcome, message, current.started);
+        View nav = activity.getWindow().getDecorView().findViewWithTag("dactyl.destinations");
+        if (nav != null && nav.isShown()) {
+            DactylShell shell = (DactylShell)nav.getTag(android.R.id.content);
+            if (shell.tab == 2) shell.select(2);
+        }
         Log.i(TAG, "attempt=" + current.id + " finger=" + current.finger + " outcome=" + outcome
                 + " mode=" + (search ? "1:N" : "1:1") + " score=" + score + " detail=" + detail);
-        showResult(activity, outcome, message);
+        showResult(activity, outcome, message, current);
     }
 
     private static String time(long timestamp) {
@@ -531,10 +598,10 @@ public final class DactylMatcher {
         }
     }
 
-    private static void saveHistory(Activity activity, String summary, String outcome, String message) {
+    private static void saveHistory(Activity activity, String summary, String outcome, String message,long started) {
         JSONArray previous = history(activity);
         JSONArray entries = new JSONArray();
-        entries.put(new JSONArray().put(summary).put(outcome).put(message));
+        entries.put(new JSONArray().put(summary).put(outcome).put(message).put(started));
         for (int i = 0; i < previous.length() && entries.length() < MAX_RESULTS; i++) {
             JSONArray entry = previous.optJSONArray(i);
             if (entry != null) entries.put(entry);
@@ -543,33 +610,114 @@ public final class DactylMatcher {
                 .edit().putString(HISTORY, entries.toString()).apply();
     }
 
-    static void showHistory(Activity activity) {
-        JSONArray entries = history(activity);
-        if (entries.length() == 0) {
-            say(activity, "No recent Matcher results.");
-            return;
+    private static String label(Activity a,String value) {
+        if (!ThemeManager.isFrench(a)) return value;
+        switch (value) {
+            case "Possible match": return "Correspondance possible";
+            case "Multiple possible matches": return "Plusieurs correspondances possibles";
+            case "No match": return "Aucune correspondance";
+            case "Capture canceled": return "Capture annulée";
+            case "Search canceled": return "Recherche annulée";
+            case "No usable live print": return "Empreinte inutilisable";
+            case "No comparable saved prints": return "Aucune empreinte comparable";
+            case "No saved profiles": return "Aucun profil enregistré";
+            case "Reference unavailable": return "Empreinte indisponible";
+            case "Camera unavailable": return "Caméra indisponible";
+            case "Could not start search":
+            case "Could not search profiles": return "Échec de la recherche";
+            case "Could not start verification":
+            case "Could not compare prints": return "Échec de la vérification";
+            default: return value;
         }
-        String[] labels = new String[entries.length()];
-        for (int i = 0; i < labels.length; i++) labels[i] = entries.optJSONArray(i).optString(0);
-        new AlertDialog.Builder(activity).setTitle("Recent Matcher results")
-                .setItems(labels, (dialog, position) -> {
-                    JSONArray entry = entries.optJSONArray(position);
-                    showResult(activity, entry.optString(1), entry.optString(2));
-                })
-                .setPositiveButton(android.R.string.ok, null).show();
     }
 
-    private static void showResult(Activity activity, String outcome, String message) {
-        if (!activity.isFinishing() && !activity.isDestroyed()) {
-            new AlertDialog.Builder(activity).setTitle(outcome).setMessage(message)
-                    .setNeutralButton("Recent results", (dialog, which) -> showHistory(activity))
-                    .setPositiveButton(android.R.string.ok, null).show();
+    private static String summary(Activity a,JSONArray entry) {
+        if (entry == null) return "—";
+        String[] parts = entry.optString(0).split(" · ",3);
+        if (parts.length != 3) return entry.optString(0);
+        String finger = parts[1];
+        for (int i=0;i<10;i++) if (FINGERS[i].equals(finger)) finger = fingerName(a,i+1);
+        String target = parts[2].startsWith("All saved profiles")
+                ? t(a,"All profiles","Tous les profils")+parts[2].substring("All saved profiles".length())
+                : DactylUi.displayTagName(parts[2]);
+        return label(a,entry.optString(1))+" · "+finger+"\n"+target
+                +(entry.optLong(3)>0 ? "\n"+time(entry.optLong(3)) : "");
+    }
+
+    static void recent(DactylShell shell,LinearLayout content) {
+        Activity a = shell.a;
+        JSONArray entries = history(a);
+        shell.row(content,4,shell.t("Recent results","Résultats récents"),
+                entries.length()==0 ? shell.t("No scans yet","Aucun résultat") : shell.t("See all","Tout afficher"),
+                () -> showHistory(a));
+        for (int i=0;i<Math.min(3,entries.length());i++) {
+            JSONArray item = entries.optJSONArray(i);
+            if (item == null) continue;
+            TextView line = shell.text(summary(a,item),16,shell.ink);
+            line.setPadding(0,shell.dp(12),0,shell.dp(12));
+            shell.touch(line,() -> showResult(a,item.optString(1),item.optString(2),null));
+            content.addView(line,-1,-2);
         }
+    }
+
+    static void showHistory(Activity a) {
+        JSONArray entries = history(a);
+        if (entries.length()==0) return;
+        String[] labels = new String[entries.length()];
+        for (int i=0;i<labels.length;i++) labels[i] = summary(a,entries.optJSONArray(i));
+        ArrayAdapter<String> rows = new ArrayAdapter<>(a,android.R.layout.simple_list_item_1,labels) {
+            @Override public View getView(int position,View recycled,ViewGroup parent) {
+                TextView row = (TextView)super.getView(position,recycled,parent);
+                row.setSingleLine(false);
+                row.setPadding(40,28,40,28);
+                return row;
+            }
+        };
+        new AlertDialog.Builder(a).setTitle(t(a,"Recent results","Résultats récents"))
+                .setAdapter(rows,(dialog,index) -> {
+                    JSONArray item = entries.optJSONArray(index);
+                    if (item != null) showResult(a,item.optString(1),item.optString(2),null);
+                }).setPositiveButton(android.R.string.ok,null).show();
+    }
+
+    private static void showResult(Activity a,String outcome,String message,Attempt current) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        int split = message.indexOf("\n\nCamera opened:");
+        String brief = split<0 ? message : message.substring(0,split);
+        String[] lines = brief.split("\n");
+        boolean search = lines[0].equals("All saved profiles");
+        lines[0] = search ? t(a,"Search · All profiles","Recherche · Tous les profils")
+                : t(a,"Verify · ","Vérification · ")+DactylUi.displayTagName(lines[0]);
+        if (lines.length>1) {
+            for (int i=0;i<10;i++) if (lines[1].equals("Selected finger: "+FINGERS[i])) lines[1]=fingerName(a,i+1);
+        }
+        for (int i=2;i<lines.length;i++) {
+            if (lines[i].startsWith("Score ") || lines[i].startsWith("Best score "))
+                lines[i]=lines[i].replace("Trial threshold",t(a,"Threshold","Seuil")).replace("Best score",t(a,"Best score","Meilleur score"));
+            if (ThemeManager.isFrench(a)) lines[i]=lines[i].replace(" profiles compared"," profils comparés")
+                    .replace(" of "," sur ").replace("Candidates at or above","Résultats au seuil de")
+                    .replace("Additional candidates at threshold","Autres résultats au seuil");
+        }
+        AlertDialog.Builder dialog = new AlertDialog.Builder(a).setTitle(label(a,outcome))
+                .setMessage(android.text.TextUtils.join("\n",lines))
+                .setNeutralButton(t(a,"Details","Détails"),(d,w) -> new AlertDialog.Builder(a)
+                        .setTitle(t(a,"Diagnostics","Diagnostic")).setMessage(message)
+                        .setPositiveButton(android.R.string.ok,null).show())
+                .setPositiveButton(android.R.string.ok,null);
+        if (current != null) {
+            int finger = current.finger;
+            boolean all = current.gallery != null;
+            String target = current.profile;
+            dialog.setNegativeButton(t(a,"Retry","Réessayer"),(d,w) -> {
+                if (all || target.equals(profile(a))) prepare(a,finger,all);
+            });
+        }
+        dialog.show();
     }
 
     private static void say(Activity activity, String message) {
         if (!activity.isFinishing() && !activity.isDestroyed()) {
-            new AlertDialog.Builder(activity).setTitle("Matcher prototype").setMessage(message)
+            new AlertDialog.Builder(activity).setTitle("Matcher").setMessage(message)
                     .setPositiveButton(android.R.string.ok, null).show();
         }
     }
