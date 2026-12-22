@@ -19,16 +19,16 @@ merged back into a single installable APK.
 
 ## Status
 
-**Dactyl 1.2.0** (version code 13) is the current release.
+**Dactyl 1.3.0** (version code 20) is the current release.
 The [Android build configuration](ifing/app/build.gradle.kts) supplies the version shown in the app menu.
 
-### Testing 1.3.0-beta.2 (version code 19)
+### New in 1.3.0
 
 - Profiles opens at startup. Type part of a name to filter the list. Open a profile to see its capture gallery.
-- Capture starts a new profile or returns to an existing one. Switch between fingers and palms in the gallery. Export is in the actions menu.
+- Capture starts a new profile or returns to an existing one. Switch between fingers and palms in the gallery. AUTO and Verify share one compact control, with Export in the actions menu.
 - On Android 7 and later, Matcher has its own tab. Verify against a selected profile or search across profiles. Both modes run offline with the same score threshold of 40. Expand a recent result for diagnostics.
 - Install the complete signed APK over the existing app to keep profiles. The Gradle-only APK lacks the scanner seam.
-- Before promoting the beta, check live AUTO, palm capture, both Matcher modes, large text and screen-reader navigation on a device. The JVM tests simulate capture.
+- Matcher includes an interactive hand selector and an accessible finger list. The print viewer groups deletion under More, and the export dialog can show or hide the password.
 
 ### New in 1.2.0
 
