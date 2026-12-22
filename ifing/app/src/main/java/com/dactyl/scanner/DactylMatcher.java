@@ -270,6 +270,12 @@ public final class DactylMatcher {
         hands.setOrientation(LinearLayout.HORIZONTAL);
         RadioGroup fingers = new RadioGroup(a);
         form.addView(hands);
+        HandPicker illustration = new HandPicker(a);
+        form.addView(illustration,-1,margin*12);
+        TextView selectedLabel = new TextView(a);
+        selectedLabel.setGravity(android.view.Gravity.CENTER);
+        selectedLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        form.addView(selectedLabel,-1,-2);
         form.addView(fingers);
         ScrollView scroll = new ScrollView(a);
         scroll.addView(form);
@@ -294,9 +300,19 @@ public final class DactylMatcher {
             side.setMinHeight(margin*3);
             hands.addView(side,new LinearLayout.LayoutParams(0,-2,1));
         }
-        fingers.setOnCheckedChangeListener((group,id) -> start.setEnabled(id >= 1 && id <= 10 && available[id]));
+        illustration.bind(fingers,available);
+        fingers.setOnCheckedChangeListener((group,id) -> {
+            boolean valid = id >= 1 && id <= 10 && available[id];
+            start.setEnabled(valid);
+            selectedLabel.setText(valid ? fingerName(a,id) : t(a,"Choose a finger","Choisissez un doigt"));
+            illustration.invalidate();
+        });
         hands.setOnCheckedChangeListener((group,id) -> {
+            illustration.offset = id-100;
+            illustration.invalidate();
             fingers.clearCheck();
+            start.setEnabled(false);
+            selectedLabel.setText(t(a,"Choose a finger","Choisissez un doigt"));
             fingers.removeAllViews();
             for (int i=id-99;i<=id-95;i++) {
                 RadioButton option = new RadioButton(a);
