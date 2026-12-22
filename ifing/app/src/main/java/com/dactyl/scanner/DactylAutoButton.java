@@ -96,8 +96,8 @@ final class DactylAutoButton {
         view.setElevation(0);
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.weight = 1.5f;
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.weight = 0;
         params.gravity = Gravity.CENTER_VERTICAL;
         params.setMargins(dp(activity, 12), 0, dp(activity, 12), 0);
         row.addView(view, group != null ? row.indexOfChild(group) : row.getChildCount(), params);
@@ -162,7 +162,22 @@ final class DactylAutoButton {
         background.setCornerRadius(dp(activity, 14));
         background.setStroke(dp(activity, 1), (text & 0x00ffffff) | (0x59 << 24));
         button.setBackground(background);
-        button.setText(DactylSequence.autoLabel());
+        if (DactylSequence.isRunning()) {
+            button.setText(DactylSequence.autoLabel());
+            return;
+        }
+        String profile = DactylMatcher.profile(activity);
+        int count = 0;
+        for (int slot=1;slot<=10;slot++) {
+            if (DactylMatcher.saved(activity,profile,slot)) count++;
+        }
+        boolean french = ThemeManager.isFrench(activity);
+        String[] labels = french
+                ? new String[]{"Démarrer AUTO","Continuer AUTO","Terminé"}
+                : new String[]{"Start AUTO","Continue AUTO","Completed"};
+        button.setText(labels[count == 0 ? 0 : count == 10 ? 2 : 1]);
+        button.setEnabled(count < 10);
+        button.setFocusable(true);
     }
 
     static int dp(Context context, int value) {

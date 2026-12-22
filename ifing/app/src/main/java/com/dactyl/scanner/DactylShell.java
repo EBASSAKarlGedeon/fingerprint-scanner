@@ -217,11 +217,13 @@ public final class DactylShell {
         }
         prints.performClick();
         DactylAutoButton.attach(a);
+        LinearLayout secondary = new LinearLayout(a);
+        actions.addView(secondary,-1,-2);
         if (Build.VERSION.SDK_INT >= 24) {
             TextView verify = text(t("Verify","Vérifier"),16,accent);
             verify.setGravity(Gravity.CENTER);
             touch(verify,() -> DactylMatcher.chooseFinger(a,false));
-            actions.addView(verify,new LinearLayout.LayoutParams(0,-2,1));
+            secondary.addView(verify,new LinearLayout.LayoutParams(0,-2,1));
         }
         TextView more = text("⋮",24,ink);
         more.setGravity(Gravity.CENTER);
@@ -232,7 +234,7 @@ public final class DactylShell {
                     find("button_confirm").performClick());
             menu.show();
         });
-        actions.addView(more,dp(48),dp(48));
+        secondary.addView(more,dp(48),dp(48));
     }
 
     void select(int target) {
