@@ -134,29 +134,7 @@ public final class DactylShell {
         search.setMinimumHeight(dp(48));
         tools.addView(search,0,new LinearLayout.LayoutParams(0,-2,10));
         tools.setPadding(dp(16),0,dp(16),0);
-        search.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
-            public void onTextChanged(CharSequence s,int start,int before,int count) {}
-            public void afterTextChanged(android.text.Editable value) {
-                String query = value.toString().trim().toLowerCase(java.util.Locale.ROOT);
-                search.setError(null);
-                if (query.isEmpty()) { list.setSelection(0); return; }
-                for (int i=0;i<list.getCount();i++) {
-                    Object item = list.getItemAtPosition(i);
-                    if (item == null) continue;
-                    try {
-                        java.lang.reflect.Field field = item.getClass().getDeclaredField("d");
-                        field.setAccessible(true);
-                        String label = DactylUi.displayTagName((String)field.get(item));
-                        if (label != null && label.toLowerCase(java.util.Locale.ROOT).contains(query)) {
-                            list.setSelection(i);
-                            return;
-                        }
-                    } catch (ReflectiveOperationException ignored) { break; }
-                }
-                search.setError(t("No profile found","Aucun profil trouvé"));
-            }
-        });
+        ProfileFilter.install(list,search,t("No profile found","Aucun profil trouvé"));
         ((TextView)find("button_confirm")).setText(t("New profile","Nouveau profil"));
         View settings = find("imageView_action_bar_menu");
         settings.setContentDescription(t("Settings","Paramètres"));
