@@ -69,32 +69,32 @@
                                 <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
                                     <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_1" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_thumb" android:scaleX="-1.0" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_thumb" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_thumb" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_thumb" />
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
                                     </LinearLayout>
                                     <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_2" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_index" android:scaleX="-1.0" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_index" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_index" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_index" />
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
                                     </LinearLayout>
                                     <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_3" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_middle" android:scaleX="-1.0" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_middle" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_middle" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_middle" />
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
                                     </LinearLayout>
                                     <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_4" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_ring" android:scaleX="-1.0" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_ring" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_ring" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_ring" />
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
                                     </LinearLayout>
                                     <LinearLayout android:orientation="horizontal" android:id="@id/view_10finger_info_5" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_little" android:scaleX="-1.0" />
-                                        <ImageView android:visibility="gone" android:layout_gravity="center" android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/right_hand_little" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_little" android:scaleX="-1.0" />
+                                        <ImageView android:layout_gravity="center" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/right_hand_little" />
                                         <View android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.5" />
                                     </LinearLayout>
                                 </LinearLayout>

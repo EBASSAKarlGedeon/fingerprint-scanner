@@ -181,6 +181,16 @@ final class DactylAutoButton {
                 ? new String[]{"Démarrer AUTO","Continuer AUTO","Terminé"}
                 : new String[]{"Start AUTO","Continue AUTO","Completed"};
         button.setText(labels[count == 0 ? 0 : count == 10 ? 2 : 1]);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams)button.getLayoutParams();
+        int width = count == 10 ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT;
+        if (params != null && params.width != width) {
+            params.width = width;
+            params.gravity = Gravity.CENTER_HORIZONTAL;
+            button.setLayoutParams(params);
+        }
+        int vertical = dp(activity,count == 10 ? 5 : 14);
+        button.setPadding(dp(activity,14),vertical,dp(activity,14),vertical);
+        button.setTextSize(count == 10 ? 14 : 16);
         button.setEnabled(count < 10);
         button.setFocusable(true);
     }
