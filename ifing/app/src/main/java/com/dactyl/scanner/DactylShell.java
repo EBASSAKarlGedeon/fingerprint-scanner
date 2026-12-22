@@ -82,14 +82,33 @@ public final class DactylShell {
         if (nav.getParent() == null) {
             main.addView(nav,new LinearLayout.LayoutParams(-1,dp(64)));
         }
-        if (next == screen) return;
         if (next == null) {
+            View delete = find("button_finger_delete");
+            if (delete != null && delete.getTag(id(a,"linearLayout_main")) == null) {
+                delete.setTag(id(a,"linearLayout_main"),Boolean.TRUE);
+                LinearLayout toolbar = (LinearLayout)delete.getParent();
+                TextView more = text(t("More","Plus"),16,ink);
+                more.setGravity(Gravity.CENTER);
+                touch(more,() -> {
+                    PopupMenu menu = new PopupMenu(a,more);
+                    menu.getMenu().add(t("Delete print","Supprimer l’empreinte"))
+                            .setOnMenuItemClickListener(item -> delete.performClick());
+                    menu.show();
+                });
+                toolbar.addView(more,toolbar.indexOfChild(delete),new LinearLayout.LayoutParams(0,-2,1));
+                delete.setVisibility(View.GONE);
+            }
             View save = find("button_confirm");
-            if (save instanceof TextView && find("imageView_fingerprint") != null)
-                ((TextView)save).setText(t("Save","Enregistrer"));
-            if (save instanceof TextView && find("editText_tag") != null)
-                ((TextView)save).setText(t("Continue","Continuer"));
+            if (save instanceof TextView && save.getTag(id(a,"linearLayout_main")) == null) {
+                String action = find("imageView_fingerprint") != null ? t("Save","Enregistrer")
+                        : find("editText_tag") != null ? t("Continue","Continuer") : null;
+                if (action != null) {
+                    save.setTag(id(a,"linearLayout_main"),Boolean.TRUE);
+                    ((TextView)save).setText(action);
+                }
+            }
         }
+        if (next == screen) return;
         screen = next;
         gallery = next != null && next == find("toggle_jpg");
         select(gallery ? 1 : 0);
@@ -217,6 +236,7 @@ public final class DactylShell {
         }
         prints.performClick();
         DactylAutoButton.attach(a);
+        DactylAutoButton.showProgress(a,count);
         LinearLayout secondary = new LinearLayout(a);
         actions.addView(secondary,-1,-2);
         if (Build.VERSION.SDK_INT >= 24) {

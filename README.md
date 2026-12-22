@@ -24,7 +24,7 @@ The [Android build configuration](ifing/app/build.gradle.kts) supplies the versi
 
 ### Testing 1.3.0-beta.2 (version code 19)
 
-- Profiles opens at startup. Type part of a name to scroll to the first match. Open a profile to see its capture gallery.
+- Profiles opens at startup. Type part of a name to filter the list. Open a profile to see its capture gallery.
 - Capture starts a new profile or returns to an existing one. Switch between fingers and palms in the gallery. Export is in the actions menu.
 - On Android 7 and later, Matcher has its own tab. Verify against a selected profile or search across profiles. Both modes run offline with the same score threshold of 40. Expand a recent result for diagnostics.
 - Install the complete signed APK over the existing app to keep profiles. The Gradle-only APK lacks the scanner seam.

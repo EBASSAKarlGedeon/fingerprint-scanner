@@ -33,6 +33,7 @@ final class DactylAutoButton {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static TextView button;
+    private static int savedCount = -1;
     private static WeakReference<View> watched;
 
     private DactylAutoButton() {
@@ -101,6 +102,7 @@ final class DactylAutoButton {
         params.gravity = Gravity.CENTER_VERTICAL;
         params.setMargins(dp(activity, 12), 0, dp(activity, 12), 0);
         row.addView(view, group != null ? row.indexOfChild(group) : row.getChildCount(), params);
+        savedCount = -1;
         button = view;
         installTouch(activity, view);
         view.setOnClickListener(v -> DactylSequence.onAutoPressed(activity));
@@ -166,11 +168,14 @@ final class DactylAutoButton {
             button.setText(DactylSequence.autoLabel());
             return;
         }
-        String profile = DactylMatcher.profile(activity);
-        int count = 0;
-        for (int slot=1;slot<=10;slot++) {
-            if (DactylMatcher.saved(activity,profile,slot)) count++;
-        }
+        if (savedCount < 0) button.setText(DactylSequence.autoLabel());
+        else showProgress(activity,savedCount);
+    }
+
+    static void showProgress(Activity activity, int count) {
+        if (button == null || button.getContext() != activity) return;
+        savedCount = count;
+        if (DactylSequence.isRunning()) return;
         boolean french = ThemeManager.isFrench(activity);
         String[] labels = french
                 ? new String[]{"Démarrer AUTO","Continuer AUTO","Terminé"}

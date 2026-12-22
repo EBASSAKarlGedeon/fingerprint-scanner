@@ -713,6 +713,9 @@ public final class DactylMatcher {
             for (int i=0;i<10;i++) if (lines[1].equals("Selected finger: "+FINGERS[i])) lines[1]=fingerName(a,i+1);
         }
         for (int i=2;i<lines.length;i++) {
+            if (lines[i].startsWith("Android result")) {
+                lines[i] = t(a,"Scan again when ready.","Relancez le scan quand vous êtes prêt.");
+            }
             if (lines[i].startsWith("Score ") || lines[i].startsWith("Best score "))
                 lines[i]=lines[i].replace("Trial threshold",t(a,"Threshold","Seuil")).replace("Best score",t(a,"Best score","Meilleur score"));
             if (ThemeManager.isFrench(a)) lines[i]=lines[i].replace(" profiles compared"," profils comparés")
