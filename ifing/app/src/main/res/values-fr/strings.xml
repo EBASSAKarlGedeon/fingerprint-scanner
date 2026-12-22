@@ -178,7 +178,7 @@ Vérifiez le guide de capture et réessayez."</string>
     <string name="enter_id">Saisissez votre identifiant</string>
     <string name="enter_password">Saisissez un mot de passe de 8 caractères</string>
     <string name="enter_password_again">Veuillez ressaisir votre mot de passe.</string>
-    <string name="enter_password_hint">8 caractères (lettres + chiffres)</string>
+    <string name="enter_password_hint">Lettres et chiffres</string>
     <string name="error_access_delay_time_check_fail">Réessayez</string>
     <string name="exit">Quitter</string>
     <string name="exit_without_saving">Voulez-vous terminer sans enregistrer les modifications ?</string>

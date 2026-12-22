@@ -231,7 +231,7 @@ Please check the capture guide and try again."</string>
     <string name="enter_id">Enter your id</string>
     <string name="enter_password">Enter an 8-character password</string>
     <string name="enter_password_again">Please re-enter your password.</string>
-    <string name="enter_password_hint">8 characters (letters and numbers)</string>
+    <string name="enter_password_hint">Letters and numbers</string>
     <string name="error_access_delay_time_check_fail">Try again</string>
     <string name="error_icon_content_description">Error</string>
     <string name="exit">Exit</string>

@@ -3,7 +3,7 @@ package com.dactyl.scanner;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -15,19 +15,7 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 
-/**
- * The AUTO control for the capture sequence.
- *
- * <p>It is added to the top row of the finger grid, in the place the JPG/WSQ toggles used to
- * sit (the group is hidden in the layout and the control takes its index), rather than floating
- * over the screen: that row is a plain {@code LinearLayout}, so the control lands centered
- * between the L and R labels and moves with them.</p>
- *
- * <p>The grid is swapped in by a fragment on the same activity, so the activity's
- * {@code onResume} does not fire when it appears. The row is watched instead: every layout of
- * the content view is a chance to attach, and the watcher removes itself once the button is in
- * place.</p>
- */
+/** Attaches AUTO to the gallery action row alongside the hidden SDK format controls. */
 final class DactylAutoButton {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -93,14 +81,14 @@ final class DactylAutoButton {
         view.setTextSize(16f);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         view.setGravity(Gravity.CENTER);
-        view.setPadding(dp(activity, 14), dp(activity, 14), dp(activity, 14), dp(activity, 14));
+        view.setPadding(dp(activity, 6), dp(activity, 12), dp(activity, 6), dp(activity, 12));
         view.setElevation(0);
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.weight = 0;
+                0, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.weight = 1;
         params.gravity = Gravity.CENTER_VERTICAL;
-        params.setMargins(dp(activity, 12), 0, dp(activity, 12), 0);
+
         row.addView(view, group != null ? row.indexOfChild(group) : row.getChildCount(), params);
         savedCount = -1;
         button = view;
@@ -159,11 +147,6 @@ final class DactylAutoButton {
         }
         int text = DactylUi.primaryTextColor(activity);
         button.setTextColor(text);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(DactylUi.tagCardColor(button, DactylSequence.isRunning()));
-        background.setCornerRadius(dp(activity, 14));
-        background.setStroke(dp(activity, 1), (text & 0x00ffffff) | (0x59 << 24));
-        button.setBackground(background);
         if (DactylSequence.isRunning()) {
             button.setText(DactylSequence.autoLabel());
             return;
@@ -180,17 +163,8 @@ final class DactylAutoButton {
         String[] labels = french
                 ? new String[]{"Démarrer AUTO","Continuer AUTO","Terminé"}
                 : new String[]{"Start AUTO","Continue AUTO","Completed"};
-        button.setText(labels[count == 0 ? 0 : count == 10 ? 2 : 1]);
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams)button.getLayoutParams();
-        int width = count == 10 ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT;
-        if (params != null && params.width != width) {
-            params.width = width;
-            params.gravity = Gravity.CENTER_HORIZONTAL;
-            button.setLayoutParams(params);
-        }
-        int vertical = dp(activity,count == 10 ? 5 : 14);
-        button.setPadding(dp(activity,14),vertical,dp(activity,14),vertical);
-        button.setTextSize(count == 10 ? 14 : 16);
+        button.setText(count == 10 ? labels[2] : "AUTO");
+        button.setContentDescription(labels[count == 0 ? 0 : count == 10 ? 2 : 1]);
         button.setEnabled(count < 10);
         button.setFocusable(true);
     }
